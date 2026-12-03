@@ -1,0 +1,53 @@
+# Native operations
+
+## Configuration and startup
+
+Use Node 24 LTS, npm, PostgreSQL server/client utilities and a private evidence directory outside the served web root. The runtime defaults to 127.0.0.1 port 3000. The build produces apps/web/dist and Fastify serves its files on the same origin. npm start runs the TypeScript backend natively with Node 24. npm run dev watches backend source. For Vite development run npm run dev:web separately and configure APP_BASE_URL and GOOGLE_REDIRECT_URI with the same browser-facing development origin. The Vite proxy forwards API and OAuth requests to port 3000.
+
+Supply secrets in the service environment or a private untracked .env file. Keep write access to the service account, evidence directory, backups and raw imports restricted. Provide DATABASE_URL, DATABASE_SCHEMA, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI and APP_BASE_URL. Use the rotated credential held by the owner. Session tokens are random opaque values and only their hashes are stored by the service. External database connections validate the TLS peer and server name. An HTTPS reverse proxy is needed for LAN use. Set COOKIE_SECURE=true when serving HTTPS.
+
+Start clamd using the native operating-system service, maintain its signatures and give the service account access to its local socket. A scanner failure stops evidence acceptance. A full disk or permissions error must be corrected before retrying. The DB commit references an immutable private storage key. If cleanup cannot establish the commit outcome, retain the file and reconcile the storage key against evidence_files before removing it.
+
+## Database preflight and migration
+
+Use a direct PostgreSQL endpoint for migrations. npm run db:check and npm run db:status open a read-only transaction, show the server version, inventory visible user namespaces and compare the AKUS ledger with the ordered SHA-256 migration digests. Check namespace ownership, extension privileges and backup recovery before applying a pending migration. Existing AKUS namespaces with an unrecognized ledger require inspection. The runner uses a migration lock and one transaction for DDL and ledger updates.
+
+For a new database, capture the provider recovery point or take an approved native backup of existing data. Run npm run db:migrate and then npm run db:status. A complete ledger has no pending files or digest differences. An interrupted connection calls for another read-only inspection. Preserve the connection error, stored ledger, file digests and checkpoint. Separate migration and runtime database credentials where available. The service requires read/write access to AKUS operational tables. Restrict schema creation and object ownership to the migration role.
+
+## Google and first authorized staff member
+
+Configure the institutional Google Cloud OAuth consent application as internal, create a web client and register the exact browser-facing /auth/google/callback URI. The server performs code exchange, PKCE, state, nonce, ID token verification and verified hosted-domain checks. A current roster match or an existing compatible Google subject binding is required. The real account holder completes sign-in.
+
+On the native host, send a private JSON object to npm run bootstrap:admin on standard input. Required fields are employeeId, officialName, email, designation, joiningDate and authorityReference. Use the authorized person's official values and ISO date. The command refuses a second bootstrap after any Admin appointment exists. Avoid putting personal data in the shell command line. A normal institutional Admin creates additional staff and their effective-dated appointments in the application.
+
+Create departments, prepare and activate the applicable July–June year with the authorized calendar-month buffer, provision staff and teaching subjects, record teaching allocations and appoint DRC and HoD authorities. A HoD sets the departmental default quota. New offerings inherit that capacity on submission. Initial installation creates no fictional staff, departments or academic achievements.
+
+## Imports and corrections
+
+The Admin import page offers a blank CSV template for each supported kind. The same headers work in a single XLSX worksheet. Use official codes to reference departments, employees and subjects. Use ISO calendar dates. Upload, read the per-row results and resolve blocking rows. Revalidate if institutional records have changed, then explicitly confirm the batch. Preview writes are rolled back. One commit applies all rows and records the batch outcome. Re-uploading identical content returns its existing batch. Official identity conflicts require authorized correction.
+
+Use the staff employment history for separation and rejoining. Role end dates and separation dates are exclusive for current authority. The separation date is the first day with no operational access. Use appointment history and official records for disputed chronology. The identity provisioning page revokes a prior Google binding and sessions for an independently authorized correction.
+
+## Backup and restore
+
+Run npm run backup with native pg_dump available and read access to the evidence directory. The logical dump and evidence inventory use the same exported repeatable-read PostgreSQL snapshot. Evidence is copied and hashed before the backup directory is finalized. Preserve the manifest, database.dump and evidence files together on protected storage, alongside a separately secured copy of the service configuration. Incomplete backups retain a pending directory for investigation.
+
+Run npm run restore:drill -- /absolute/path/to/completed-backup with TEST_DATABASE_URL on an authorized isolated PostgreSQL server, using a role able to create a new database. The drill validates the manifest, creates a fresh database from template0, restores the dump and copies matching evidence to a separate directory. It compares migration checksums, file hashes and sizes and runs reconciliation reads. Record the generated database and directory for controlled cleanup. The test suite also exercises a separate offline cold-cluster copy/restore with a randomly created local test cluster. The two recovery methods have independent verification status.
+
+## Runtime checks and recovery
+
+Use /health/live for process health and /health/ready for database readiness. Admin operations displays the migration ledger and reconciliation jobs. After a restart, check completed jobs, effective authority, pending deadlines and evidence storage. Corrections and ordinary decisions require the submitted record version. On conflict, reopen the record and inspect the recorded actor, decision and time before acting.
+
+Run npm run verify on the installed host with the application available at E2E_BASE_URL or http://127.0.0.1:3000. npm run test:queries uses a fresh isolated PostgreSQL cluster and the installed TypeScript compiler. npm run test:concurrency creates its own cluster and uses two native psql sessions on a private Unix socket. Browser acceptance additionally requires an installed Playwright browser and authorized account-holder participation. Record live integration and operational readiness separately from test fixtures.
+
+An Admin can authorize a prepared year before July 1. The authorization is recorded immediately. Reconciliation activates it when its dates become current and closes elapsed active years. Missing configuration produces one alert per Admin per academic year. API date checks continue even when the scheduler is offline. A failed reconciliation rolls back that attempt's changes, preserves a safe SQLSTATE on its job and retries after increasing delays. The job history records the attempt count. Six consecutive failures mark that job failed. Inspect the cause before relying on later reconciliation passes.
+
+For authenticated browser acceptance, use isolated account-holder sessions created through the ordinary Google login. Supply private Playwright storage-state file paths in AKUS_E2E_ADMIN_STATE, AKUS_E2E_FACULTY_STATE, AKUS_E2E_DRC_HEAD_STATE, AKUS_E2E_HOD_STATE and AKUS_E2E_PRINCIPAL_STATE. Keep the files and authenticated screenshots on the approved machine. npm run test:accounts requires all five states and checks the effective roles, real read endpoints, workspace denial, four viewport widths, accessibility and mobile drawer focus. Expired sessions require the account holder to sign in again.
+
+## Persistent local verification database
+
+Use `npm run db:local-test -- status` to compare the workspace-owned test ledger with migration names and SHA-256 digests. `npm run db:local-test -- migrate` creates the private cluster on first use and applies pending migrations transactionally. `npm run db:local-test -- test tests/integration/calendar.sql` executes a selected regression and rolls back its fixtures. The native PostgreSQL backend opens the isolated data directory exclusively without a network listener. The cluster and its lock live under the ignored `.local/verification-postgres` directory. The operational runner continues to use its privately configured DATABASE_URL.
+
+The mutation suite starts its own local Fastify process at 127.0.0.1:41973. Use a separately provisioned PostgreSQL database named akus_test or akus_test_* with migrations, authentic institutional test sessions, an active year, an applicable departmental quota and a built frontend. Supply TEST_DATABASE_URL and AKUS_E2E_EVIDENCE_DIR, which must identify private test storage. Supply the same faculty, DRC and HoD state variables documented above. Cookies must be valid for the isolated service. AKUS_E2E_WORKFLOW_INPUT points to a private JSON document with ordinary and direct objects. Each contains preview, purpose, recommendation, finalReason and rejectionReason for an authorized offering and departmental decision. Run npm run test:workflows. The tests inspect the held, confirmed and released origin reservation and final decision history. They leave their acceptance records in the isolated database.
+
+The same isolated suite checks Admin imports and Principal oversight. Provide a one-row authorized department CSV or XLSX file in `AKUS_E2E_DEPARTMENT_FILE` and its new official code in `AKUS_E2E_DEPARTMENT_CODE`. The test validates and commits the file, sends it again, and verifies that the department and batch are unique. For the Principal drilldown, set `AKUS_E2E_REPORT_YEAR`, `AKUS_E2E_REPORT_DEPARTMENT` and `AKUS_E2E_REPORT_STAFF` to existing UUIDs from the isolated records. Use an authorized Principal session without an Admin appointment for the write-denial check.

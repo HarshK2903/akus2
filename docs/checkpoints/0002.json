@@ -1,0 +1,50 @@
+{
+  "id": "0002",
+  "timestamp": "2026-12-03T10:23:22.691Z",
+  "phase": "Before isolated schema migration",
+  "task": "T02",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Verified durable registry after interruption. Created workspace manifests."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "Fresh isolated native PostgreSQL 16.15 cluster initialized; standalone SELECT version() succeeded. No AKUS migrations applied.",
+  "tests": [
+    "npm run resume:status read back the 17 phases."
+  ],
+  "failures": [
+    "npm registry DNS EAI_AGAIN; TCP and Unix socket listeners return EPERM."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Build institutional constraints and apply migrations on an isolated PostgreSQL cluster.",
+  "inspect": [
+    "database/migrations",
+    "scripts/database.ts",
+    ".agent/task-registry.json"
+  ]
+}

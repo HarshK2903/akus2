@@ -1,0 +1,53 @@
+{
+  "id": "0007",
+  "timestamp": "2026-12-03T10:58:58.586Z",
+  "phase": "Resumed after post-checkpoint changes",
+  "task": "T14",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Reconciled the saved 0006 state with later credit boundary tests, metadata refresh, read models and offline restore. Preserved the existing implementations.",
+    "Inspected the surviving isolated scratch cluster read-only in standalone mode. It is PostgreSQL 16.15 with no AKUS ledger. No configured operational DATABASE_URL or private .env exists."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "Current files 001–008 verified in a new disposable PostgreSQL cluster. Production ledger unavailable. No interrupted operational migration found in workspace records.",
+  "tests": [
+    "npm run test:queries with local TypeScript 5.9.3: PostgreSQL prepared 213 static SQL statements; 15 dynamic queries require separate coverage.",
+    "Three SQL suites passed, including 74.99/75 Silver, two four-week courses, two eight-week courses, 12-week alternative, late review of timely evidence, single mapping invalidation, rollback and native offline cluster restore."
+  ],
+  "failures": [
+    "npm registry DNS remains unavailable. .git metadata, workspace dependencies, operational database URL and OIDC client credentials unavailable."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Version the historical evidence change separately and complete the department reviewer case queues, decisions and authority-dependent navigation.",
+  "inspect": [
+    "database/migrations/004_evidence_decisions.sql",
+    "apps/api/src/review.ts",
+    "apps/web/src/nptel.tsx",
+    "apps/api/src/auth.ts"
+  ]
+}

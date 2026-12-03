@@ -1,0 +1,52 @@
+{
+  "id": "0009",
+  "timestamp": "2026-12-03T11:05:23.177Z",
+  "phase": "Historical reporting and Principal oversight",
+  "task": "T12",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Added commit-time immutable aggregate snapshots, historical department attribution including separated staff, and annual and subject denominators.",
+    "Implemented Principal department/faculty drilldowns, scoped applications, evidence, quotas, risks, provisioning and audit views. Departmental reviewer faculty drilldowns share the scoped report reads."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "001 through 011 verified on isolated PostgreSQL 16.15. No configured operational connection.",
+  "tests": [
+    "PostgreSQL analyzed 225 static SQL queries; 15 dynamic calls outside this check.",
+    "Five native PostgreSQL scenario files passed, including historical attribution, snapshot immutability and repeat capture. Offline restore passed."
+  ],
+  "failures": [
+    "Browser, multi-client concurrency, live Google, provider and logical restore verification remain open."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Close remaining operator workflow gaps, harden private evidence persistence and exercise the API and UI in the dependency-enabled environment.",
+  "inspect": [
+    "database/migrations/005_administration.sql",
+    "apps/api/src/operations.ts",
+    "apps/web/src/settings.tsx"
+  ]
+}

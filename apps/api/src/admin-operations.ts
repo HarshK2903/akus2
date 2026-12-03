@@ -1,0 +1,33 @@
+import {z} from 'zod';
+import {requireAdmin,problem} from './auth.ts';
+import {reason,type Register} from './routes.ts';
+
+export function adminOperations(route:Register){
+ route('GET','/audit/resources/:type/:id',async c=>{
+  if(!c.actor.roles.some((r:string)=>r==='ADMIN'||r==='PRINCIPAL'))throw problem(403,'Institutional audit oversight required.');
+  const type=z.string().min(1).max(64).parse((c.req.params as {type:string}).type);
+  return (await c.db.query('SELECT resource_id,event,actor_role,reason,recorded_at FROM audit_events WHERE resource=$1 AND resource_id=$2 ORDER BY recorded_at DESC',[type,c.id])).rows;
+ });
+ route('GET','/staff/:id/teaching',async c=>{
+  requireAdmin(c.actor);
+  return (await c.db.query('SELECT t.id,s.name,t.start_date,t.end_date,t.source FROM teaching_assignments t JOIN canonical_subjects s ON s.id=t.subject_id WHERE t.staff_id=$1 ORDER BY t.start_date DESC',[c.id])).rows;
+ });
+ route('GET','/admin/setup',async c=>{
+  requireAdmin(c.actor);
+  return (await c.db.query(`SELECT
+   (SELECT count(*) FROM departments WHERE NOT archived) departments,
+   (SELECT count(*) FROM academic_years WHERE status='ACTIVE' AND today() BETWEEN start_date AND end_date) active_years,
+   (SELECT count(*) FROM current_employment) employed_staff,
+   (SELECT count(*) FROM canonical_subjects WHERE NOT archived) subjects,
+   (SELECT count(*) FROM current_authority WHERE role='DRC_HEAD') drc_appointments,
+   (SELECT count(*) FROM current_authority WHERE role='HOD') hod_appointments,
+   (SELECT count(*) FROM department_quota_policies p JOIN academic_years y ON y.id=p.academic_year_id WHERE y.status='ACTIVE') quota_policies`)).rows[0];
+ });
+ route('POST','/admin/operations/reconcile',async c=>{
+  requireAdmin(c.actor);
+  const b=z.strictObject({reason}).parse(c.req.body);
+  const {rows:[result]}=await c.db.query('SELECT run_reconciliation() AS outcome');
+  await c.db.query("SELECT record_event($1,'ADMIN',id,NULL,'operations',$1,'RECONCILIATION_CHECK',NULL,$2,$3,$4) FROM current_authority WHERE staff_id=$1 AND role='ADMIN'",[c.actor.id,JSON.stringify(result),b.reason,c.req.id]);
+  return result;
+ });
+}

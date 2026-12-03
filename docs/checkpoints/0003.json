@@ -1,0 +1,52 @@
+{
+  "id": "0003",
+  "timestamp": "2026-12-03T10:27:13.696Z",
+  "phase": "Institutional and academic storage",
+  "task": "T02",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Implemented permanent staff, dated authorities, academic years, course and quota storage, versioned evidence and compliance projections.",
+    "Two SQL migrations committed to an isolated PostgreSQL 16 cluster and remained readable after backend restart."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "001_institution and 002_academic verified in a fresh isolated native cluster only; operational ledger unavailable.",
+  "tests": [
+    "npm run test:integration passed migration persistence and fixture rollback checks."
+  ],
+  "failures": [
+    "Initial Node child-process test harness hit EPERM; native shell harness ran successfully.",
+    "Offline package resolution returned ENOTCACHED."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Implement and exercise obligation reconciliation, submission, scoped review and extension transactions.",
+  "inspect": [
+    "database/migrations",
+    "scripts/test-postgres.sh",
+    "docs/TEST_RESULTS.md"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "0006",
+  "timestamp": "2026-12-03T10:50:29.662Z",
+  "phase": "Institutional lifecycle and recovery",
+  "task": "T14",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Added typed CSV/XLSX staging and all-or-nothing confirmation, role and delegation management, employment separation, origin history snapshots, prior outcomes, scoped evidence amendments, reporting, backup and restore commands.",
+    "Wrote native two-client contention test and public Playwright/axe acceptance tests."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "001–008 applied to a fresh PostgreSQL 16.15 cluster; read back ledger after restart. Operational database unavailable.",
+  "tests": [
+    "npm run test:integration passed application, credits, manual rejection, effective authority, revocation, separation, calendar and rollback tests.",
+    "npm test passed five policy tests."
+  ],
+  "failures": [
+    "npm run test:concurrency could not start isolated postmaster: Unix socket bind returned Operation not permitted. Contention remains unverified.",
+    "Build, Playwright, authenticated E2E and live providers still blocked."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Test credit boundaries and native backup recovery, verify source contracts, and exercise outstanding operator interfaces.",
+  "inspect": [
+    "scripts/recovery.ts",
+    "tests/integration",
+    "apps/web/src",
+    "docs/TEST_RESULTS.md"
+  ]
+}

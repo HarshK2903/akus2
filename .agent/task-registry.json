@@ -1,0 +1,549 @@
+[
+  {
+    "taskId": "T00",
+    "title": "Durable recovery",
+    "requirementIds": [
+      "§1",
+      "§3"
+    ],
+    "dependencies": [],
+    "status": "VERIFIED",
+    "affectedFiles": [
+      ".agent",
+      "docs",
+      "scripts/resume.mjs"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Inspect repo/environment, Git, persist master/AGENTS/task registry/traceability/checkpoint. If existing, preserve correct work and reconcile, never regenerate blindly."
+    ],
+    "completedTests": [
+      "Replayed an interrupted numbered checkpoint with missing state and stale registry; exactly one progress and test entry remained."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0014",
+    "nextAction": "Use resume:status on interruption."
+  },
+  {
+    "taskId": "T01",
+    "title": "Native runtime and workspaces",
+    "requirementIds": [
+      "§2",
+      "§7"
+    ],
+    "dependencies": [
+      "T00"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "package.json",
+      "apps",
+      "tsconfig.json"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Native Node/npm workspaces, strict TS, Fastify/React, contracts/env/logging/health/lint/test, frontend talks to actual backend."
+    ],
+    "completedTests": [],
+    "failedTests": [],
+    "blockers": [
+      "npm registry unavailable"
+    ],
+    "lastCheckpoint": "0002",
+    "nextAction": "Install pinned dependencies and build workspaces."
+  },
+  {
+    "taskId": "T02",
+    "title": "PostgreSQL and migrations",
+    "requirementIds": [
+      "§2",
+      "§8",
+      "§25"
+    ],
+    "dependencies": [
+      "T00"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "apps/api/src/database.ts",
+      "scripts/database.ts",
+      "scripts/local-test-db.sh"
+    ],
+    "migrationIds": [
+      "001_institution.sql",
+      "002_academic.sql",
+      "003_workflows.sql",
+      "004_evidence_decisions.sql",
+      "005_administration.sql",
+      "006_employment_outcomes.sql",
+      "007_authority.sql",
+      "008_history.sql",
+      "009_retrospective_verification.sql",
+      "010_review_access.sql",
+      "011_reporting.sql",
+      "012_participation_documents.sql",
+      "013_withdrawal_chronology.sql",
+      "014_request_replay.sql",
+      "015_teaching_corrections.sql",
+      "016_review_routing.sql",
+      "017_scheduled_reconciliation.sql",
+      "018_certificate_correction_files.sql",
+      "019_historical_certificate_upload.sql",
+      "020_compliance_drilldowns.sql",
+      "021_official_profile_corrections.sql",
+      "022_assignment_correction_requests.sql"
+    ],
+    "acceptanceCriteria": [
+      "Secure real DB read-only inspection, migration plan and safe apply, transactions/repos, isolated test database, verify persistence."
+    ],
+    "completedTests": [
+      "Persistent native test database 18/18 digests on fresh backend. Calendar assertions passed with rollback. Separate disposable cluster cold backup/restore passed."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0023",
+    "nextAction": "Inspect the rotated operational PostgreSQL target using db:status on the installation host."
+  },
+  {
+    "taskId": "T03",
+    "title": "Institutional records",
+    "requirementIds": [
+      "§5",
+      "§6",
+      "§8",
+      "§10",
+      "§11",
+      "§20"
+    ],
+    "dependencies": [
+      "T02"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "database/migrations/001_institution.sql",
+      "apps/api/src/institution.ts"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Institutional core staff/dept/employment/AY/subjects/teaching/roles/delegations/onboarding."
+    ],
+    "completedTests": [
+      "Employment overlap denied; one-day joining obligation; expired authority; self-grant denial; separation and rejoin."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0006",
+    "nextAction": "Institutional core staff/dept/employment/AY/subjects/teaching/roles/delegations/onboarding."
+  },
+  {
+    "taskId": "T04",
+    "title": "Identity and sessions",
+    "requirementIds": [
+      "§6",
+      "§9",
+      "§27"
+    ],
+    "dependencies": [
+      "T03"
+    ],
+    "status": "VERIFICATION_PENDING",
+    "affectedFiles": [
+      "apps/api/src/auth.ts",
+      "scripts/bootstrap.ts"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Google OIDC, session, identity link, scope guards, bootstrap and real login where permitted."
+    ],
+    "completedTests": [],
+    "failedTests": [],
+    "blockers": [
+      "OIDC credentials, real roster, network and dependency installation"
+    ],
+    "lastCheckpoint": "0005",
+    "nextAction": "Verify binding and rejection against real roster and Google account."
+  },
+  {
+    "taskId": "T05",
+    "title": "Administrative workflows",
+    "requirementIds": [
+      "§10",
+      "§20",
+      "§21",
+      "§23"
+    ],
+    "dependencies": [
+      "T03",
+      "T04"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "apps/web/src/admin-records.tsx",
+      "apps/api/src/admin-operations.ts",
+      "apps/api/src/imports.ts",
+      "apps/web/src/admin.tsx"
+    ],
+    "migrationIds": [
+      "005_administration.sql",
+      "021_official_profile_corrections.sql",
+      "022_assignment_correction_requests.sql"
+    ],
+    "acceptanceCriteria": [
+      "Complete Admin pages/imports/corrections, institutional setup through UI."
+    ],
+    "completedTests": [
+      "PostgreSQL profile corrections: role sequencing, self-decision refusal, immutable-linked staff history, stale and duplicate employee ID handling. Browser import/oversight scripts typechecked and discovered."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0023",
+    "nextAction": "Verify the faculty, HoD and Admin correction and import journeys through the assembled HTTP service."
+  },
+  {
+    "taskId": "T06",
+    "title": "Application shell",
+    "requirementIds": [
+      "§22",
+      "§23"
+    ],
+    "dependencies": [
+      "T01"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "apps/web/src/main.tsx",
+      "apps/web/src/ui.tsx",
+      "apps/web/src/style.css"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Shared shell/tokens/sidebar/year/nav/tables/forms/feedback/responsive."
+    ],
+    "completedTests": [
+      "Strict frontend typecheck, Vite 7 production build and five public compiled-DOM routes using local installed dependencies."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0010",
+    "nextAction": "Run browser responsive and keyboard checks against the complete API."
+  },
+  {
+    "taskId": "T07",
+    "title": "Course registry and quotas",
+    "requirementIds": [
+      "§12",
+      "§13",
+      "§14"
+    ],
+    "dependencies": [
+      "T02",
+      "T03"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Provider adapter/title normalization/offering/default quotas/atomic reservation/reconciliation, live fetch and concurrency test."
+    ],
+    "completedTests": [
+      "Exact title normalization, supported URL validation, held seat and below-occupancy reduction"
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0004",
+    "nextAction": "Provider adapter/title normalization/offering/default quotas/atomic reservation/reconciliation, live fetch and concurrency test."
+  },
+  {
+    "taskId": "T08",
+    "title": "Applications and authority",
+    "requirementIds": [
+      "§15",
+      "§20",
+      "§25"
+    ],
+    "dependencies": [
+      "T04",
+      "T07"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "database/migrations/003_workflows.sql",
+      "database/migrations/010_review_access.sql",
+      "apps/api/src/review.ts",
+      "apps/web/src/cases.tsx"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Draft/submit/review/final/direct/rejection/withdrawal/transfer/timeline end-to-end."
+    ],
+    "completedTests": [
+      "Two-stage approval, direct DRC review, rejection and seat release"
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0011",
+    "nextAction": "Exercise historical DRC/Acting HoD approvals, scoped replay and expiry checks through HTTP with authorized actors."
+  },
+  {
+    "taskId": "T09",
+    "title": "Participation and deadlines",
+    "requirementIds": [
+      "§16",
+      "§17"
+    ],
+    "dependencies": [
+      "T08"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "database/migrations/012_participation_documents.sql",
+      "apps/api/src/participation-documents.ts",
+      "apps/web/src/application-workflow.tsx",
+      "apps/web/src/participation.tsx"
+    ],
+    "migrationIds": [
+      "012_participation_documents.sql",
+      "013_withdrawal_chronology.sql",
+      "016_review_routing.sql"
+    ],
+    "acceptanceCriteria": [
+      "Participation/enrollment/exam/deadline/extension/countdown/expiry."
+    ],
+    "completedTests": [
+      "Pre-submission enrollment preserves zero seats; approval keeps enrollment. Owner cannot decide withdrawal; independent decision releases origin reservation after chronology assessment."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0011",
+    "nextAction": "Verify enrollment and withdrawal with signed-in faculty and HoD and scanned genuine evidence."
+  },
+  {
+    "taskId": "T10",
+    "title": "Certificate evidence",
+    "requirementIds": [
+      "§18",
+      "§27"
+    ],
+    "dependencies": [
+      "T09"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "apps/api/src/evidence.ts",
+      "apps/api/src/correction-files.ts",
+      "apps/api/src/review.ts",
+      "apps/web/src/cases.tsx",
+      "tests/integration/credit_boundaries.sql"
+    ],
+    "migrationIds": [
+      "004_evidence_decisions.sql",
+      "009_retrospective_verification.sql",
+      "018_certificate_correction_files.sql"
+    ],
+    "acceptanceCriteria": [
+      "Private PDFs/verification links/checklist/first approval/reject/correction/history."
+    ],
+    "completedTests": [
+      "Single certificate approval, reversal, retained seat, timely versioned PDF replacement, wrong-owner and late replacement refused."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0019",
+    "nextAction": "Run signed-in historical and ordinary uploads with genuine PDF evidence and the native scanner."
+  },
+  {
+    "taskId": "T11",
+    "title": "Compliance",
+    "requirementIds": [
+      "§11",
+      "§19"
+    ],
+    "dependencies": [
+      "T03",
+      "T10"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "database/migrations/002_academic.sql"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Annual+Silver engines, mappings, dual credit, recalculation/boundaries."
+    ],
+    "completedTests": [
+      "Annual 0/50/100 and alternative qualifying evidence; 74.99/75 and independent many-subject credits; selective reversal and original-year uniqueness."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0007",
+    "nextAction": "Verify these outcomes through authenticated browser flows."
+  },
+  {
+    "taskId": "T12",
+    "title": "Reports and oversight",
+    "requirementIds": [
+      "§24"
+    ],
+    "dependencies": [
+      "T08",
+      "T11"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "database/migrations/011_reporting.sql",
+      "apps/api/src/oversight.ts",
+      "apps/web/src/oversight.tsx",
+      "tests/integration/historical_reports.sql"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "DRC/HoD/Principal workspaces, real reports/audit/export/history."
+    ],
+    "completedTests": [
+      "Attribution at transfer and separation, original as-of record, immutable snapshots and idempotent refresh"
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0020",
+    "nextAction": "Verify signed-in Principal drilldowns and report totals on the authorized host."
+  },
+  {
+    "taskId": "T13",
+    "title": "Recovery and scheduled work",
+    "requirementIds": [
+      "§26",
+      "§32"
+    ],
+    "dependencies": [
+      "T02"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "apps/api/src/operations.ts",
+      "scripts/recovery.ts",
+      "database/migrations/005_administration.sql"
+    ],
+    "migrationIds": [
+      "005_administration.sql",
+      "017_scheduled_reconciliation.sql"
+    ],
+    "acceptanceCriteria": [
+      "Scheduler/outbox/notifications/backup/restore/startup recovery/provider failure/admin operations."
+    ],
+    "completedTests": [
+      "Cold isolated restore, SQL write failure rollback, coalesced pending job, retry delay and successful retry; scheduled exam reminder and effective calendar authorization."
+    ],
+    "failedTests": [],
+    "blockers": [],
+    "lastCheckpoint": "0012",
+    "nextAction": "Check scheduled service restart and logical evidence restore on the approved host."
+  },
+  {
+    "taskId": "T14",
+    "title": "Security and concurrency",
+    "requirementIds": [
+      "§25",
+      "§27",
+      "§28",
+      "§30"
+    ],
+    "dependencies": [
+      "T04",
+      "T07",
+      "T08",
+      "T09",
+      "T10"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "scripts/test-concurrency.sh",
+      "tests/concurrency/reviews.sql",
+      "eslint.config.mjs"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Security authorization/file/SSRF/session/concurrency/deadline/transfer/role/separation tests."
+    ],
+    "completedTests": [
+      "SQL query variants statically prepared including dynamic table allowlists; cross-applicant deadline correction regression, review authority suites."
+    ],
+    "failedTests": [
+      "Two-client contention blocked by socket listener EPERM."
+    ],
+    "blockers": [],
+    "lastCheckpoint": "0020",
+    "nextAction": "Verify filesystem and scanner outage alerts through authenticated HTTP and run native two-client concurrency."
+  },
+  {
+    "taskId": "T15",
+    "title": "Interface acceptance",
+    "requirementIds": [
+      "§22",
+      "§23",
+      "§29",
+      "§30"
+    ],
+    "dependencies": [
+      "T05",
+      "T06",
+      "T12"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "apps/web/src/academic-details.tsx",
+      "apps/web/src/nptel.tsx",
+      "apps/web/src/oversight.tsx",
+      "apps/web/src/settings.tsx",
+      "apps/api/src/read-models.ts"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Every route, no dead navigation, visual and responsive/accessibility verification, remove fake functionality."
+    ],
+    "completedTests": [
+      "All §23 workspace registrations, faculty denial of Admin workspace, table filter/pagination/sort and pending form behavior via Vitest; compiled public routes with structural axe checks."
+    ],
+    "failedTests": [],
+    "blockers": [
+      "This host denies browser and server socket operations. The installed web-only package tree differs from the declared dependency set."
+    ],
+    "lastCheckpoint": "0021",
+    "nextAction": "Execute the four isolated write/oversight scenarios and the five-account role suite on the configured native host."
+  },
+  {
+    "taskId": "T16",
+    "title": "Release verification",
+    "requirementIds": [
+      "§30",
+      "§32",
+      "§33",
+      "§34"
+    ],
+    "dependencies": [
+      "T13",
+      "T14",
+      "T15"
+    ],
+    "status": "IN_PROGRESS",
+    "affectedFiles": [
+      "docs/RELEASE_CHECKLIST.md",
+      "docs/REQUIREMENTS_TRACEABILITY.md",
+      "docs/KNOWN_ISSUES.md",
+      "docs/OPERATIONS_RUNBOOK.md"
+    ],
+    "migrationIds": [],
+    "acceptanceCriteria": [
+      "Clean native install/build/typecheck/lint/unit/integration/E2E/dependency review/migration verification/docs/release decision/checkpoint."
+    ],
+    "completedTests": [],
+    "failedTests": [
+      "Clean offline dependency resolution failed with ENOTCACHED. Registry DNS unavailable. Two-client listener creation failed with EPERM."
+    ],
+    "blockers": [
+      "Complete dependency source, listener-capable installation and authorized private account/evidence inputs."
+    ],
+    "lastCheckpoint": "0023",
+    "nextAction": "Build with the declared native dependencies and complete the outstanding release gates."
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "id": "0005",
+  "timestamp": "2026-12-03T10:41:25.772Z",
+  "phase": "HTTP and interface implementation",
+  "task": "T06",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Wrote native Fastify entry point, real Google OIDC flow, hashed sessions, CSRF checks and transaction-scoped HTTP handlers.",
+    "Added browser interfaces for staff setup, academic years, course discovery, applications, reviews, extensions, evidence, compliance, reports and profile requests.",
+    "Added scheduler and persisted historical report snapshots."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "001 through 005 applied and persisted in fresh isolated PostgreSQL only.",
+  "tests": [
+    "Node syntax checks for TypeScript files passed.",
+    "TypeScript compiler parsed/transpiled all React TSX modules with zero syntax diagnostics.",
+    "npm test 5 passed; npm run test:integration passed on PostgreSQL 16.15 with five migrations."
+  ],
+  "failures": [
+    "npm run build: workspace TypeScript compiler not installed.",
+    "npm run test:e2e: Playwright executable unavailable.",
+    "npm run db:status: pg not installed; operational database has not been inspected."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Exercise deadline, separation, transfer and multi-credit edge cases; complete remaining API, UI and operations actions.",
+  "inspect": [
+    "apps/api/src",
+    "apps/web/src",
+    "database/migrations",
+    "tests/integration"
+  ]
+}

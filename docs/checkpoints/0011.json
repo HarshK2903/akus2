@@ -1,0 +1,119 @@
+{
+  "id": "0011",
+  "timestamp": "2026-12-03T17:15:36.413Z",
+  "phase": "Withdrawal review, teaching corrections and review routing",
+  "task": "T09",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Recovered four migrations and their corresponding API and browser changes beyond checkpoint 0010. Exercised enrollment and HoD withdrawal chronology, historical teaching corrections and transition from DRC to Acting HoD.",
+    "Recorded native operating instructions, scoped mutation replay, profile preferences and staff correction controls."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "001–016 verified only on newly created real PostgreSQL 16.15 test clusters. Inspected separate retained scratch cluster read-only: no AKUS ledger. Operational DATABASE_URL absent.",
+  "tests": [
+    "PostgreSQL 16.15 persisted all 16 migrations and prepared 246 static statements. Five SQL suites passed, fixtures rolled back and the offline cluster restored into another directory.",
+    "Strict frontend typecheck and Vite production build passed using available local modules. Five compiled public routes passed jsdom checks."
+  ],
+  "failures": [
+    "15 dynamic queries require runtime coverage. Native HTTP, full build, OIDC, browser accessibility and two-client contention remain unverified."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Complete requirement and release-gate traceability using the named test assertions. Address reconciliation retry and deadline reminders under T13.",
+  "inspect": [
+    "docs/RELEASE_CHECKLIST.md",
+    "docs/EDGE_CASE_REGISTER.md",
+    "database/migrations/005_administration.sql",
+    "apps/api/src/operations.ts"
+  ],
+  "migrationsOnDisk": [
+    {
+      "file": "001_institution.sql",
+      "sha256": "839fc4c1af506bbd8e0074373ff36f10c0406565490c7ab7c3a53e629404b080"
+    },
+    {
+      "file": "002_academic.sql",
+      "sha256": "68b4fa765fbf254ddaf9cb10efd78da7bab392fc35eea0ea945df46cc1a99b01"
+    },
+    {
+      "file": "003_workflows.sql",
+      "sha256": "a137991833cbdb1bb483def46d65e6efb74eb8ad9d2502e181327acf1875f37c"
+    },
+    {
+      "file": "004_evidence_decisions.sql",
+      "sha256": "453df74170b25ab0bdcb53da24bce8ed0f242b94f1f8606e19afbc3af33f3f1b"
+    },
+    {
+      "file": "005_administration.sql",
+      "sha256": "f73a8440f1ae9029b4b3394dee99406139cc2ff86bc351e0cf619b8b44aabe45"
+    },
+    {
+      "file": "006_employment_outcomes.sql",
+      "sha256": "78d57a7fc7e563a67ea066f3296af862ec35cfa6bc8250a2727f95bb13673c8f"
+    },
+    {
+      "file": "007_authority.sql",
+      "sha256": "aa29c630b9edc7c1dc0185b0664e23d6ed47ce4e2b784f4da8d2e3c04d5ef518"
+    },
+    {
+      "file": "008_history.sql",
+      "sha256": "bab5999c5aa81bd7599ff38d994bc1748d6cddbd28b2f16d6cde4182dce1cb68"
+    },
+    {
+      "file": "009_retrospective_verification.sql",
+      "sha256": "f8138ab096a007add36431c4118e263f022771c342755d2960047f5bb7c9ca4b"
+    },
+    {
+      "file": "010_review_access.sql",
+      "sha256": "fca38fda0ffbe5c4fcad71e58ca1043640a065412737b053a3ccbe50d9f0e280"
+    },
+    {
+      "file": "011_reporting.sql",
+      "sha256": "7c9482c6fee4305c09c2e3cea797dd3ada061a09aad73bda9f73b9cc769fdfe3"
+    },
+    {
+      "file": "012_participation_documents.sql",
+      "sha256": "d735949aed1b98850648fd627aa9078d048f7bf542cbbdd50f4ec0ea5333a287"
+    },
+    {
+      "file": "013_withdrawal_chronology.sql",
+      "sha256": "d9b52ff56bde5fb91b08957ec0249af59df3f349d1042488f3b2dbf117c353d5"
+    },
+    {
+      "file": "014_request_replay.sql",
+      "sha256": "4136c08787fb71ab08e0bf9c7d634eb92b9df82119f73afd6fb3710d4e6bd1a1"
+    },
+    {
+      "file": "015_teaching_corrections.sql",
+      "sha256": "ab818276028b209db8f8ad9b6c41b047117a5c3e5c72c6b121c8b9b6dfc4431c"
+    },
+    {
+      "file": "016_review_routing.sql",
+      "sha256": "a68e7126850a9bab44b8528455887d3834eada23c05a5315e501e43f1b984f04"
+    }
+  ]
+}

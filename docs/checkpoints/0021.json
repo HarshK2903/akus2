@@ -1,0 +1,142 @@
+{
+  "id": "0021",
+  "timestamp": "2026-12-03T22:34:55.364Z",
+  "phase": "Signed-in import and oversight acceptance coverage",
+  "task": "T15",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Recovered the completed Admin import/re-import and Principal oversight Playwright scenarios from the workspace. The tests use real institutional sessions and the dedicated acceptance database. Documented the required isolated inputs."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "20/20 migration names and checksums match in the private local verification cluster. Operational URL absent.",
+  "tests": [
+    "The latest workflow and frontend sources passed the strict acceptance TypeScript check. Playwright listed four tests. ESLint passed on the recovered test file. The local PostgreSQL ledger still matches 20/20 migrations."
+  ],
+  "failures": [
+    "Authenticated browser execution remains pending. The API dependencies, operational or test URL, Google settings and account-holder states are absent here. npm registry DNS still returns EAI_AGAIN."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Complete the official employee-ID correction workflow using the permanent staff key and audited Admin approval. Verify historical identity continuity and uniqueness in PostgreSQL and check the changed forms.",
+  "inspect": [
+    "apps/api/src/operations.ts",
+    "apps/web/src/settings.tsx",
+    "apps/web/src/administration-actions.tsx",
+    "database/migrations/005_administration.sql"
+  ],
+  "migrationsOnDisk": [
+    {
+      "file": "001_institution.sql",
+      "sha256": "839fc4c1af506bbd8e0074373ff36f10c0406565490c7ab7c3a53e629404b080"
+    },
+    {
+      "file": "002_academic.sql",
+      "sha256": "68b4fa765fbf254ddaf9cb10efd78da7bab392fc35eea0ea945df46cc1a99b01"
+    },
+    {
+      "file": "003_workflows.sql",
+      "sha256": "a137991833cbdb1bb483def46d65e6efb74eb8ad9d2502e181327acf1875f37c"
+    },
+    {
+      "file": "004_evidence_decisions.sql",
+      "sha256": "453df74170b25ab0bdcb53da24bce8ed0f242b94f1f8606e19afbc3af33f3f1b"
+    },
+    {
+      "file": "005_administration.sql",
+      "sha256": "f73a8440f1ae9029b4b3394dee99406139cc2ff86bc351e0cf619b8b44aabe45"
+    },
+    {
+      "file": "006_employment_outcomes.sql",
+      "sha256": "78d57a7fc7e563a67ea066f3296af862ec35cfa6bc8250a2727f95bb13673c8f"
+    },
+    {
+      "file": "007_authority.sql",
+      "sha256": "aa29c630b9edc7c1dc0185b0664e23d6ed47ce4e2b784f4da8d2e3c04d5ef518"
+    },
+    {
+      "file": "008_history.sql",
+      "sha256": "bab5999c5aa81bd7599ff38d994bc1748d6cddbd28b2f16d6cde4182dce1cb68"
+    },
+    {
+      "file": "009_retrospective_verification.sql",
+      "sha256": "f8138ab096a007add36431c4118e263f022771c342755d2960047f5bb7c9ca4b"
+    },
+    {
+      "file": "010_review_access.sql",
+      "sha256": "fca38fda0ffbe5c4fcad71e58ca1043640a065412737b053a3ccbe50d9f0e280"
+    },
+    {
+      "file": "011_reporting.sql",
+      "sha256": "7c9482c6fee4305c09c2e3cea797dd3ada061a09aad73bda9f73b9cc769fdfe3"
+    },
+    {
+      "file": "012_participation_documents.sql",
+      "sha256": "d735949aed1b98850648fd627aa9078d048f7bf542cbbdd50f4ec0ea5333a287"
+    },
+    {
+      "file": "013_withdrawal_chronology.sql",
+      "sha256": "d9b52ff56bde5fb91b08957ec0249af59df3f349d1042488f3b2dbf117c353d5"
+    },
+    {
+      "file": "014_request_replay.sql",
+      "sha256": "4136c08787fb71ab08e0bf9c7d634eb92b9df82119f73afd6fb3710d4e6bd1a1"
+    },
+    {
+      "file": "015_teaching_corrections.sql",
+      "sha256": "ab818276028b209db8f8ad9b6c41b047117a5c3e5c72c6b121c8b9b6dfc4431c"
+    },
+    {
+      "file": "016_review_routing.sql",
+      "sha256": "a68e7126850a9bab44b8528455887d3834eada23c05a5315e501e43f1b984f04"
+    },
+    {
+      "file": "017_scheduled_reconciliation.sql",
+      "sha256": "c92d63857fbc8476a9868e0b7d16f04a38a980367f92d284dcbf93ea38825b21"
+    },
+    {
+      "file": "018_certificate_correction_files.sql",
+      "sha256": "20b0fb4365dc03ac4ed889a33a484bb2d424a59bf4da7c2c2000086fc72484b0"
+    },
+    {
+      "file": "019_historical_certificate_upload.sql",
+      "sha256": "f54647a6578f702b07d74868c2e5537cc7fea7e41a515a7bc20d6bb99a13dc52"
+    },
+    {
+      "file": "020_compliance_drilldowns.sql",
+      "sha256": "167250590acc4c1c9021888a007e61407d1adfefa3fb86fa680345ff47df4101"
+    }
+  ],
+  "previousCheckpoint": "0020",
+  "taskUpdates": {
+    "T05": {
+      "nextAction": "Complete employee ID correction, then exercise the documented genuine-account import and profile workflows."
+    },
+    "T15": {
+      "nextAction": "Execute the four isolated write/oversight scenarios and the five-account role suite on the configured native host."
+    }
+  }
+}

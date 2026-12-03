@@ -1,0 +1,161 @@
+{
+  "id": "0017",
+  "timestamp": "2026-12-03T17:38:14.252Z",
+  "phase": "Durable test database, reviewer context and due dates",
+  "task": "T02",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Created a workspace-owned, unseeded native PostgreSQL verification database. The isolated runner inspects each stored digest and applies only pending migrations. Individual regression suites can resume in this directory without rebuilding the database.",
+    "Application reviewers can read the applicant’s current and historical teaching obligations and certificate reviewers see the official identity, offering and completion date. Participation and compliance pages expose date differences from the institutional clock and the expiry warning."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "Persistent local verification cluster under .local/verification-postgres: 18 of 18 migration filenames/checksums match on restart. Operational DATABASE_URL absent.",
+  "tests": [
+    "PostgreSQL 16.15 committed migrations 001–018 individually. A separate invocation reported 18 matching digests and ran the calendar regression with a fixture rollback. The earlier disposable test run analyzed 303 SQL variants and passed six suites and isolated restore.",
+    "Nine native tests passed, including unknown/today/overdue countdowns. Strict frontend typecheck, Vite production build, nine Vitest checks and six compiled public DOM/axe checks passed before the latest participation schedule display edit; repeat the targeted web build for that edit."
+  ],
+  "failures": [
+    "Production install, real OIDC/provider login, native HTTP, browser layout and two-client concurrency remain unverified."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Verify the final participation schedule build and complete targeted API/query validation. Confirm the remaining production dependency and host prerequisites for a clean installed build and real acceptance.",
+  "inspect": [
+    "scripts/local-test-db.sh",
+    "apps/web/src/participation.tsx",
+    "apps/api/src/academic.ts",
+    "docs/RELEASE_CHECKLIST.md"
+  ],
+  "migrationsOnDisk": [
+    {
+      "file": "001_institution.sql",
+      "sha256": "839fc4c1af506bbd8e0074373ff36f10c0406565490c7ab7c3a53e629404b080"
+    },
+    {
+      "file": "002_academic.sql",
+      "sha256": "68b4fa765fbf254ddaf9cb10efd78da7bab392fc35eea0ea945df46cc1a99b01"
+    },
+    {
+      "file": "003_workflows.sql",
+      "sha256": "a137991833cbdb1bb483def46d65e6efb74eb8ad9d2502e181327acf1875f37c"
+    },
+    {
+      "file": "004_evidence_decisions.sql",
+      "sha256": "453df74170b25ab0bdcb53da24bce8ed0f242b94f1f8606e19afbc3af33f3f1b"
+    },
+    {
+      "file": "005_administration.sql",
+      "sha256": "f73a8440f1ae9029b4b3394dee99406139cc2ff86bc351e0cf619b8b44aabe45"
+    },
+    {
+      "file": "006_employment_outcomes.sql",
+      "sha256": "78d57a7fc7e563a67ea066f3296af862ec35cfa6bc8250a2727f95bb13673c8f"
+    },
+    {
+      "file": "007_authority.sql",
+      "sha256": "aa29c630b9edc7c1dc0185b0664e23d6ed47ce4e2b784f4da8d2e3c04d5ef518"
+    },
+    {
+      "file": "008_history.sql",
+      "sha256": "bab5999c5aa81bd7599ff38d994bc1748d6cddbd28b2f16d6cde4182dce1cb68"
+    },
+    {
+      "file": "009_retrospective_verification.sql",
+      "sha256": "f8138ab096a007add36431c4118e263f022771c342755d2960047f5bb7c9ca4b"
+    },
+    {
+      "file": "010_review_access.sql",
+      "sha256": "fca38fda0ffbe5c4fcad71e58ca1043640a065412737b053a3ccbe50d9f0e280"
+    },
+    {
+      "file": "011_reporting.sql",
+      "sha256": "7c9482c6fee4305c09c2e3cea797dd3ada061a09aad73bda9f73b9cc769fdfe3"
+    },
+    {
+      "file": "012_participation_documents.sql",
+      "sha256": "d735949aed1b98850648fd627aa9078d048f7bf542cbbdd50f4ec0ea5333a287"
+    },
+    {
+      "file": "013_withdrawal_chronology.sql",
+      "sha256": "d9b52ff56bde5fb91b08957ec0249af59df3f349d1042488f3b2dbf117c353d5"
+    },
+    {
+      "file": "014_request_replay.sql",
+      "sha256": "4136c08787fb71ab08e0bf9c7d634eb92b9df82119f73afd6fb3710d4e6bd1a1"
+    },
+    {
+      "file": "015_teaching_corrections.sql",
+      "sha256": "ab818276028b209db8f8ad9b6c41b047117a5c3e5c72c6b121c8b9b6dfc4431c"
+    },
+    {
+      "file": "016_review_routing.sql",
+      "sha256": "a68e7126850a9bab44b8528455887d3834eada23c05a5315e501e43f1b984f04"
+    },
+    {
+      "file": "017_scheduled_reconciliation.sql",
+      "sha256": "c92d63857fbc8476a9868e0b7d16f04a38a980367f92d284dcbf93ea38825b21"
+    },
+    {
+      "file": "018_certificate_correction_files.sql",
+      "sha256": "20b0fb4365dc03ac4ed889a33a484bb2d424a59bf4da7c2c2000086fc72484b0"
+    }
+  ],
+  "previousCheckpoint": "0016",
+  "taskUpdates": {
+    "T02": {
+      "affectedFiles": [
+        "apps/api/src/database.ts",
+        "scripts/database.ts",
+        "scripts/local-test-db.sh"
+      ],
+      "migrationIds": [
+        "001_institution.sql",
+        "002_academic.sql",
+        "003_workflows.sql",
+        "004_evidence_decisions.sql",
+        "005_administration.sql",
+        "006_employment_outcomes.sql",
+        "007_authority.sql",
+        "008_history.sql",
+        "009_retrospective_verification.sql",
+        "010_review_access.sql",
+        "011_reporting.sql",
+        "012_participation_documents.sql",
+        "013_withdrawal_chronology.sql",
+        "014_request_replay.sql",
+        "015_teaching_corrections.sql",
+        "016_review_routing.sql",
+        "017_scheduled_reconciliation.sql",
+        "018_certificate_correction_files.sql"
+      ],
+      "completedTests": [
+        "Persistent native test database 18/18 digests on fresh backend. Calendar assertions passed with rollback. Separate disposable cluster cold backup/restore passed."
+      ],
+      "nextAction": "Run the application migration CLI against an authorized PostgreSQL endpoint and compare its ledger."
+    }
+  }
+}

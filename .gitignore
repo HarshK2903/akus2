@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+private-evidence/
+raw-imports/
+backups/
+*.log
+playwright-report/
+test-results/
+.auth/
+*.pgpass
+*.dump
+
+.local/

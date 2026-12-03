@@ -1,0 +1,49 @@
+{
+  "id": "0004",
+  "timestamp": "2026-12-03T10:30:14.433Z",
+  "phase": "Transactional academic workflows",
+  "task": "T08",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Database-level tests exercised quota, application review, extensions, first certificate verification, annual and Silver credit and reversal."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "Four SQL migrations committed and reread in disposable native PostgreSQL. Operational schema untouched.",
+  "tests": [
+    "npm test: 5 passed",
+    "npm run test:integration: four migrations, academic_workflow.sql and rollback passed"
+  ],
+  "failures": [],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Connect sessions, Admin setup and academic actions to Fastify and React.",
+  "inspect": [
+    "database/migrations",
+    "scripts/test-postgres.sh",
+    "docs/TEST_RESULTS.md"
+  ]
+}

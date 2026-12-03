@@ -1,0 +1,55 @@
+{
+  "id": "0010",
+  "timestamp": "2026-12-03T11:11:13.112Z",
+  "phase": "Faculty submission and external participation evidence",
+  "task": "T09",
+  "branch": null,
+  "commit": null,
+  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "completed": [
+    "Added addressable eligibility, participation information, review/submit, evidence, quota and history pages, draft editing and withdrawal controls.",
+    "Added private scanned participation PDFs, pre-submission enrollment records and owner/scoped downloads. Final approval preserves prior enrollment.",
+    "Verified the React frontend with local installed packages in a temporary workspace."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "001–012 persisted and verified in disposable PostgreSQL 16.15 only.",
+  "tests": [
+    "Strict frontend typecheck passed using TS 5.9.3, React/DOM 19.3.1, Router 7.18.5 and TanStack Query 5.107.1; Vite 7.3.8 production bundle built. Local Lucide package 0.468.0 differed from declared 0.544.x.",
+    "The actual compiled browser bundle rendered login, denied, unprovisioned, service unavailable and 404 pages with expected links in jsdom. Layout, authenticated browser flows and axe were not verified.",
+    "Seven native TypeScript unit tests passed. Five PostgreSQL suites passed, including pre-enrollment, zero draft seats, genuine review route, and preservation of enrollment at final approval.",
+    "PostgreSQL prepared 235 static statements, identified 15 dynamic SQL calls outside this analysis and restored isolated offline cluster."
+  ],
+  "failures": [
+    "Full workspace install unresolved; local frontend modules located but Fastify, pg and openid-client packages unavailable. A real Chromium launch via Playwright failed in this environment."
+  ],
+  "blockers": [
+    "Restricted DNS and socket creation",
+    "Private OIDC configuration, rotated database URL and institutional roster absent"
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Finish enrollment and withdrawal review, exercise chronology and role transitions, and complete the native operations runbook and release traceability.",
+  "inspect": [
+    "database/migrations/005_administration.sql",
+    "apps/api/src/operations.ts",
+    "apps/web/src/settings.tsx"
+  ]
+}
