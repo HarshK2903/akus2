@@ -38,6 +38,8 @@ export function api(app:FastifyInstance,pool:pg.Pool){
        await db.query('UPDATE idempotency_records SET result=$4 WHERE staff_id=$1 AND operation=$2 AND key=$3',[actor.id,op,key,JSON.stringify(out)]);
        return out;
      });
+     // The batch failure and its replay result have committed before the conflict is returned.
+     if(result && typeof result==='object' && 'recordedConflict' in result && typeof result.recordedConflict==='string')throw problem(409,result.recordedConflict);
      if(method==='GET'&&Array.isArray(result)){
       const paging=z.object({page:z.coerce.number().int().positive().max(2147483647).default(1),pageSize:z.coerce.number().int().min(1).max(200).default(50)}).parse(req.query);
       return reply.send(pageOf(result,paging.page,paging.pageSize));

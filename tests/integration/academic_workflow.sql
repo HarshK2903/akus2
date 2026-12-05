@@ -2,7 +2,7 @@ DO $test$
 DECLARE
  dep uuid; person uuid; faculty uuid; drc uuid; hod uuid; emp uuid; ay uuid; subj uuid; course uuid; offering uuid;
  app nptel_applications; other nptel_applications; ext extension_requests; cert certificate_submissions;
- file_id uuid; mapper uuid; checks jsonb; staff_role role_code; yr date;
+ next_offering uuid; next_attempt nptel_applications; file_id uuid; mapper uuid; checks jsonb; staff_role role_code; yr date;
 BEGIN
  yr:=make_date(extract(year from today())::int - CASE WHEN extract(month from today())<7 THEN 1 ELSE 0 END,7,1);
  INSERT INTO departments(code,name) VALUES('TEST','Isolated test department') RETURNING id INTO dep;
@@ -46,9 +46,19 @@ BEGIN
  checks:='{"authenticity":true,"name":true,"course":true,"score":true,"classification":true,"timeliness":true,"scoreSharing":"CONFIRMED"}';
  SELECT * INTO cert FROM decide_certificate(drc,cert.id,1,true,checks,jsonb_build_array(jsonb_build_object('obligation_id',mapper,'reason','Test relevance')),'Test verification','verify');
  IF NOT (SELECT satisfied FROM subject_progress WHERE id=mapper) OR (SELECT percent FROM annual_progress WHERE staff_id=faculty)<>50 THEN RAISE EXCEPTION 'Dual credit failed'; END IF;
+ INSERT INTO course_offerings(canonical_id,provider,external_id,url,weeks,eligible) VALUES(course,'TEST','next-semester','https://example.invalid',4,true) RETURNING id INTO next_offering;
+ INSERT INTO course_metadata_versions VALUES(next_offering,1,'Test semester','{"durationWeeks":4}',now());
+ INSERT INTO nptel_applications(staff_id,employment_id,offering_id,canonical_id,origin_department_id,responsible_department_id,academic_year_id,purpose,share_scores)
+ VALUES(faculty,emp,next_offering,course,dep,dep,ay,'Next semester',true) RETURNING * INTO next_attempt;
+ BEGIN PERFORM submit_application(faculty,next_attempt.id,1,'certified-repeat');RAISE EXCEPTION 'Distinct offering ID bypassed a verified course';EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
  BEGIN PERFORM decide_certificate(hod,cert.id,1,true,checks,'[]','Duplicate','second'); RAISE EXCEPTION 'Duplicate certificate decision'; EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
  SELECT * INTO cert FROM decide_certificate(hod,cert.id,2,false,'{}','[]','Evidence invalidated','reverse');
  IF (SELECT satisfied FROM subject_progress WHERE id=mapper) OR (SELECT percent FROM annual_progress WHERE staff_id=faculty)<>0 OR (SELECT consumed FROM quota_usage)<>1 THEN RAISE EXCEPTION 'Credit reversal or quota failed'; END IF;
+ -- The former participation is closed but its prior outcome has not yet been reviewed.
+ BEGIN PERFORM submit_application(faculty,next_attempt.id,1,'unresolved');RAISE EXCEPTION 'Unresolved outcome allowed a repeat';EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
+ INSERT INTO prior_course_outcome_reviews(staff_id,canonical_id,application_id,department_id,claim,source,status) VALUES(faculty,course,app.id,dep,'No valid certificate','Reviewed prior outcome','VERIFIED_UNCERTIFIED');
+ SELECT * INTO next_attempt FROM submit_application(faculty,next_attempt.id,1,'verified-retry');
+ IF next_attempt.status<>'PENDING_DRC_REVIEW' THEN RAISE EXCEPTION 'Reviewed unsuccessful outcome prevented a new semester attempt'; END IF;
  SELECT * INTO app FROM decide_application(hod,app.id,(SELECT version FROM nptel_applications WHERE id=app.id),'REJECT','Application invalidated','manual-reject');
  UPDATE department_offering_quotas SET seat_limit=1;
  SELECT * INTO other FROM submit_application(drc,other.id,1,'direct');
@@ -71,16 +81,26 @@ BEGIN
  SELECT * INTO h FROM role_appointments WHERE staff_id=head;
  BEGIN PERFORM change_appointment(admin_id,actor,'HOD',dep,today(),NULL,'Conflicting authority','test'); RAISE EXCEPTION 'Overlapping HoD permitted'; EXCEPTION WHEN exclusion_violation THEN NULL; END;
  BEGIN PERFORM change_appointment(admin_id,admin_id,'PRINCIPAL',NULL,today(),NULL,'Self grant','test'); RAISE EXCEPTION 'Self grant permitted'; EXCEPTION WHEN SQLSTATE 'P0403' THEN NULL; END;
+ -- The expiration boundary restores the incumbent, regardless of a stale browser session.
+ INSERT INTO authority_delegations(appointment_id,staff_id,start_date,end_date,actions,reason) VALUES(h.id,actor,today()-1,today(),ARRAY['APPLICATION'],'Expired boundary');
+ IF EXISTS(SELECT FROM reviewer(actor,dep,ARRAY['HOD']::role_code[],'APPLICATION')) OR NOT EXISTS(SELECT FROM reviewer(head,dep,ARRAY['HOD']::role_code[],'APPLICATION')) THEN RAISE EXCEPTION 'Expired delegate kept authority';END IF;
  SELECT * INTO delegation FROM make_delegation(admin_id,h.id,actor,today(),today()+2,ARRAY['APPLICATION'],'Authorized leave','test');
  IF EXISTS(SELECT FROM reviewer(actor,dep,ARRAY['DRC_HEAD']::role_code[],'APPLICATION')) OR NOT EXISTS(SELECT FROM reviewer(actor,dep,ARRAY['HOD']::role_code[],'APPLICATION')) OR EXISTS(SELECT FROM reviewer(actor,dep,ARRAY['HOD']::role_code[],'QUOTA')) THEN RAISE EXCEPTION 'Delegate scope conflict'; END IF;
  SELECT * INTO app FROM nptel_applications WHERE staff_id=actor;
  BEGIN PERFORM decide_application(actor,app.id,app.version,'APPROVE','Own application','test'); RAISE EXCEPTION 'Delegate self approval'; EXCEPTION WHEN SQLSTATE 'P0403' THEN NULL; END;
  UPDATE authority_delegations SET revoked_at=now() WHERE id=delegation.id;
  IF EXISTS(SELECT FROM reviewer(actor,dep,ARRAY['HOD']::role_code[],'APPLICATION')) THEN RAISE EXCEPTION 'Revoked delegation retained'; END IF;
+ -- An Admin office by itself cannot finalize or substitute for a missing HoD.
+ BEGIN PERFORM decide_application(admin_id,app.id,app.version,'APPROVE','No academic office','test');RAISE EXCEPTION 'Administrative escalation';EXCEPTION WHEN SQLSTATE 'P0403' THEN NULL; END;
+ INSERT INTO role_appointments(staff_id,employment_id,role,start_date,source) SELECT head,id,'ADMIN',today(),'Combined office boundary' FROM employment_periods WHERE staff_id=head;
  SELECT * INTO app FROM decide_application(head,app.id,app.version,'APPROVE','Direct application','test');
+ IF NOT EXISTS(SELECT FROM audit_events WHERE resource_id=app.id AND event='APPROVE' AND actor_id=head AND actor_role='HOD') THEN RAISE EXCEPTION 'Combined office approval lost historical academic role';END IF;
+ INSERT INTO extension_requests(application_id,previous_date,requested_date,reason) VALUES(app.id,today()-1,today()+1,'Pending provider delay at cutoff');
  UPDATE completion_deadlines SET effective_date=today()-1 WHERE application_id=app.id;
+ BEGIN PERFORM decide_extension(head,(SELECT id FROM extension_requests WHERE application_id=app.id AND status='PENDING'),1,true,today()+1,'Late decision','late');RAISE EXCEPTION 'Late approval extended deadline';EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
  BEGIN PERFORM request_extension(actor,app.id,1,today()+2,'Late','test'); RAISE EXCEPTION 'Late extension permitted'; EXCEPTION WHEN SQLSTATE 'P0422' THEN NULL; END;
  PERFORM reconcile_due_work(); PERFORM reconcile_due_work();
+ IF NOT EXISTS(SELECT FROM extension_requests WHERE application_id=app.id AND status='EXPIRED_UNDECIDED') OR NOT EXISTS(SELECT FROM completion_deadlines WHERE application_id=app.id AND effective_date=today()-1) THEN RAISE EXCEPTION 'Expired pending extension changed the deadline';END IF;
  IF (SELECT state FROM quota_reservations WHERE application_id=app.id)<>'CONSUMED' THEN RAISE EXCEPTION 'Expired seat lost'; END IF;
  IF (SELECT count(*) FROM notifications WHERE staff_id=actor AND event_key LIKE '%:expired:%')<>1 THEN RAISE EXCEPTION 'Expiry notification duplication'; END IF;
  INSERT INTO departments(code,name) VALUES('NEXT','Destination') RETURNING id INTO destination;

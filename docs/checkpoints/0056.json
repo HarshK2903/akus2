@@ -1,0 +1,175 @@
+{
+  "id": "0056",
+  "timestamp": "2026-12-05T22:34:24.393Z",
+  "phase": "Official ClamAV signature acceptance passed",
+  "task": "T10",
+  "branch": "master",
+  "commit": "cc35601",
+  "workingTree": "Valid Git repository with tracked lockfile and local implementation changes.",
+  "completed": [
+    "Ran FreshClam with package-supplied trust certificates in a private directory. Signature verification and database load passed for daily 28202, main 63 and bytecode 339. The AKUS evidence intake accepted clean bytes, rejected the official benign ClamAV test PDF and removed it.",
+    "Added an operator scanner check using the configured private evidence root and local daemon. The operational runbook includes native setup commands and private configuration values. Recovered the numbered checkpoint Git visibility under the existing documentation exclusion."
+  ],
+  "incomplete": [
+    "T02 PostgreSQL and migrations",
+    "T04 Identity and sessions",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T13 Recovery and scheduled work",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "28/28 in isolated PostgreSQL; all 25 original digests match 0043. No operational database was used.",
+  "tests": [
+    ".local/0055-official-update.log: three official signature databases passed. .local/0055-official-scanner.log and .local/0055-clamd.log: ClamAV 1.5.4 detected Clamav.Test.File-6 and AKUS rejected the file and cleaned up."
+  ],
+  "failures": [],
+  "blockers": [
+    "Authorized deployment, institutional OIDC/roster, genuine evidence, installation recovery and human acceptance."
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Collect the current native command exit, rebuild the amended shared UI, then verify the final browser assembly and release handoff.",
+  "inspect": [
+    ".local/release-verify-0054.log",
+    ".local/0055-official-scanner.log",
+    "docs/OPERATIONS_RUNBOOK.md"
+  ],
+  "migrationsOnDisk": [
+    {
+      "file": "001_institution.sql",
+      "sha256": "839fc4c1af506bbd8e0074373ff36f10c0406565490c7ab7c3a53e629404b080"
+    },
+    {
+      "file": "002_academic.sql",
+      "sha256": "68b4fa765fbf254ddaf9cb10efd78da7bab392fc35eea0ea945df46cc1a99b01"
+    },
+    {
+      "file": "003_workflows.sql",
+      "sha256": "a137991833cbdb1bb483def46d65e6efb74eb8ad9d2502e181327acf1875f37c"
+    },
+    {
+      "file": "004_evidence_decisions.sql",
+      "sha256": "453df74170b25ab0bdcb53da24bce8ed0f242b94f1f8606e19afbc3af33f3f1b"
+    },
+    {
+      "file": "005_administration.sql",
+      "sha256": "f73a8440f1ae9029b4b3394dee99406139cc2ff86bc351e0cf619b8b44aabe45"
+    },
+    {
+      "file": "006_employment_outcomes.sql",
+      "sha256": "78d57a7fc7e563a67ea066f3296af862ec35cfa6bc8250a2727f95bb13673c8f"
+    },
+    {
+      "file": "007_authority.sql",
+      "sha256": "aa29c630b9edc7c1dc0185b0664e23d6ed47ce4e2b784f4da8d2e3c04d5ef518"
+    },
+    {
+      "file": "008_history.sql",
+      "sha256": "bab5999c5aa81bd7599ff38d994bc1748d6cddbd28b2f16d6cde4182dce1cb68"
+    },
+    {
+      "file": "009_retrospective_verification.sql",
+      "sha256": "f8138ab096a007add36431c4118e263f022771c342755d2960047f5bb7c9ca4b"
+    },
+    {
+      "file": "010_review_access.sql",
+      "sha256": "fca38fda0ffbe5c4fcad71e58ca1043640a065412737b053a3ccbe50d9f0e280"
+    },
+    {
+      "file": "011_reporting.sql",
+      "sha256": "7c9482c6fee4305c09c2e3cea797dd3ada061a09aad73bda9f73b9cc769fdfe3"
+    },
+    {
+      "file": "012_participation_documents.sql",
+      "sha256": "d735949aed1b98850648fd627aa9078d048f7bf542cbbdd50f4ec0ea5333a287"
+    },
+    {
+      "file": "013_withdrawal_chronology.sql",
+      "sha256": "d9b52ff56bde5fb91b08957ec0249af59df3f349d1042488f3b2dbf117c353d5"
+    },
+    {
+      "file": "014_request_replay.sql",
+      "sha256": "4136c08787fb71ab08e0bf9c7d634eb92b9df82119f73afd6fb3710d4e6bd1a1"
+    },
+    {
+      "file": "015_teaching_corrections.sql",
+      "sha256": "ab818276028b209db8f8ad9b6c41b047117a5c3e5c72c6b121c8b9b6dfc4431c"
+    },
+    {
+      "file": "016_review_routing.sql",
+      "sha256": "a68e7126850a9bab44b8528455887d3834eada23c05a5315e501e43f1b984f04"
+    },
+    {
+      "file": "017_scheduled_reconciliation.sql",
+      "sha256": "c92d63857fbc8476a9868e0b7d16f04a38a980367f92d284dcbf93ea38825b21"
+    },
+    {
+      "file": "018_certificate_correction_files.sql",
+      "sha256": "20b0fb4365dc03ac4ed889a33a484bb2d424a59bf4da7c2c2000086fc72484b0"
+    },
+    {
+      "file": "019_historical_certificate_upload.sql",
+      "sha256": "f54647a6578f702b07d74868c2e5537cc7fea7e41a515a7bc20d6bb99a13dc52"
+    },
+    {
+      "file": "020_compliance_drilldowns.sql",
+      "sha256": "167250590acc4c1c9021888a007e61407d1adfefa3fb86fa680345ff47df4101"
+    },
+    {
+      "file": "021_official_profile_corrections.sql",
+      "sha256": "72bb5acd0887ea689457885250fe4240992dac529e88374388428006c24cba89"
+    },
+    {
+      "file": "022_assignment_correction_requests.sql",
+      "sha256": "918d6a762091db2f48c92e4e16f1b2aea8a5fb624c304c7fe54c58f0b4d37eb1"
+    },
+    {
+      "file": "023_course_identity.sql",
+      "sha256": "e7af0f348394cc3e05698eb93305c32870fb0c972b039bb58f6bceacfed5ed60"
+    },
+    {
+      "file": "024_employment_corrections.sql",
+      "sha256": "733592218c1fbc71b6457dbf1a832947ceaf5080f6e8430b5e5bfeaf693f0559"
+    },
+    {
+      "file": "025_notification_delivery.sql",
+      "sha256": "3062ed75b64140ae33a9a928d6d3eb4ff87dfedc8d8d5c5d6635cb49f9581615"
+    },
+    {
+      "file": "026_pending_review_notices.sql",
+      "sha256": "30fef434b6f0727c3e03e1e6f11493f67e8daa716f8b89a906906869bb987c99"
+    },
+    {
+      "file": "027_import_previews.sql",
+      "sha256": "04c8f5350658486ad6d587ccf260122b7f006bd65f3f2ff941044d06e316fea1"
+    },
+    {
+      "file": "028_institutional_notices.sql",
+      "sha256": "a6418fda9c8be5b84a8401da7f4a6cabeeebe75eecd0aafd9a47b2680cc3ecfa"
+    }
+  ],
+  "previousCheckpoint": "0055",
+  "taskUpdates": {
+    "T10": {
+      "affectedFiles": [
+        "apps/api/src/evidence.ts",
+        "apps/api/src/correction-files.ts",
+        "apps/api/src/review.ts",
+        "apps/web/src/cases.tsx",
+        "tests/integration/credit_boundaries.sql",
+        "scripts/check-scanner.ts"
+      ],
+      "completedTests": [
+        "Single certificate approval, reversal, retained seat, timely versioned PDF replacement, wrong-owner and late replacement refused.",
+        "ClamAV clean and detection controls. Four signed-in certificate journeys, concurrent first approval, correction/versioned download and reversal passed.",
+        "Official signature update and package test PDF through the application evidence pipeline passed."
+      ],
+      "blockers": [
+        "Installation socket and updater health, genuine document, issuer and authorized account-holder review."
+      ],
+      "nextAction": "Run npm run scanner:check on the installation host, then verify a genuine credential with an authorized reviewer."
+    }
+  }
+}

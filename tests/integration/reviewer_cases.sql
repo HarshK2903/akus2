@@ -79,6 +79,21 @@ BEGIN
  SELECT staff_id,employment_id,offering_id,canonical_id,origin_department_id,responsible_department_id,academic_year_id,'Late review exercise',true FROM nptel_applications WHERE status='WITHDRAWN' AND staff_id=staff LIMIT 1 RETURNING * INTO a;
  SELECT * INTO a FROM submit_application(staff,a.id,a.version,'exercise');
  IF NOT EXISTS(SELECT FROM notifications WHERE staff_id=drc AND path='/drc/applications/'||a.id) THEN RAISE EXCEPTION 'Current DRC was not notified'; END IF;
+ -- Test a temporary appointment change on this genuinely pending submission.
+ BEGIN
+  UPDATE role_appointments SET end_date=today() WHERE staff_id=drc AND role='DRC_HEAD';
+  PERFORM reconcile_review_notices();PERFORM reconcile_review_notices();
+  IF (SELECT count(*) FROM recipient_notifications WHERE staff_id=admin_id AND event_key='authority-gap:'||a.id||':submitted')<>1
+   OR NOT EXISTS(SELECT FROM quota_reservations WHERE application_id=a.id AND state='HELD')
+   OR NOT EXISTS(SELECT FROM application_review_tasks WHERE application_id=a.id AND closed_at IS NULL)
+   THEN RAISE EXCEPTION 'Authority gap changed the held case or failed to notify Admin once'; END IF;
+  INSERT INTO department_assignments(staff_id,employment_id,department_id,start_date,source) VALUES(admin_id,emp,dep,today(),'Temporary appointment fixture');
+  INSERT INTO role_appointments(staff_id,employment_id,department_id,role,start_date,source) VALUES(admin_id,emp,dep,'DRC_HEAD',today(),'Replacement reviewer');
+  PERFORM reconcile_review_notices();
+  IF NOT EXISTS(SELECT FROM recipient_notifications WHERE staff_id=admin_id AND event_key=a.id||':submitted' AND path='/drc/applications/'||a.id)
+   THEN RAISE EXCEPTION 'Replacement reviewer did not receive pending case'; END IF;
+  RAISE SQLSTATE 'T0001' USING MESSAGE='Restore original appointments after gap exercise';
+ EXCEPTION WHEN SQLSTATE 'T0001' THEN NULL; END;
  SELECT * INTO a FROM decide_application(drc,a.id,a.version,'APPROVE','Relevant','exercise');
  IF NOT EXISTS(SELECT FROM notifications WHERE staff_id=h AND path='/hod/applications/'||a.id) THEN RAISE EXCEPTION 'HoD was not notified after recommendation'; END IF;
  SELECT * INTO duty FROM current_authority WHERE staff_id=h AND role='HOD';

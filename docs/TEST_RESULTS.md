@@ -141,3 +141,177 @@ Strict frontend and acceptance TypeScript checks, nine Vitest component tests, E
 Fresh offline installation from the workspace manifests in a clean directory failed with ENOTCACHED for @axe-core/playwright. Required API packages also lack a complete cache and registry DNS returned EAI_AGAIN. No root lockfile or installed API.
 
 The native two-client test retried in a disposable PostgreSQL cluster and failed before either participant ran: Unix socket bind operation not permitted. Real Google accounts, private PostgreSQL URLs, the scanner and genuine institutional acceptance inputs are still unavailable.
+
+0024 · Root workspace typecheck and production build passed. Real Fastify injection returned 200 for live, SPA and OpenAPI, 401 for an unsigned request and 503 for unavailable DB readiness. Owner host log confirms competing last-seat and extension outcomes. Persistent ledger matches all 22 migrations.
+
+Offline npm ci unpacked locked dependencies but npm lifecycle failed at esbuild spawnSync with EPERM. Registry DNS and listener operations are denied in the sandbox. Automatic approval review rejected the native concurrency escalation. The native-host certificate assertion had no annual obligation in its setup; the isolated fixture now reconciles its obligations.
+
+0025 · All recovered TypeScript sources passed the workspace typecheck. Bash syntax and git diff --check passed. Playwright discovered eight workflow tests including all four certificate cases. No certificate acceptance result is inferred from discovery. Previously executed compiled service exercised 153 protected operations and built static assets.
+
+Inspected the actual persistent verification ledger: all 22 migrations match. Owner's host log contains passes for last-seat and extension contention. There is no certificate-race pass or full native run log yet.
+
+Host log for the new integration harness absent. Current sandbox independently returns EPERM for loopback and Unix listeners and EAI_AGAIN for registry DNS. Chromium and real certificate inputs are unavailable here.
+
+0026 · Host log records successful TypeScript/API/Vite build and Admin bootstrap. Eleven mutation-workflow tests are discoverable. Workspace TypeScript, shell syntax and git diff --check passed. Existing 22 migration digests are unchanged.
+
+No full-system pass yet. The latest host artifact ends at the corrected readiness command. The signed-in browser and evidence results still require native execution and appropriate inputs.
+
+0027 · Full workspace typecheck and lint passed. API rebuilt and the compiled Fastify suite passed, including session-bearing database-unavailable and readiness responses, unsigned denial on 153 protected methods, SPA entry points and compiled assets.
+
+Playwright discovered 13 workflow cases across six files, spanning the 14 master journeys. Individual cases with missing documents, role states or calendar setup remain unexecuted. Native and race scripts pass Bash syntax checks.
+
+The most recent owner host log is the pre-fix run ending at missing rg after Admin bootstrap. A replacement run has been requested. Its positive readiness, authenticated HTTP, restore, certificate race and Chromium results cannot be asserted from that log. Native scanner and genuine OIDC issuer evidence remain outstanding.
+
+0028 · Native preflight passed with Node 24.22.1, npm 11.19.1 and PostgreSQL 16.15. A missing PATH returned exit 2 with the missing prerequisites before creating a cluster. Full typecheck, backend and frontend build, lint, shell syntax and diff checks passed.
+
+Both modified detail queries prepared in the actual 22/22-migration PostgreSQL database inside a rolled-back transaction. Added signed-in browser assertions for owner and reviewer permissions, awaiting host execution.
+
+The latest owner log ends at missing rg in the previous script. The current sandbox loopback bind returned EPERM. Automatic approval rejected running npm run test:native -- --browser outside the sandbox. No newer host result at checkpoint.
+
+0029 · Targeted employment-page regression passed for current, ended, future and self-admin states. Full workspace typecheck, API/React production build, ESLint and diff checks passed.
+
+The native terminal log still ends at the old missing-rg error. Integrated separation and revocation await execution of the corrected host harness.
+
+0030 · Three changed SQL queries for employment and import handling prepared against the actual PostgreSQL schema. The ledger matched all 22 migration checksums. Full production build, workspace typecheck, ESLint and git diff --check passed.
+
+Ran the corrected full native command in this session. It passed tool preflight, attempted the actual two-client server and clean npm ci, and exited 1. .local/sandbox-native.log contains the separate failures.
+
+Native PostgreSQL could not bind its private Unix socket (EPERM). esbuild postinstall failed with spawnSync EPERM in the empty locked npm install. Automatic approval for native execution was rejected. The owner host log still ends after the earlier Admin bootstrap and missing rg; real HTTP, concurrent import, logical restore, certificate race and signed-in browser outcomes remain open.
+
+0031 · Executed the full native command with offline npm and inherited non-operational PGHOSTADDR/PGSERVICE sentinel values. Native tools passed. The race targeted its own private Unix socket. After the clean npm ci failure, full TypeScript, backend and React production builds passed, followed by an attempted 127.0.0.1 listener. Shell syntax, git diff --check and checkpoint projection checks passed.
+
+Actual run in .local/sandbox-native-latest.log exited 1: Unix bind EPERM, esbuild postinstall spawnSync EPERM and TCP bind EPERM. Automatic approval rejected the out-of-sandbox native command. .local/host-native.log still contains the earlier run reaching Admin bootstrap then failing at rg. There is no updated native HTTP, restore, third race or browser outcome.
+
+0032 · Native host verified the last seat, extension decision and certificate verification with two concurrent PostgreSQL clients.
+
+604 locked packages installed by clean npm ci. Both production builds passed. Native built service ready after DB restart.
+
+Executed the exact corrected query with a rolled-back TADMIN row in isolated PostgreSQL. Verified its staff ID, institutional date and July 1 start of the containing academic year. All 22 migration checksums matched.
+
+The historical host run stopped at the old fixture projection with SQLSTATE 42601 before signed-in HTTP.
+
+0033 · Isolated PostgreSQL prepared all 17 native fixture queries successfully. All 22 migration checksums matched. Typecheck, ESLint, backend compile and the compiled 153-protected-method regression passed.
+
+Logging regression emitted exactly one safe request event with route, status and request ID. npm reported no packages with unreviewed install scripts. All 85 edge rows and 16 implementation tasks had traceability entries; open cases retain their explicit status.
+
+Actual npm audit could not fetch the registry advisory endpoint due to DNS EAI_AGAIN. No vulnerability count available. Requested the native audit JSON. No new host acceptance log for the corrected projection yet.
+
+0034 · Native HTTP passed five test-session roles, real records and obligations, Principal drilldown, idempotency, DRC/HoD decisions, quota rollback and concurrent CSV/XLSX preview/commit/replay. Native backup restored a logical snapshot and private fixture bytes. All three PostgreSQL races passed.
+
+Public and role suite had six passes and four responsive overflow failures. Mutation suite had two passes, six failures and five skipped cases.
+
+First failing check is Faculty viewport overflow in accounts.spec.ts. DRC, HoD and Principal show the same assertion. Six mutation cases timed out. The static dependency still has a high advisory.
+
+0035 · Online npm audit on the repaired lockfile reported zero known advisories compared with one high and five moderate affected packages in the previous report. npm ls confirmed actual resolved versions. Native HTTP and restored PostgreSQL ledger/private-file hash assertions passed after the static and CSV changes.
+
+Compiled API regression passed 153 unsigned denial checks, built assets, deep links, unavailable unregistered paths and liveness. The persistent isolated database matched all 22 migration checksums.
+
+Role/mutation browser rerun in progress. Prior role viewport overflow and mutation timeouts required correction. Genuine scanner, Google sign-in and institutional UAT remain open.
+
+0036 · Native public/role Playwright suite passed all 10 tests. Admin, Faculty, DRC Head, HoD and Principal pages passed four viewport widths, axe scans, keyboard navigation, console and request checks.
+
+Eight mutation journeys passed on actual signed-in test sessions backed by PostgreSQL, including delegated approval, deadline refusal, transfer/separation, CSV import, Principal access and faculty onboarding. Four genuine-evidence and one separate rollover case skipped.
+
+Genuine documents and independent evidence reviews remain unavailable. A native rollover fixture can still exercise the private calendar transition without waiting for the academic year to change.
+
+0037 · .local/native-provider-rollover.log records five-role HTTP, logical restore, 10 public and role tests, 8 mutation tests and 1 rollover test passing. Four certificate journeys skipped.
+
+Real PostgreSQL credit_boundaries.sql passed including five simultaneous mappings and the Silver threshold. The clean installation and three contention tests passed in .local/native-full-verification.log.
+
+Four certificate browser cases still require isolated fixtures. The local scanner signature update failed validating the package certificate directory.
+
+0038 · Actual ClamAV accepted a clean control, rejected the benign signature control and removed the rejected file. All four browser uploads returned HTTP 200. The first verification response identified a missing submission metadata version in the fixture.
+
+Current native npm audit reports zero advisories. Inspected the 20 role/viewport screenshots.
+
+First certificate run correctly refused unversioned submission metadata. The isolated approved participation fixture now pins version 1. Targeted four-case rerun is in progress.
+
+0039 · tests/workflows/certificates.spec.ts: 4 passed in 18.3s. Dual annual and multiple subject credits, 0/50/100 for distinct four-week courses, prior-year-only buffer recognition, and reversal with retained consumed reservation all passed.
+
+Independent native scanner clean and detection controls passed. No external issuer was contacted for synthetic documents.
+
+0040 · Native certificate run .local/native-correction.log: all 4 passed including reversal and subsequent replacement and reassessment.
+
+PostgreSQL credit_boundaries.sql passed authorization, stale identity, same-title differentiation, linked historical credit and subsequent offering grouping. All seven SQL integration suites and the isolated restore passed with migration 023.
+
+Chromium measured Faculty and DRC at 390px overflowing to 480px and 475px, HoD and Principal at 768px overflowing to 788px and 834px. All returned to the viewport width with positioned table wrappers. Inspected the twenty screenshots and axe results.
+
+0041 · .local/sql-024.log: all eight real PostgreSQL suites passed. EC-065 coverage exercised a June 30 to July 1 correction, recipient scope, stale data, denominator and subject reassessment, scheduler replay and reinstatement of original obligation IDs.
+
+.local/queries-024.log: query preparation, transaction suites and cold recovery passed.
+
+0042 · Notification failure and retry integration passed against migration 025. The interrupted command has passed the three contention scenarios, clean install, integrated HTTP, backup/restore and 15 browser tests including five responsive role workspaces and 143 of 166 inventory routes reachable from its starting records.
+
+0043 · .local/native-release-025.log: 15/15 browser smoke and inventory, 8/8 core mutations, 1/1 rollover, 4/4 certificate journeys. Clean install, live provider, native races, scanner and logical restore passed.
+
+.local/edge-http.log: authenticated EC-081, invalid import rollback/error export, preserved subject history, archived year visibility, established quota limit and roster eligibility passed.
+
+academic_workflow.sql and employment_corrections.sql passed new prior outcome, pending extension expiry, role and promotion assertions on 25/25.
+
+0044 · .local/edge-http-final.log: five-role HTTP, official provider change and timeout retention, storage failure alert, CSV export, email change, transfers and logical restore passed.
+
+Full npm audit reported zero known vulnerabilities in .local/verified-audit.json.
+
+0045 · reviewer_cases.sql passed the authority vacancy and replacement checks.
+
+Native provider job test passed one real timeout, enforced backoff, stable metadata, two-worker retry and logical restore (.local/provider-jobs.log).
+
+0046 · .local/native-release-027.log passed 3 concurrency races, lockfile installation, compilation, five-role HTTP, recovery, 15 role/public tests, 6/8 core, 1/1 rollover, 4/4 certificate. No skipped test.
+
+Read failed traces and error contexts. DRC's outdated tab received 403 because the task had moved to HoD. Admin preview accurately showed one valid row, which the old matcher omitted.
+
+Two corrected core browser assertions await rerun.
+
+0047 · .local/core-027.log 8/8 core browser, .local/native-release-027.log 15/15 public and role pages, 1/1 rollover, 4/4 certificate.
+
+Fresh audit .local/workbook-audit.json reports zero known vulnerabilities. .local/workbook-http.log confirms CSV/XLSX after replacement, four import kinds, stale revalidation, formula refusal, physical file row numbers, five roles and restore.
+
+27-migration query preparation, eight transaction suites and cold restore passed (.local/release-queries.log).
+
+0048 · 28/28 isolated PostgreSQL migrations and all eight SQL suites, SQL query preparation and cold recovery passed (.local/queries-028.log). Native clean ci installed 414 packages, three contention scenarios and authenticated HTTP passed. Logical restore, digest and Admin receipt checks passed.
+
+15/15 public, role, accessibility and inventory browser tests passed on the new build. 155 compiled protected methods, built frontend public-page checks, unit tests, ESLint and UI component tests passed.
+
+0049 · .local/native-release-028.log: 15/15 public, role and inventory; 9/9 core authenticated workflows, 1/1 calendar and 4/4 certificate cases. Real ClamAV detection, five roles, live NPTEL/SWAYAM, clean ci, three races, database restart and verified backup/restore passed.
+
+EC-028 exercised an outstanding pending application after activation. Its original seat moved from held to confirmed and its original year remained fixed. Correction inbox delivery and read status passed.
+
+0050 · Targeted disposable native PostgreSQL and compiled Fastify run: five simultaneous reads took 9–20 ms, five committed preference writes took 10–12 ms (.local/five-session-028.log).
+
+Current root npm audit .local/final-audit.json reports zero known advisories. TypeScript passed.
+
+0051 · .local/native-final-028.log: clean install, build, readiness, five-role HTTP, backup/restore, native scanner, 31 Chromium tests passed (15+11+1+4).
+
+.local/accept-compiled.log: 155 protected methods. .local/accept-web.log: six public DOM/axe checks. .local/accept-queries.log: eight PostgreSQL suites and cold restore. .local/final-audit.json: zero npm advisories.
+
+0052 · .local/withdrawal-core.log: 11/11 general Chromium cases passed. .local/reviewer-queries.log: 343 static statements, eight SQL suites and cold restore passed.
+
+20 role screenshots reviewed. EC-001–EC-085 cross-checked against executed evidence.
+
+The focused shell wrapper returned 143 after all 11 browser tests passed. Its success/failure exit is now explicit. Full release runner and focused wrapper exit need collection.
+
+0053 · .local/focused-withdrawal-exit.log: one focused Chromium case and verified native wrapper exit 0. .local/public-recovery-axe.log: all six public pages checked through the running service.
+
+.local/oidc-denial.log: unsigned protected methods and OIDC negative cases passed. .local/release-ledger.log: persistent 28/28. .local/release-audit-final.json: zero known advisories. Revised sources passed TypeScript and ESLint.
+
+0054 · .local/release-verify.log: exit 0; browser 15 + 11 + 1 + 4, no skips. All 28 migration digests match 0053.
+
+0055 · .local/0054-principal.log: Principal page inventory 16/16 and one test passed; .local/0054-ui.log: 11 UI tests passed, including exact display/search for FAC_014. ESLint and TypeScript passed.
+
+.local/0054-audit.json: zero advisories; .local/0054-ledger.log: 28 applied of 28.
+
+0056 · .local/0055-official-update.log: three official signature databases passed. .local/0055-official-scanner.log and .local/0055-clamd.log: ClamAV 1.5.4 detected Clamav.Test.File-6 and AKUS rejected the file and cleaned up.
+
+0057 · .local/release-verify-0054.log: all 16 Principal routes, 15 public/role cases, rollover, scanner and four certificate workflows passed.
+
+3 of 11 general workflows failed before the fix: committed Acting HoD decision feedback was delayed; two subsequent cases lost incumbent authority because the failed test did not revoke its delegation.
+
+0058 · .local/0056-authority-regression.log: three affected cases passed, zero failed or skipped, 8.9s. Current production UI bundle index-HBmgwuqB.js.
+
+0059 · Final release log SHA-256 a3d1885c1dc39b1f05e95d744007841e4fdc882d9ce70c87f03a70ad18db917a. Lint, 11 unit, 11 UI, 343 prepared SQL statements, eight SQL suites, three database races, 31 Chromium cases (15+11+1+4), 155 unsigned method denials and six public DOM checks passed. The log contains no separate wrapper exit-code receipt.
+
+28 migration hashes match 0058. Real ClamAV 1.5.4 publisher signature Clamav.Test.File-6 detected in the separate official-signature check. The full release used a local benign detection control. Interrupted file write and separate HTTP storage denial/alert passed. The recorded npm audit of the locked tree reported zero known advisories.
+
+0060 · npm run db:check succeeded using the private rotated connection. A read-only catalog query confirmed the absence of the AKUS namespace and availability of btree_gist. Native pg_dump is major 16, older than the live server.
+
+0061 · Host scanner:check passed with ClamAV 1.5.4 / daily 28202 on the configured private evidence path. Native pg_dump and pg_restore --version passed. No live migration or staff provisioning was executed.

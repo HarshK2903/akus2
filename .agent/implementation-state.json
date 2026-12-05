@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0023",
-  "phase": "Official assignment corrections and release verification",
+  "checkpoint": "0061",
+  "phase": "Approved host storage, scanner and backup tools ready",
   "release": "NO-GO",
-  "nextAction": "Resolve the declared workspace dependencies from a complete npm cache or reachable registry on a listener-capable native host. Retain package-lock.json, run npm ci, npm run build and the isolated two-client suite. Continue the open acceptance cases in EDGE_CASE_REGISTER.md and TEST_MATRIX.md against that build."
+  "nextAction": "Collect the provider recovery reference and apply the checked migration plan. Follow First institutional startup in the runbook for the real OAuth client, Admin and roster."
 }

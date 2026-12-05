@@ -1,4 +1,4 @@
-// Generate PREPARE statements for production queries, including the actual table/column alternatives.
+// Generate PREPARE statements for application, maintenance and native acceptance queries.
 import {createRequire} from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,7 @@ function parseChoices(expr,scope){
  const schema=expr.expression.expression;
  if(ts.isCallExpression(schema)&&schema.expression.getText()==='z.enum')return evaluate(schema.arguments[0],scope);
 }
-for(const dir of ['apps/api/src','scripts']){
+for(const dir of ['apps/api/src','scripts','tests/integration']){
  for(const name of fs.readdirSync(dir).filter(n=>n.endsWith('.ts'))){
   const file=path.join(dir,name),tree=ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true),seen=new Set();
   function visit(node,scope){
@@ -77,4 +77,4 @@ for(const dir of ['apps/api/src','scripts']){
  }
 }
 if(!checked)throw Error('No SQL statements collected.');
-console.error(checked+' query variants prepared; '+unchecked.size+' dynamic call sites outside analysis: '+[...unchecked].join(', '));
+console.error(checked+' PREPARE statements generated; '+unchecked.size+' dynamic call sites outside analysis: '+[...unchecked].join(', '));

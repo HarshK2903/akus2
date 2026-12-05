@@ -14,15 +14,16 @@
     "dev": "node --watch --env-file-if-exists=.env apps/api/src/server.ts",
     "dev:web": "vite apps/web --config apps/web/vite.config.ts",
     "start": "node --env-file-if-exists=.env apps/api/src/server.ts",
-    "build": "npm run typecheck && vite build apps/web --config apps/web/vite.config.ts",
+    "build": "npm run typecheck && npm run build:api && npm run build:web",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-isolation=none tests/unit/*.test.ts tests/unit/*.test.mjs",
     "test:integration": "bash scripts/test-postgres.sh",
     "test:e2e": "playwright test",
-    "verify": "npm run lint && npm run build && npm test && npm run test:ui && npm run test:web && npm run test:queries && npm run test:concurrency && npm run test:e2e",
+    "verify": "npm run lint && npm test && npm run test:ui && npm run test:queries && npm run test:native -- --browser && npm run test:compiled && npm run test:web",
     "resume:status": "node scripts/resume.mjs",
     "db:check": "node --env-file-if-exists=.env scripts/database.ts check",
     "db:status": "node --env-file-if-exists=.env scripts/database.ts status",
+    "scanner:check": "node --env-file-if-exists=.env scripts/check-scanner.ts",
     "db:migrate": "node --env-file-if-exists=.env scripts/database.ts migrate",
     "bootstrap:admin": "node --env-file-if-exists=.env scripts/bootstrap.ts",
     "backup": "node --env-file-if-exists=.env scripts/recovery.ts backup",
@@ -34,7 +35,12 @@
     "test:accounts": "AKUS_REQUIRE_ACCOUNTS=1 playwright test tests/e2e/accounts.spec.ts",
     "db:local-test": "bash scripts/local-test-db.sh",
     "lint": "eslint apps packages scripts tests playwright*.config.ts",
-    "test:workflows": "playwright test --config playwright.workflows.config.ts"
+    "test:workflows": "playwright test --config playwright.workflows.config.ts",
+    "build:api": "tsc -p apps/api/tsconfig.build.json",
+    "build:web": "vite build apps/web --config apps/web/vite.config.ts",
+    "start:built": "node --env-file-if-exists=.env apps/api/dist/apps/api/src/server.js",
+    "test:native": "bash scripts/test-native.sh",
+    "test:compiled": "APP_BASE_URL=http://127.0.0.1:3000 GOOGLE_CLIENT_ID= GOOGLE_CLIENT_SECRET= GOOGLE_REDIRECT_URI= DATABASE_URL=postgresql://127.0.0.1:1/akus_test SCHEDULER_ENABLED=false LOG_LEVEL=silent node tests/integration/compiled-service.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
@@ -52,5 +58,8 @@
     "typescript-eslint": "^8.73.0",
     "vite": "^7.0.0",
     "vitest": "^4.1.12"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

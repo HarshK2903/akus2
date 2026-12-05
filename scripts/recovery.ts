@@ -27,7 +27,7 @@ async function backup(){
   const snapshot=(await db.query('SELECT pg_export_snapshot() AS snapshot')).rows[0].snapshot;
   const ledger=(await db.query('SELECT id,checksum FROM migration_history ORDER BY id')).rows;
   const files=(await db.query('SELECT storage_key,sha256,size FROM evidence_files ORDER BY storage_key')).rows;
-  await pgTool('pg_dump',['--format=custom','--schema='+schema,'--snapshot='+snapshot,'--file='+path.join(root,'database.dump')],url);
+  await pgTool('pg_dump',['--format=custom','--schema='+schema,'--extension=btree_gist','--snapshot='+snapshot,'--file='+path.join(root,'database.dump')],url);
   await fs.mkdir(path.join(root,'evidence'),{mode:0o700});
   const entries:Entry[]=[await digest(root,'database.dump')];
   for(const r of files){const name='evidence/'+r.storage_key;await fs.copyFile(path.join(evidence,r.storage_key),path.join(root,name));const item=await digest(root,name);if(item.sha256!==r.sha256||item.size!==Number(r.size))throw Error('Evidence differs from its recorded hash.');entries.push(item);}
@@ -55,6 +55,9 @@ async function restore(){
  const destination=await fs.mkdtemp(path.join(path.dirname(root),'restore-evidence-'));
  for(const f of files){await fs.copyFile(path.join(root,'evidence',f.storage_key),path.join(destination,f.storage_key));const d=await digest(destination,f.storage_key);if(d.sha256!==f.sha256||d.size!==Number(f.size))throw Error('Restored evidence failed verification.');}
  await check.query('SELECT occupied,available FROM quota_usage');await check.query('SELECT percent FROM annual_progress');
+ const receipt=path.join(root,'.restore-'+randomUUID());
+ await fs.writeFile(receipt,new Date().toISOString(),{mode:0o600,flag:'wx'});
+ await fs.rename(receipt,path.join(root,'restore-verified'));
  console.log('Restore drill verified in',dbname,'with evidence in',destination);
  }finally{await check.end();}
 }

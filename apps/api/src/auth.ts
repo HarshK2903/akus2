@@ -23,6 +23,11 @@ export async function identity(db:pg.PoolClient,req:FastifyRequest){
  return user;
 }
 export function requireAdmin(user:{roles:string[]}){if(!user.roles.includes('ADMIN'))throw problem(403,'Current Admin appointment required.');}
+export async function eligibleRosterMember(db:pg.PoolClient,email:string){
+ const {rows:[staff]}=await db.query('SELECT s.id FROM staff_members s JOIN current_employment e ON e.staff_id=s.id WHERE official_email=$1 AND provisioned FOR UPDATE OF s',[email.toLowerCase()]);
+ return staff;
+}
+
 export function authRoutes(app:FastifyInstance,pool:pg.Pool){
  const redirect=process.env.GOOGLE_REDIRECT_URI || base.origin+'/auth/google/callback';
  if(new URL(redirect).origin!==base.origin || new URL(redirect).pathname!=='/auth/google/callback')throw Error('Google redirect URI must match the configured origin and callback.');
@@ -54,7 +59,7 @@ export function authRoutes(app:FastifyInstance,pool:pg.Pool){
    const ttl=Number(process.env.SESSION_TTL_HOURS||8);
    if(!Number.isFinite(ttl)||ttl<=0||ttl>168)throw problem(503,'Invalid session lifetime configuration.');
    const linked=await transaction(pool,async db=>{
-     const {rows:[staff]}=await db.query('SELECT s.id FROM staff_members s JOIN current_employment e ON e.staff_id=s.id WHERE official_email=$1 AND provisioned FOR UPDATE OF s',[email.toLowerCase()]);
+     const staff=await eligibleRosterMember(db,email);
      if(!staff)return false;
      const {rows:identities}=await db.query('SELECT * FROM external_identities WHERE (issuer=$1 AND subject=$2) OR staff_id=$3',[iss,sub,staff.id]);
      if(identities.length && !(identities.length===1 && identities[0].staff_id===staff.id && identities[0].issuer===iss && identities[0].subject===sub))return false;

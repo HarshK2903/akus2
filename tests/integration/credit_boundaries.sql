@@ -16,13 +16,13 @@ BEGIN
  INSERT INTO employment_periods(staff_id,joining_date,source) VALUES(hod,yr,'Test') RETURNING id INTO hd_emp;
  INSERT INTO department_assignments(staff_id,employment_id,department_id,start_date,source) VALUES(staff,emp,dep,yr-400,'Test'),(hod,hd_emp,dep,yr,'Test');
  INSERT INTO role_appointments(staff_id,employment_id,role,department_id,start_date,source) VALUES(staff,emp,'FACULTY',dep,yr-400,'Test'),(hod,hd_emp,'HOD',dep,yr,'Test');
- FOR sequence IN 1..2 LOOP
+ FOR sequence IN 1..5 LOOP
    INSERT INTO canonical_subjects(code,name) VALUES('SUB'||sequence,'Boundary subject '||sequence) RETURNING id INTO subject;
    INSERT INTO teaching_assignments(staff_id,employment_id,department_id,subject_id,academic_year_id,start_date,source) VALUES(staff,emp,dep,subject,ay,yr,'Test');
  END LOOP;
  PERFORM reconcile_obligations();
  SELECT id INTO sub_ob FROM subject_obligations ORDER BY id LIMIT 1;
- SELECT id INTO second_ob FROM subject_obligations WHERE id<>sub_ob;
+ SELECT id INTO second_ob FROM subject_obligations WHERE id<>sub_ob ORDER BY id LIMIT 1;
  sequence:=0;
  FOREACH duration IN ARRAY ARRAY[8,8,4,4,12] LOOP
   sequence:=sequence+1;cert_score:=CASE WHEN sequence=3 THEN 74.99 ELSE 75 END;
@@ -38,12 +38,20 @@ BEGIN
   IF sequence=3 THEN
    BEGIN PERFORM decide_certificate(hod,c.id,1,true,checks,jsonb_build_array(jsonb_build_object('obligation_id',sub_ob,'reason','Test')),'Test','test'); RAISE EXCEPTION '74.99 counted as Silver'; EXCEPTION WHEN SQLSTATE 'P0422' THEN NULL; END;
   END IF;
-  map_set:=CASE WHEN sequence=1 THEN jsonb_build_array(jsonb_build_object('obligation_id',sub_ob,'reason','Reviewed relevance'),jsonb_build_object('obligation_id',second_ob,'reason','Also relevant')) ELSE '[]'::jsonb END;
+  map_set:=CASE WHEN sequence=1 THEN (SELECT jsonb_agg(jsonb_build_object('obligation_id',id,'reason','Reviewed relevance')) FROM subject_obligations WHERE staff_id=staff) ELSE '[]'::jsonb END;
+  IF sequence=1 THEN
+   BEGIN
+    UPDATE nptel_applications SET status='PENDING_HOD_REVIEW' WHERE id=a.id;
+    PERFORM decide_certificate(hod,c.id,1,true,checks,'[]','Premature recognition','test');
+    RAISE EXCEPTION 'Unapproved participation gained recognition';
+   EXCEPTION WHEN SQLSTATE 'P0422' THEN NULL; END;
+  END IF;
   SELECT * INTO c FROM decide_certificate(hod,c.id,1,true,checks,map_set,'Reviewed after timely upload','test');
   IF sequence=1 THEN first_cert:=c.id;
-   IF (SELECT count(*) FROM subject_progress WHERE satisfied)<>2 THEN RAISE EXCEPTION 'Many-to-many relevance failed'; END IF;
+   IF (SELECT count(*) FROM subject_progress WHERE satisfied)<>5 THEN RAISE EXCEPTION 'Five authorized mappings expected'; END IF;
+   IF NOT EXISTS (SELECT FROM audit_events WHERE resource_id=c.id AND event='VERIFIED' AND new_state->'checks'->>'scoreSharing'='ISSUE') THEN RAISE EXCEPTION 'Score-sharing assessment was lost'; END IF;
    SELECT * INTO changed FROM amend_mapping(hod,c.id,sub_ob,false,'Incorrect mapping',c.version,'test');
-   IF (SELECT count(*) FROM subject_progress WHERE satisfied)<>1 OR NOT (SELECT satisfied FROM subject_progress WHERE id=second_ob) THEN RAISE EXCEPTION 'Mapping invalidation affected another subject'; END IF;
+   IF (SELECT count(*) FROM subject_progress WHERE satisfied)<>4 OR NOT (SELECT satisfied FROM subject_progress WHERE id=second_ob) THEN RAISE EXCEPTION 'Mapping invalidation affected another subject'; END IF;
   END IF;
   expected:=CASE WHEN sequence<3 THEN 0 WHEN sequence=3 THEN 50 ELSE 100 END;
   IF (SELECT percent FROM annual_progress WHERE staff_id=staff AND academic_year_id=ay)<>expected THEN RAISE EXCEPTION 'Annual duration assessment at step %',sequence; END IF;
@@ -51,6 +59,13 @@ BEGIN
  END LOOP;
  PERFORM decide_certificate(hod,c.id,c.version,false,'{}','[]','Reversed long course','test');
  IF (SELECT percent FROM annual_progress WHERE academic_year_id=ay)<>100 THEN RAISE EXCEPTION 'Alternative pathway lost'; END IF;
+ INSERT INTO canonical_subjects(code,name) VALUES('LATER','New teaching allocation') RETURNING id INTO subject;
+ INSERT INTO teaching_assignments(staff_id,employment_id,department_id,subject_id,academic_year_id,start_date,source) VALUES(staff,emp,dep,subject,ay,today(),'Later teaching');
+ PERFORM reconcile_obligations();
+ SELECT id INTO STRICT sub_ob FROM subject_obligations WHERE staff_id=staff AND subject_id=subject;
+ SELECT * INTO c FROM certificate_submissions WHERE id=first_cert;
+ PERFORM amend_mapping(hod,c.id,sub_ob,true,'Prior verified coursework is relevant',c.version,'test');
+ IF NOT (SELECT satisfied FROM subject_progress WHERE id=sub_ob) THEN RAISE EXCEPTION 'Existing verified evidence could not satisfy the new subject'; END IF;
 END $credits$;
 DO $$
 DECLARE admin_id uuid; ep uuid; t teaching_assignments; moved uuid; old_subject uuid; old_obligation uuid; old_deadline date;
@@ -94,3 +109,23 @@ BEGIN
  INSERT INTO certificate_versions SELECT c.id,2,timely_file,v.verification_url,v.holder,v.title,v.score,v.classification,v.actual_exam,v.issued_on,'Timely replacement reviewed later',head_id,now();
  IF (SELECT count(DISTINCT file_id) FROM certificate_versions WHERE certificate_id=c.id)<>2 THEN RAISE EXCEPTION 'Original evidence overwritten'; END IF;
 END $$;
+
+-- Distinguish a documented same-title offering while preserving its evidence and credit.
+DO $identity$
+DECLARE o course_offerings; other uuid; corrected course_offerings; admin_id uuid; owner_id uuid; cert uuid; old_course uuid;
+BEGIN
+ SELECT * INTO STRICT o FROM course_offerings WHERE provider='TEST' AND external_id='b3';
+ old_course:=o.canonical_id;
+ SELECT id INTO STRICT admin_id FROM staff_members WHERE employee_id='AC';
+ SELECT a.staff_id,c.id INTO STRICT owner_id,cert FROM nptel_applications a JOIN certificate_submissions c ON c.application_id=a.id WHERE a.offering_id=o.id;
+ INSERT INTO course_offerings(canonical_id,provider,external_id,url) VALUES(old_course,'TEST','semester-two','https://example.invalid') RETURNING id INTO other;
+ BEGIN PERFORM correct_course_identity(owner_id,o.id,old_course,'source A','Unpermitted edit','identity'); RAISE EXCEPTION 'Owner changed registry identity'; EXCEPTION WHEN SQLSTATE 'P0403' THEN NULL; END;
+ SELECT * INTO corrected FROM correct_course_identity(admin_id,o.id,old_course,'source A','Distinct syllabus documented','identity');
+ IF corrected.canonical_id=old_course OR (SELECT canonical_id FROM course_offerings WHERE id=other)<>old_course OR
+  (SELECT canonical_id FROM annual_compliance_credits WHERE certificate_id=cert)<>corrected.canonical_id OR
+  (SELECT canonical_id FROM nptel_applications WHERE offering_id=o.id)<>corrected.canonical_id THEN RAISE EXCEPTION 'Incorrect same-title history or credit linkage'; END IF;
+ IF NOT EXISTS(SELECT FROM audit_events WHERE resource_id=o.id AND event='COURSE_IDENTITY_CORRECTED' AND actor_role='ADMIN') THEN RAISE EXCEPTION 'Identity correction lacks audit'; END IF;
+ BEGIN PERFORM correct_course_identity(admin_id,o.id,old_course,'other','Stale edit','identity'); RAISE EXCEPTION 'Stale identity edit'; EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
+ SELECT * INTO o FROM correct_course_identity(admin_id,other,old_course,'SOURCE A','Same distinct course in a later semester','identity');
+ IF o.canonical_id<>corrected.canonical_id THEN RAISE EXCEPTION 'Duplicate alternate canonical identity'; END IF;
+END $identity$;

@@ -1,5 +1,5 @@
 import React from 'react';
-import {useNavigate,useParams} from 'react-router';
+import {Link,useNavigate,useParams} from 'react-router';
 import {Page,Result,Table,Form,Details,WLink,useData,useAction,useWorkspace,yearPath,type Row} from './ui.tsx';
 
 export function Eligibility({offeringId,year}:{offeringId:string,year:string}){
@@ -26,11 +26,18 @@ export function ApplicationRecord({kind}:{kind:'quota'|'timeline'|'evidence'}){
  return <Page title={label}><WLink to={'/app/nptel/applications/'+id}>Application details</WLink><Result query={q}>{r=>Array.isArray(r)?<Table rows={r} columns={kind==='timeline'?{event:'Event',reason:'Reason',actor_role:'Acting role',recorded_at:'Recorded'}:{status:'Evidence status',submitted_at:'Submitted',evidence_version:'Version'}} link={kind==='evidence'?x=>'/app/nptel/certificates/'+x.id:undefined}/>:r?<Details row={r} fields={{state:'Reservation state',held_at:'Held since',changed_at:'Last transition'}}/>:<p>No seat has been reserved for this draft.</p>}</Result></Page>;
 }
 export function PersonalCourses({kind}:{kind:'drafts'|'active'|'history'}){
- const {year}=useWorkspace(),{yearId}=useParams(),q=useData('/applications?scope=personal&year='+(yearId??year));
+ const {year,years}=useWorkspace(),{yearId}=useParams(),chosen=yearId??year,allowed=years.some(y=>y.id===chosen);
+ const q=useData('/applications?scope=personal&year='+chosen,allowed);
  const title={drafts:'Saved drafts',active:'Active courses',history:'Academic year history'}[kind];
- return <Page title={title}><Result query={q}>{rows=><Table rows={rows.filter(r=>kind==='drafts'?r.status==='DRAFT':kind==='active'?r.status==='APPROVED'&&!r.attempt_closed:r.status!=='DRAFT')} columns={{title:'Course',status:'Stage',submitted_at:'Submitted'}} link={r=>kind==='active'?'/app/nptel/active-courses/'+r.id:'/app/nptel/applications/'+r.id+(kind==='drafts'?'/eligibility':'')}/>}</Result></Page>;
+ return <Page title={title}>{kind==='history'&&!yearId&&years.length>0&&<nav className="tabs" aria-label="Academic year histories">{years.map(y=><Link key={y.id} to={yearPath('/app/nptel/history/'+y.id,y.id)}>{y.start_date.slice(0,4)}–{y.end_date.slice(0,4)}</Link>)}</nav>}{allowed?<Result query={q}>{rows=><Table rows={rows.filter(r=>kind==='drafts'?r.status==='DRAFT':kind==='active'?r.status==='APPROVED'&&!r.attempt_closed:r.status!=='DRAFT')} columns={{title:'Course',status:'Stage',submitted_at:'Submitted'}} link={r=>kind==='active'?'/app/nptel/active-courses/'+r.id:'/app/nptel/applications/'+r.id+(kind==='drafts'?'/eligibility':'')}/>}</Result>:<p>No authorized academic year is available for this view.</p>}</Page>;
 }
 export function PriorAttempts(){
- const q=useData('/prior-outcome-reviews'),courses=useData('/courses'),a=useAction(),{user}=useWorkspace();
- return <Page title="Prior course outcomes"><Result query={q}>{rows=><Table rows={rows.filter(r=>r.staff_id===user.id)} columns={{title:'Course',claim:'Reported outcome',source:'Evidence reference',status:'Review status'}} link={r=>'/app/nptel/prior-attempts/'+r.id}/>}</Result><h2>Request prior outcome review</h2><Result query={courses}>{rows=><Form busy={a.busy} label="Request review" fields={[{key:'canonicalId',label:'Canonical course',type:'select',options:[...new Map(rows.map(r=>[r.canonical_id,{value:r.canonical_id,label:r.title}])).values()]},{key:'claim',label:'Previous outcome',type:'textarea'},{key:'source',label:'Official evidence reference'}]} submit={f=>a.run('/prior-outcome-reviews','POST',{...Object.fromEntries(f),applicationId:null})}/>}</Result>{a.feedback}</Page>;
+ const q=useData('/prior-outcome-reviews'),courses=useData('/courses'),applications=useData('/applications?scope=personal');
+ const a=useAction(),{user}=useWorkspace(),[course,setCourse]=React.useState('');
+ return <Page title="Prior course outcomes"><Result query={q}>{rows=><Table rows={rows.filter(r=>r.staff_id===user.id)} columns={{title:'Course',claim:'Reported outcome',source:'Evidence reference',status:'Review status'}} link={r=>'/app/nptel/prior-attempts/'+r.id}/>}</Result>
+ <h2>Request prior outcome review</h2><Result query={courses}>{rows=><label>Canonical course<select value={course} onChange={e=>setCourse(e.target.value)}><option value="">Select…</option>{[...new Map(rows.map(r=>[r.canonical_id,r.title])).entries()].map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label>}</Result>
+ {course&&<Result query={applications}>{rows=><Form key={course} busy={a.busy} label="Request review" fields={[
+ {key:'applicationId',label:'Previous AKUS participation, if recorded',type:'select',required:false,options:rows.filter(r=>r.canonical_id===course&&r.status==='APPROVED').map(r=>({value:r.id,label:[r.title,r.external_id,r.year_start].join(' · ')}))},
+ {key:'claim',label:'Previous outcome',type:'textarea'},{key:'source',label:'Official evidence reference'}]}
+ submit={f=>a.run('/prior-outcome-reviews','POST',{canonicalId:course,applicationId:f.get('applicationId')||null,claim:f.get('claim'),source:f.get('source')})}/>}</Result>}{a.feedback}</Page>;
 }

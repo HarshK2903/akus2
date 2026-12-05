@@ -24,7 +24,8 @@ export async function stagePdf(root:string,bytes:Buffer):Promise<StagedDocument>
   const handle=await open(file,'wx',0o600);
   created=true;
   try{await handle.writeFile(bytes);await handle.sync();}finally{await handle.close();}
-  try{await execute('clamdscan',['--fdpass','--no-summary','--',file],{timeout:30000});}
+  const config=process.env.CLAMDSCAN_CONFIG;
+  try{await execute('clamdscan',[...(config?['--config-file='+config]:[]),'--fdpass','--no-summary','--',file],{timeout:30000});}
   catch(error){
    if((error as {code?:number}).code===1)throw Object.assign(Error('The scanner rejected this document.'),{statusCode:415});
    throw new EvidenceServiceError('scanner');

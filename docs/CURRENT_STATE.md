@@ -1,9 +1,9 @@
 # Current state
 
-Checkpoint 0023 · Official assignment corrections and release verification
+Checkpoint 0061 · Approved host storage, scanner and backup tools ready
 
-Faculty can request official department, employment and teaching corrections with the source, effective date and recorded previous information. Admin closure links the matched official change to the person and case. HoD recommendation and rejection preserve the existing authority rules.
+Configured private evidence and backup paths on the approved machine. Native ClamAV 1.5.4 runs as the operator's systemd user service with a private socket and a six-hour official signature update timer. The updater completed; both the daemon and timer reported active. The actual installation accepted a clean PDF and rejected and removed the packaged ClamAV test PDF.
 
-Reconciled the 85 edge cases against executed SQL, unit and component evidence and pending acceptance. The isolated application workflow tests cover five specified journeys; four tests are discoverable.
+Installed the signed PGDG PostgreSQL 17 client tools privately for this installation. pg_dump and pg_restore report 17.12. The service account can select the installed scanner configuration, clients and TLS trust using source .local/host/tools.sh.
 
-Next action — Resolve the declared workspace dependencies from a complete npm cache or reachable registry on a listener-capable native host. Retain package-lock.json, run npm ci, npm run build and the isolated two-client suite. Continue the open acceptance cases in EDGE_CASE_REGISTER.md and TEST_MATRIX.md against that build.
+Next action — Collect the provider recovery reference and apply the checked migration plan. Follow First institutional startup in the runbook for the real OAuth client, Admin and roster.

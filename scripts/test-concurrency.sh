@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+for setting in "${!PG@}"; do unset "$setting"; done
 root=$(mktemp -d "${TMPDIR:-/tmp}/akus-race.XXXXXXXX")
 bin=$(pg_config --bindir)
 started=false
@@ -10,7 +11,7 @@ cleanup(){
 }
 trap cleanup EXIT
 "$bin/initdb" -D "$root/data" --encoding=UTF8 --no-locale --auth-local=peer --auth-host=scram-sha-256 >/dev/null
-if ! "$bin/pg_ctl" -D "$root/data" -l "$root/postgres.log" -o "-c listen_addresses='' -c unix_socket_directories=$root" -w start >/dev/null; then
+if ! "$bin/pg_ctl" -D "$root/data" -l "$root/postgres.log" -o "-p 5432 -c listen_addresses='' -c unix_socket_directories=$root" -w start >/dev/null; then
  cat "$root/postgres.log" >&2; exit 1
 fi
 started=true
@@ -42,8 +43,11 @@ race_decision(){
   children+=("$!")
  done
  for pid in "${children[@]}"; do if wait "$pid"; then successes=$((successes+1)); fi; done
- test "$successes" -eq 1
- grep -q "$expected_error" "$root/$kind-"*.err
+ if [[ $successes != 1 ]] || ! grep -q "$expected_error" "$root/$kind-"*.err; then
+  echo "Unexpected $kind contention result: $successes successful decisions." >&2
+  cat "$root/$kind-"*.err >&2
+  return 1
+ fi
 }
 cat > "$root/extension.sql" <<'SQL'
 SELECT x.status FROM extension_requests e CROSS JOIN LATERAL decide_extension(

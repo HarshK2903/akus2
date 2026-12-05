@@ -11,9 +11,10 @@ if(process.env.DATABASE_URL){
 }
 const port=41973,baseURL='http://127.0.0.1:'+port;
 export default defineConfig({
- testDir:'tests/workflows',workers:1,fullyParallel:false,retries:0,timeout:90000,
- use:{baseURL,trace:'off',screenshot:'off'},
- webServer:{command:'node apps/api/src/server.ts',url:baseURL+'/health/ready',reuseExistingServer:false,
+ reporter:process.env.AKUS_TEST_DIR?[['list'],['./tests/native-acceptance-reporter.ts']]:undefined,
+ testDir:'tests/workflows',outputDir:'test-results/workflows',workers:1,fullyParallel:false,retries:0,timeout:90000,
+ use:{baseURL,actionTimeout:10000,navigationTimeout:15000,trace:'retain-on-failure',screenshot:'only-on-failure'},
+ webServer:{command:process.env.AKUS_TEST_DIR?'node apps/api/dist/apps/api/src/server.js':'node apps/api/src/server.ts',url:baseURL+'/health/ready',reuseExistingServer:false,
   env:{APP_HOST:'127.0.0.1',APP_PORT:String(port),APP_BASE_URL:baseURL,DATABASE_URL:raw,
    GOOGLE_REDIRECT_URI:baseURL+'/auth/google/callback',EVIDENCE_STORAGE_PATH:storage,COOKIE_SECURE:'false'}}
 });

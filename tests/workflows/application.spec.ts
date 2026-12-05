@@ -1,3 +1,4 @@
+import {withPages} from './sessions.ts';
 import fs from 'node:fs';
 import {test,expect,type Page} from '@playwright/test';
 
@@ -27,13 +28,15 @@ async function decide(page:Page,office:string,id:string,decision:'APPROVE'|'REJE
 }
 for(const direct of [false,true])test(direct?'DRC personal application reaches the HoD directly and releases the seat on rejection':'faculty submits, DRC recommends, HoD confirms and manual rejection releases the origin seat',async({browser,baseURL})=>{
  const input=scenario(direct?'direct':'ordinary');
- const states=await Promise.all(['FACULTY','DRC_HEAD','HOD'].map(role=>browser.newContext({baseURL,storageState:setting('AKUS_E2E_'+role+'_STATE')})));
- try{
-  const [faculty,drc,hod]=await Promise.all(states.map(state=>state.newPage()));
+ await withPages(browser,baseURL,['FACULTY','DRC_HEAD','HOD'].map(r=>setting('AKUS_E2E_'+r+'_STATE')),async(faculty,drc,hod)=>{
   const owner=direct?drc:faculty;
-  await owner.goto('/app/nptel/explore/import');
-  await owner.getByLabel('Course preview URL').fill(input.preview);
-  await owner.getByRole('button',{name:'Retrieve course'}).click();
+  if(process.env.AKUS_NATIVE_OFFERING&&process.env.AKUS_TEST_PROVIDER!=='1'){
+   await owner.goto('/app/nptel/offerings/'+process.env.AKUS_NATIVE_OFFERING);
+  }else{
+   await owner.goto('/app/nptel/explore/import');
+   await owner.getByLabel('Course preview URL').fill(input.preview);
+   await owner.getByRole('button',{name:'Retrieve course'}).click();
+  }
   await owner.getByRole('link',{name:'Create draft'}).click();
   await owner.getByLabel('Academic purpose and relevance to teaching').fill(input.purpose);
   await owner.getByRole('checkbox',{name:/share|sharing/i}).check();
@@ -41,7 +44,12 @@ for(const direct of [false,true])test(direct?'DRC personal application reaches t
   await expect(owner.getByRole('heading',{name:'Check eligibility'})).toBeVisible();
   const id=new URL(owner.url()).pathname.split('/').at(-2)!;
   expect(await record(owner,id,'/quota')).toBeNull();
-  await owner.getByRole('link',{name:'Review and submit',exact:true}).click();
+  if(direct)await owner.getByRole('link',{name:'Review and submit',exact:true}).click();
+  else{
+   await owner.getByRole('link',{name:'Continue to participation information'}).click();
+   await owner.getByLabel('Academic purpose and relevance',{exact:true}).fill(input.purpose);
+   await owner.getByRole('button',{name:'Save and review'}).click();
+  }
   await owner.getByRole('button',{name:'Submit application',exact:true}).click();
   await expect.poll(async()=>(await record(owner,id)).status).toBe(direct?'PENDING_HOD_REVIEW':'PENDING_DRC_REVIEW');
   const held=await record(owner,id,'/quota');expect(held.state).toBe('HELD');
@@ -50,9 +58,28 @@ for(const direct of [false,true])test(direct?'DRC personal application reaches t
    await expect(drc.getByRole('heading',{name:'Review application'})).toBeVisible();
    await expect(drc.getByRole('button',{name:'Record decision'})).toHaveCount(0);
   }else{
-   await decide(drc,'drc',id,'APPROVE',input.recommendation);
+   const stale=await drc.context().newPage();
+   await stale.goto('/drc/applications/'+id);
+   await stale.getByLabel('Decision',{exact:true}).selectOption('APPROVE');
+   await stale.getByLabel('Academic decision reason').fill('Stale recommendation');
+   await test.step('DRC records its recommendation',()=>decide(drc,'drc',id,'APPROVE',input.recommendation));
+   const refused=stale.waitForResponse(r=>r.url().endsWith('/decisions')&&r.request().method()==='POST');
+   await stale.getByRole('button',{name:'Record decision'}).click();
+   expect((await refused).status()).toBe(403);
+   await expect(stale.getByRole('alert')).toContainText(/authority/i);
+   await stale.close();
+   expect((await record(owner,id,'/timeline')).filter((r:{event:string})=>r.event==='APPROVE')).toHaveLength(1);
    expect((await record(owner,id)).status).toBe('PENDING_HOD_REVIEW');
-   await decide(hod,'hod',id,'APPROVE',input.finalReason);
+   const oldFinal=await hod.context().newPage();
+   await oldFinal.goto('/hod/applications/'+id);
+   await oldFinal.getByLabel('Decision',{exact:true}).selectOption('APPROVE');
+   await oldFinal.getByLabel('Academic decision reason').fill('Outdated final decision');
+   await test.step('HoD records the final approval',()=>decide(hod,'hod',id,'APPROVE',input.finalReason));
+   const conflict=oldFinal.waitForResponse(r=>r.url().endsWith('/decisions')&&r.request().method()==='POST');
+   await oldFinal.getByRole('button',{name:'Record decision'}).click();
+   expect((await conflict).status()).toBe(409);
+   await expect(oldFinal.getByRole('alert')).toContainText(/refresh|changed/i);
+   await oldFinal.close();
    const confirmed=await record(owner,id,'/quota');
    expect(confirmed.state).toBe('CONFIRMED');expect(confirmed.id).toBe(held.id);
   }
@@ -62,5 +89,5 @@ for(const direct of [false,true])test(direct?'DRC personal application reaches t
   expect(released.state).toBe('RELEASED');expect(released.quota_id).toBe(held.quota_id);
   const timeline=await record(owner,id,'/timeline');
   expect(timeline.some((r:{event:string,reason:string})=>r.event==='REJECT'&&r.reason===input.rejectionReason)).toBe(true);
- }finally{await Promise.all(states.map(state=>state.close()));}
+ });
 });

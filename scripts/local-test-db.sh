@@ -29,11 +29,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 sql(){
  "$bin/postgres" --single -j -D "$data" postgres >"$tmp/out" 2>"$tmp/log"
- if rg -q '(ERROR|PANIC|FATAL):' "$tmp/log"; then cat "$tmp/log" >&2; return 1; fi
+ if grep -Eq '(ERROR|PANIC|FATAL):' "$tmp/log"; then cat "$tmp/log" >&2; return 1; fi
 }
 sql <<<"BEGIN READ ONLY; SELECT to_regnamespace('akus') IS NULL AS fresh,to_regclass('akus.migration_history') IS NOT NULL AS ledger; COMMIT;"
-if ! rg -q 'ledger = "t"' "$tmp/out"; then
- if ! rg -q 'fresh = "t"' "$tmp/out"; then echo 'Existing namespace has no recognized ledger.' >&2; exit 1; fi
+if ! grep -q 'ledger = "t"' "$tmp/out"; then
+ if ! grep -q 'fresh = "t"' "$tmp/out"; then echo 'Existing namespace has no recognized ledger.' >&2; exit 1; fi
  if [[ $mode != migrate ]]; then echo 'Local verification schema has not been migrated.'; exit 1; fi
  sql <<<"BEGIN; CREATE SCHEMA akus; CREATE TABLE akus.migration_history(id text PRIMARY KEY,checksum char(64) NOT NULL,applied_at timestamptz NOT NULL DEFAULT now()); COMMIT;"
 fi

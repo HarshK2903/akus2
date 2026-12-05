@@ -57,8 +57,8 @@ export function readModels(route:Register){
   if(!c.actor.department_id||!c.actor.review_permissions.APPLICATION)throw problem(403,'Departmental review authority required.');
   return (await c.db.query("SELECT h.resource_id,h.event,h.recorded_at,h.actor_role,h.reason,t.title FROM audit_events h JOIN nptel_applications a ON a.id=h.resource_id JOIN canonical_courses t ON t.id=a.canonical_id WHERE h.resource='application' AND h.event IN ('APPROVE','REJECT') AND h.department_id=$1 AND a.academic_year_id=$2 ORDER BY h.recorded_at DESC",[c.actor.department_id,uuid.parse(c.query.year)])).rows;
  });
- route('POST','/notifications/read-all',async c=>({read:(await c.db.query('UPDATE notifications SET read_at=now() WHERE staff_id=$1 AND read_at IS NULL',[c.actor.id])).rowCount}));
- route('GET','/notifications/:id',async c=>{const r=(await c.db.query('SELECT * FROM notifications WHERE id=$1 AND staff_id=$2',[c.id,c.actor.id])).rows[0];if(!r)throw problem(404,'Notification unavailable.');return r;});
+ route('POST','/notifications/read-all',async c=>({read:(await c.db.query('UPDATE notifications SET read_at=now() WHERE staff_id=$1 AND read_at IS NULL AND id IN (SELECT notification_id FROM notification_deliveries)',[c.actor.id])).rowCount}));
+ route('GET','/notifications/:id',async c=>{const r=(await c.db.query('SELECT * FROM recipient_notifications WHERE id=$1 AND staff_id=$2',[c.id,c.actor.id])).rows[0];if(!r)throw problem(404,'Notification unavailable.');return r;});
  route('GET','/admin/identity-links',async c=>{requireAdmin(c.actor);return (await c.db.query('SELECT s.id,s.employee_id,s.name,s.official_email,x.bound_at,x.bound_email FROM staff_members s LEFT JOIN external_identities x ON x.staff_id=s.id ORDER BY s.name')).rows;});
  route('POST','/admin/identity-links/:id/reset',async c=>{
   requireAdmin(c.actor);if(c.id===c.actor.id)throw problem(403,'Independent Admin required.');

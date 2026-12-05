@@ -1,5 +1,7 @@
 # Native operations
 
+For the approved installation, start at [First institutional startup](#first-institutional-startup).
+
 ## Configuration and startup
 
 Use Node 24 LTS, npm, PostgreSQL server/client utilities and a private evidence directory outside the served web root. The runtime defaults to 127.0.0.1 port 3000. The build produces apps/web/dist and Fastify serves its files on the same origin. npm start runs the TypeScript backend natively with Node 24. npm run dev watches backend source. For Vite development run npm run dev:web separately and configure APP_BASE_URL and GOOGLE_REDIRECT_URI with the same browser-facing development origin. The Vite proxy forwards API and OAuth requests to port 3000.
@@ -38,7 +40,7 @@ Run npm run restore:drill -- /absolute/path/to/completed-backup with TEST_DATABA
 
 Use /health/live for process health and /health/ready for database readiness. Admin operations displays the migration ledger and reconciliation jobs. After a restart, check completed jobs, effective authority, pending deadlines and evidence storage. Corrections and ordinary decisions require the submitted record version. On conflict, reopen the record and inspect the recorded actor, decision and time before acting.
 
-Run npm run verify on the installed host with the application available at E2E_BASE_URL or http://127.0.0.1:3000. npm run test:queries uses a fresh isolated PostgreSQL cluster and the installed TypeScript compiler. npm run test:concurrency creates its own cluster and uses two native psql sessions on a private Unix socket. Browser acceptance additionally requires an installed Playwright browser and authorized account-holder participation. Record live integration and operational readiness separately from test fixtures.
+Run npm run verify for the disposable native suite. It starts its own compiled API on loopback. npm run test:queries uses a fresh isolated PostgreSQL cluster and the installed TypeScript compiler. npm run test:concurrency creates its own cluster and uses two native psql sessions on a private Unix socket. The native runner installs Chromium and provisions disposable opaque sessions. The separate institutional sign-in and usability checks require the account holders. Record live integration and operational readiness separately from test fixtures.
 
 An Admin can authorize a prepared year before July 1. The authorization is recorded immediately. Reconciliation activates it when its dates become current and closes elapsed active years. Missing configuration produces one alert per Admin per academic year. API date checks continue even when the scheduler is offline. A failed reconciliation rolls back that attempt's changes, preserves a safe SQLSTATE on its job and retries after increasing delays. The job history records the attempt count. Six consecutive failures mark that job failed. Inspect the cause before relying on later reconciliation passes.
 
@@ -51,3 +53,102 @@ Use `npm run db:local-test -- status` to compare the workspace-owned test ledger
 The mutation suite starts its own local Fastify process at 127.0.0.1:41973. Use a separately provisioned PostgreSQL database named akus_test or akus_test_* with migrations, authentic institutional test sessions, an active year, an applicable departmental quota and a built frontend. Supply TEST_DATABASE_URL and AKUS_E2E_EVIDENCE_DIR, which must identify private test storage. Supply the same faculty, DRC and HoD state variables documented above. Cookies must be valid for the isolated service. AKUS_E2E_WORKFLOW_INPUT points to a private JSON document with ordinary and direct objects. Each contains preview, purpose, recommendation, finalReason and rejectionReason for an authorized offering and departmental decision. Run npm run test:workflows. The tests inspect the held, confirmed and released origin reservation and final decision history. They leave their acceptance records in the isolated database.
 
 The same isolated suite checks Admin imports and Principal oversight. Provide a one-row authorized department CSV or XLSX file in `AKUS_E2E_DEPARTMENT_FILE` and its new official code in `AKUS_E2E_DEPARTMENT_CODE`. The test validates and commits the file, sends it again, and verifies that the department and batch are unique. For the Principal drilldown, set `AKUS_E2E_REPORT_YEAR`, `AKUS_E2E_REPORT_DEPARTMENT` and `AKUS_E2E_REPORT_STAFF` to existing UUIDs from the isolated records. Use an authorized Principal session without an Admin appointment for the write-denial check.
+
+## Native release verification
+
+Use `npm run test:native -- --check` to check the required native tools and installed workspace before setup. Run `npm run test:native -- --browser` as an ordinary user in a normal project terminal with Node 24, npm, Bash, curl, PostgreSQL server and matching client tools, btree_gist, and the clamd and clamdscan binaries on PATH. The runner checks race, clean installation, recovery and browser outcomes independently when their prerequisites succeed. The command resolves the locked packages in a new directory, builds both workspaces, creates a password-protected temporary loopback PostgreSQL cluster, migrates it, restarts it, bootstraps the isolated Admin and starts the compiled Fastify service. The service serves the React assets from the same origin. The runtime and test clusters have their own private credentials and data directories. Capture the terminal output in `.local/host-native.log` for the checkpoint record. Omitting `--browser` runs the HTTP, recovery and transaction checks. When the same locked install and race suite already passed, use `npm run test:native -- --from-http --browser` to resume with a fresh isolated database and the current application build.
+
+The native test creates temporary opaque session records for role authorization and deletes them along with the cluster after the run. These sessions supply no evidence about Google authentication. Native Playwright uses an existing test catalogue entry for application submission. Institution-hosted acceptance separately requires normal Google sign-in, a real provider lookup and independent evidence verification.
+
+For a private account-holder certificate run, configure the isolated mutation suite above and point `AKUS_E2E_CERTIFICATE_CASES` at the private JSON described by the schema in `tests/workflows/certificates.spec.ts`. Use distinct eligible approved applications for dual credit, two four-week courses in a year with zero initial progress, a historical year within its buffer and the manual reversal case. Supply the official link, genuine PDF, reviewer-confirmed checks, source fields and mappings for each. Missing certificate inputs fail the certificate suite. Documents, cookies and account-holder records stay outside the repository.
+
+The full browser command requires access to the official NPTEL and SWAYAM previews. It includes the live lookup, scheduled retry and browser import. For focused general workflow regression on the current build, use `npm run test:native -- --core-workflows`. Set `AKUS_CORE_GREP` to a Playwright title pattern to run a specific general workflow, for example `AKUS_CORE_GREP="timely extension" npm run test:native -- --core-workflows`. The full release command `npm run verify` always runs every workflow. The focused run uses a disposable catalogue entry unless `AKUS_TEST_PROVIDER=1` is supplied.
+
+The native browser harness prepares separate cases for Admin provisioning, transfer, temporary delegation and timely/expired extensions. To run these against a privately configured isolated installation, set `AKUS_E2E_PROVISIONING_CASE`, `AKUS_E2E_TRANSFER_CASE` and `AKUS_E2E_AUTHORITY_CASES` to owner-controlled JSON files matching the schemas in the workflow tests. Year rollover uses `AKUS_E2E_ROLLOVER_CASE` against a separate prepared acceptance installation with a planned year eligible to activate today. Run the rollover test there using `npm run test:workflows -- --grep 'effective year activation'`. Leave scheduler activity consistent with the intended setup so the explicit Admin activation step is still available. The test observes the actual institutional calendar.
+
+The native harness also calls the production backup and isolated restore commands. It checks the full migration ledger and a small quarantined non-certificate fixture. A production recovery drill with authorized institutional evidence remains a separate gate.
+
+The native browser command creates independent certificate and rollover databases. For a certificate-only regression use `npm run test:native -- --certificates-only` with Playwright Chromium installed. It starts clamd on a private socket and exercises the real file pipeline with a harmless local detection signature. Portable ClamAV installations can set `AKUS_TEST_CLAM_CERTS` to the packaged trusted certificate directory. For deployment, point `CLAMDSCAN_CONFIG` at the institutional clamd configuration if it uses a nondefault socket. Configure current vendor signatures and test detection on the installation host. Browser failure traces may contain session and evidence data. Keep them private.
+
+## First institutional startup
+
+Run these commands from the AKUS repository root as the approved operator. On this installation Node 24, the locked dependencies and both production builds are present. The private environment contains the live PostgreSQL connection. The approved host uses a native systemd **user** service for ClamAV, a six-hour signature update timer and private PostgreSQL 17 client tools. Run the following in each operator shell, including the shell used for application startup and backups. Keep the workspace mounted and this service account's user manager running during service hours.
+
+```bash
+umask 077
+source .local/host/tools.sh
+systemctl --user is-active akus-clamd.service akus-freshclam.timer
+systemctl --user list-timers akus-freshclam.timer
+pg_dump --version
+```
+
+If the user manager restarted, use `systemctl --user start akus-clamd.service akus-freshclam.timer`. To check the installation after a scanner or storage change use `npm run scanner:check -- .local/host/controls/usr/share/clamav-testfiles/clam.pdf`. The check writes to a temporary directory inside the configured private evidence path and removes its controls. The protected `.local/host` paths are machine-specific. On a clean Ubuntu installation, install the distribution's clamd, clamdscan, freshclam and clamav-testfiles packages and use its default socket or set `CLAMDSCAN_CONFIG` to its configuration. Install native PostgreSQL clients compatible with the live server. A fresh checkout builds with `npm ci --include=dev && npm run build`. [ClamAV signature maintenance](https://docs.clamav.net/manual/Usage/SignatureManagement.html) · [PostgreSQL Ubuntu packages](https://www.postgresql.org/download/linux/ubuntu/)
+
+### Live PostgreSQL
+
+The first read-only check found PostgreSQL 17.2, one visible provider relation, an available btree_gist extension and an empty AKUS migration plan history with 28 pending files. The approved database role could create the schema. Keep `DATABASE_SCHEMA=akus`. On future credential rotation edit the existing mode-0600 `.env` privately or supply `DATABASE_URL` through the service environment. External targets use certificate-validated TLS. The runner accepts a direct postgresql URL and the optional sslmode query parameter. Avoid printing the file or connection string.
+
+Record the provider's restorable recovery-point reference and time for this target before the first migration. Check the read-only inventory if the target or credential changes. Apply the following once the recovery point is confirmed. The runner checks the ordered existing checksums, locks the migration, applies forward SQL and commits the ledger in the same transaction. A connection interruption calls for a fresh `db:status` before retrying.
+
+```bash
+npm run db:migrate && npm run db:status
+```
+
+Expect 28 applied files and an empty pending list. Keep inventory and backup output private. For a separate runtime role, supply its private credential after migration, with schema usage and the required table, sequence and routine access. The runtime readiness check must succeed using that credential.
+
+### Configure real Google sign-in
+
+In the institution-owned Google Cloud project, open **Google Auth Platform**. Set the approved application name and support contact in **Branding**. Choose **Internal** in **Audience** for the Workspace organization. In **Clients**, select **Create client → Web application**. Add the exact browser-facing origin followed by `/auth/google/callback` under **Authorized redirect URIs**. AKUS exchanges the code on the server and requests `openid email profile`. [Google client setup](https://developers.google.com/workspace/guides/create-credentials) · [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+
+Use the existing protected file or service environment. Preserve the rotated database connection. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` and `APP_BASE_URL` together. The origin, scheme and port must agree exactly with the registered client. For this machine alone, the implemented loopback pair is `http://localhost:3000` and `http://localhost:3000/auth/google/callback` with `COOKIE_SECURE=false`. For institutional LAN access, terminate HTTPS at the approved institutional proxy, use its HTTPS origin for both variables, and set `COOKIE_SECURE=true`. Keep Fastify on `APP_HOST=127.0.0.1`, `APP_PORT=3000`, with `NODE_ENV=production` and `SCHEDULER_ENABLED=true`. The callback enforces a verified cmrit.ac.in identity and active roster independently of the Google audience setting.
+
+### Bootstrap and start
+
+For a first installation, the authorized initial Admin supplies a private JSON file outside the checkout. Its six string fields are `employeeId`, `officialName`, `email`, `designation`, `joiningDate` (YYYY-MM-DD) and `authorityReference`. Use the official cmrit.ac.in address and actual authorization record. The bootstrap records the employee, employment, appointment and audit event transactionally. An existing Admin uses ordinary sign-in.
+
+```bash
+read -r -p 'Path to authorized Admin JSON: ' AKUS_ADMIN_FILE
+npm run bootstrap:admin < "$AKUS_ADMIN_FILE"
+```
+
+Start the compiled API and React frontend on the same origin. In a shell with the host tools loaded, run `npm run start:built`. In a second terminal:
+
+```bash
+curl -fsS http://127.0.0.1:3000/health/live
+curl -fsS http://127.0.0.1:3000/health/ready
+```
+
+Expect `{"status":"live"}` and `{"status":"ready"}`. The Admin opens `/login` on the registered browser origin, chooses institutional Google sign-in and checks the official profile and **Administration → Setup readiness**. Readiness verifies the migration ledger. The genuine callback, binding, sign-out and second sign-in provide identity acceptance.
+
+### Onboard in institutional order
+
+| Who | Page | Record and check |
+|---|---|---|
+| Admin | `/admin/departments/new`, `/admin/academic-years/new` | Enter official departments, July–June year and approved buffer. Review and authorize activation on the academic-year detail page. |
+| Admin | `/admin/staff/new` or `/admin/imports/new` | Record the employee ID, official email, department, effective joining date, initial role and source. For bulk work, use the downloaded template, resolve row errors and confirm the reconciled preview. Preserve the existing bootstrap identity. |
+| Admin | `/admin/subjects/new`, `/admin/teaching-assignments/new` | Enter official subjects and allocations with faculty, year, effective date and source. Check the resulting subject and annual obligations. |
+| Admin | `/admin/appointments/new`, `/admin/delegations/new` | Enter only authorized appointments and actual time-limited delegations. Confirm the current DRC and HoD are different people. |
+| Current HoD | `/hod/quotas/default`, `/hod/quotas` | Set the authorized department/year default. Inspect exact offering reservations and apply an offering revision only when authorized. |
+
+### Institutional acceptance and recovery
+
+Use real account holders on the approved origin. Record the date, role, expected and actual outcome, and operator disposition privately. Keep documents, session cookies and Google tokens out of release notes.
+
+| Account holder | Acceptance observation |
+|---|---|
+| Admin | Actual callback binds the intended staff identity. Sign out and back in, reconcile official roster/teaching totals, test that an authorized unprovisioned participant receives the roster-denial page. |
+| Faculty | Confirm the personal year and subjects, retrieve a real provider offering, and submit an authorized application. Confirm the held seat and deadline. Submit actual enrollment/exam evidence and a private certificate with its official issuer link when eligible. |
+| DRC | Record a scoped recommendation with a reason. Confirm a personal application goes directly to the HoD. |
+| HoD | Confirm the final decision and original quota. One authorized departmental reviewer compares the genuine PDF, holder, score and official issuer, records a decision and checks the applicable credits. |
+| Principal | Compare department/year totals against official records, drill into an authorized faculty record and verify read-only scope. |
+
+Exercise exceptional or reversing decisions on an authorized isolated acceptance installation. Include the institution's supported browsers, keyboard navigation, zoom/reflow, reduced motion and screen-reader feedback. Confirm a wrong-domain sign-in is denied. The automated account checks can supplement these observations using the five private storage-state paths documented above: set `E2E_BASE_URL` to the actual browser origin and run `npm run test:accounts`.
+
+From the shell with host tools loaded, run `npm run backup`. Set `TEST_DATABASE_URL` privately to a separate approved PostgreSQL server on which the drill may create a fresh database. Supply the exact backup directory reported by the command:
+
+```bash
+read -r -p 'Completed AKUS backup directory: ' AKUS_SNAPSHOT
+npm run restore:drill -- "$AKUS_SNAPSHOT"
+```
+
+Record verified ledger, file hashes, reconciliation results and the location of the protected service configuration. The owner records acceptance only after these institutional results are available.

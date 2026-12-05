@@ -33,7 +33,8 @@ test('Admin previews one official department, confirms it and reimports the same
   }
   expect(await departmentCount(page,code),'Use one new authorized department in the isolated database.').toBe(0);
   const id=await upload();
-  await expect(page.getByText('1 rows · 0 blocking rows')).toBeVisible();
+  await expect(page.getByText('1 row · 1 valid · 0 blocking rows')).toBeVisible();
+  await expect(page.getByText('1 new · 0 updated · 0 unchanged')).toBeVisible();
   expect(await departmentCount(page,code)).toBe(0);
   await page.getByRole('button',{name:'Revalidate rows'}).click();
   await expect(page.getByText('Saved.',{exact:true})).toBeVisible();

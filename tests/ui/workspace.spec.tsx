@@ -7,9 +7,18 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {WorkspaceRoutes} from '../../apps/web/src/main.tsx';
-import {Table,Form,Workspace,type Session} from '../../apps/web/src/ui.tsx';
+import {Details,Table,Form,Workspace,type Session} from '../../apps/web/src/ui.tsx';
 
 afterEach(cleanup);
+it('preserves official identifiers in detail, table and search while labeling review states',()=>{
+ const fields={employee_id:'Employee ID',status:'Review state'};
+ const row={employee_id:'FAC_014',status:'PENDING_HOD_REVIEW'};
+ render(<><Details row={row} fields={fields}/><Table rows={[row]} columns={fields}/></>);
+ expect(screen.getAllByText('FAC_014')).toHaveLength(2);
+ expect(screen.getAllByText('PENDING HOD REVIEW')).toHaveLength(2);
+ fireEvent.change(screen.getByLabelText('Search records'),{target:{value:'FAC_014'}});
+ expect(screen.getByRole('cell',{name:'FAC_014'})).toBeTruthy();
+});
 const id='12345678-1234-4123-8123-123456789abc';
 const year='12345678-1234-4123-8123-123456789def';
 const specification=fs.readFileSync('docs/MASTER_SPECIFICATION.md','utf8').split('## 23.')[1].split('## 24.')[0];
@@ -49,6 +58,26 @@ it('paginates, filters and sorts the actual table using labeled controls',()=>{
  expect(screen.getByText('Record 2')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Name'}));
  expect(screen.getByRole('columnheader',{name:'Name'}).getAttribute('aria-sort')).toBe('ascending');
+});
+it('limits employment actions to independent administrators and applicable employment periods',()=>{
+ const employee=year;
+ const user:Session={id,name:'Admin',employee_id:'TEST',designation:'Admin',official_email:'',department_id:null,department:null,csrf:'',roles:['ADMIN'],review_permissions:{}};
+ const client=new QueryClient({defaultOptions:{queries:{enabled:false}}});
+ function employment(target:string,active:boolean,separation:string|null){
+  client.setQueryData(['/staff/'+target],{id:target,name:'Staff record',version:1});
+  client.setQueryData(['/staff/'+target+'/employment'],[{id:target,active,separation_date:separation}]);
+  client.setQueryData(['/departments'],[]);
+  return renderToStaticMarkup(<MemoryRouter initialEntries={['/admin/staff/'+target+'/employment']}><Workspace.Provider value={{user,year,years:[]}}><QueryClientProvider client={client}><WorkspaceRoutes/></QueryClientProvider></Workspace.Provider></MemoryRouter>);
+ }
+ try{
+  const current=employment(employee,true,null);
+  expect(current).toContain('Record separation');expect(current).not.toContain('Add employment period');
+  const ended=employment(employee,false,'2026-06-01');
+  expect(ended).toContain('Add employment period');expect(ended).not.toContain('Record separation');
+  const future=employment(employee,false,null);
+  expect(future).toContain('An employment period is scheduled.');expect(future).not.toContain('Add employment period');
+  expect(employment(id,true,null)).not.toContain('Record separation');
+ }finally{client.clear();}
 });
 it('submits labeled form values and disables the form during a pending write',async()=>{
  let value:FormDataEntryValue|null=null;

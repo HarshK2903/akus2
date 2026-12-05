@@ -2,13 +2,13 @@
 
 AKUS manages CMRIT faculty NPTEL participation, departmental approvals and quotas, certificate evidence, annual completion and teaching-subject Silver obligations. The TypeScript application uses React, Fastify and one PostgreSQL schema. Institutional records are entered by an authorized Admin.
 
-**Release status — NO-GO.** The workspace contains application source and tested PostgreSQL workflows. Consult the current checkpoint for the exact build, integration and acceptance results. [Current state](docs/CURRENT_STATE.md) · [Test results](docs/TEST_RESULTS.md) · [Outstanding work](docs/KNOWN_ISSUES.md)
+**Native acceptance passed. Institutional release remains NO-GO.** All 31 native Chromium cases passed. Setup has begun on the approved host using the rotated live connection. Start with the [operator commands](docs/OPERATIONS_RUNBOOK.md#first-institutional-startup), [installation checkpoint](docs/CURRENT_STATE.md) and [release decision](docs/RELEASE_CHECKLIST.md).
 
 ## Native development
 
 Use Node 24, npm and PostgreSQL with its client utilities and the btree_gist extension. A running ClamAV daemon and clamdscan are required for private PDF uploads. Read the operational instructions before connecting to a hosted database. [Operations runbook](docs/OPERATIONS_RUNBOOK.md)
 
-The workspace currently has no resolved npm lockfile. On the dependency-enabled development host, run npm install once, review the resolved packages, run the build and retain the resulting package-lock.json. Subsequent installations use npm ci. A partial cached installation can exercise individual components. The full application needs the dependencies of both workspaces.
+The tracked root lockfile pins both workspaces. Use `npm ci`, then `npm run build` to typecheck the workspace, emit the API and build the React frontend. With private configuration and a migrated database, `npm run start:built` serves both on the configured origin. Run `npm run verify` for the complete native release suite with Chromium, PostgreSQL, ClamAV and live provider access. It creates and removes disposable data.
 
 ```sh
 npm run resume:status

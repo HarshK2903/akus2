@@ -51,7 +51,7 @@ export function institutionRoutes(route:Register){
    return year;
  });
  route('POST','/staff',async ctx=>{requireAdmin(ctx.actor);return addStaff(ctx,rosterEntry.parse(ctx.req.body));});
- route('GET','/staff/:id/employment',async ctx=>{requireAdmin(ctx.actor);return (await ctx.db.query('SELECT * FROM employment_periods WHERE staff_id=$1 ORDER BY joining_date',[ctx.id])).rows;});
+ route('GET','/staff/:id/employment',async ctx=>{requireAdmin(ctx.actor);return (await ctx.db.query('SELECT e.*,daterange(e.joining_date,e.separation_date,\'[)\') @> today() AS active FROM employment_periods e WHERE e.staff_id=$1 ORDER BY e.joining_date',[ctx.id])).rows;});
  route('POST','/teaching-assignments',async ctx=>{
    requireAdmin(ctx.actor);const b=z.strictObject({staffId:uuid,subjectId:uuid,academicYearId:uuid,startDate:date,source:reason}).parse(ctx.req.body);
    const {rows:[row]}=await ctx.db.query(`INSERT INTO teaching_assignments(staff_id,employment_id,department_id,subject_id,academic_year_id,start_date,source)

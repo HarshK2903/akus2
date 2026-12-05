@@ -1,0 +1,164 @@
+{
+  "id": "0033",
+  "timestamp": "2026-12-04T16:28:15.581Z",
+  "phase": "Native HTTP resume, dependency review and logging",
+  "task": "T16",
+  "branch": "master",
+  "commit": "cc35601",
+  "workingTree": "Valid Git repository with tracked lockfile and local implementation changes.",
+  "completed": [
+    "Added --from-http to resume on a freshly migrated disposable cluster while carrying forward the recorded race and installation results. Extended SQL analysis to the native suite. The host log and its 604-package clean installation remain intact.",
+    "Replaced deprecated Fastify request logging configuration with LogController. Reviewed the locked esbuild platform binary selection, download fallback, checksum and version validation. Approved only esbuild@0.28.2 through the root npm manifest. No versions or migration files changed.",
+    "Reconciled the edge register, traceability and release checklist with the native host results. The dependency tree identifies direct development ESLint 9.39.5, transitive glob 11 under @fastify/static, and deprecated archiver, unzipper and CSV descendants of ExcelJS including glob 7, inflight, fstream, rimraf, lodash.isequal and uuid. whatwg-encoding is transitive development tooling under jsdom."
+  ],
+  "incomplete": [
+    "T01 Native runtime and workspaces",
+    "T02 PostgreSQL and migrations",
+    "T03 Institutional records",
+    "T04 Identity and sessions",
+    "T05 Administrative workflows",
+    "T06 Application shell",
+    "T07 Course registry and quotas",
+    "T08 Applications and authority",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T11 Compliance",
+    "T12 Reports and oversight",
+    "T13 Recovery and scheduled work",
+    "T14 Security and concurrency",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "22/22 names and checksums match in the isolated persistent PostgreSQL verification cluster. No operational database URL is configured.",
+  "tests": [
+    "Isolated PostgreSQL prepared all 17 native fixture queries successfully. All 22 migration checksums matched. Typecheck, ESLint, backend compile and the compiled 153-protected-method regression passed.",
+    "Logging regression emitted exactly one safe request event with route, status and request ID. npm reported no packages with unreviewed install scripts. All 85 edge rows and 16 implementation tasks had traceability entries; open cases retain their explicit status."
+  ],
+  "failures": [
+    "Actual npm audit could not fetch the registry advisory endpoint due to DNS EAI_AGAIN. No vulnerability count available. Requested the native audit JSON. No new host acceptance log for the corrected projection yet."
+  ],
+  "blockers": [
+    "Native loopback and Chromium execution require the owner terminal; real OIDC, scanner and institutional UAT require external inputs."
+  ],
+  "decisions": [
+    "Keep master policy text; remove only the exposed credential."
+  ],
+  "nextAction": "Inspect .local/host-audit.json and .local/host-integration.log after npm audit --json > .local/host-audit.json; npm run test:native -- --from-http --browser > .local/host-integration.log 2>&1 in the native terminal. Resolve advisory findings and the first HTTP, restore or browser failure.",
+  "inspect": [
+    ".local/host-integration.log",
+    ".local/host-audit.json",
+    "tests/integration/native-http.ts",
+    "docs/RELEASE_CHECKLIST.md"
+  ],
+  "migrationsOnDisk": [
+    {
+      "file": "001_institution.sql",
+      "sha256": "839fc4c1af506bbd8e0074373ff36f10c0406565490c7ab7c3a53e629404b080"
+    },
+    {
+      "file": "002_academic.sql",
+      "sha256": "68b4fa765fbf254ddaf9cb10efd78da7bab392fc35eea0ea945df46cc1a99b01"
+    },
+    {
+      "file": "003_workflows.sql",
+      "sha256": "a137991833cbdb1bb483def46d65e6efb74eb8ad9d2502e181327acf1875f37c"
+    },
+    {
+      "file": "004_evidence_decisions.sql",
+      "sha256": "453df74170b25ab0bdcb53da24bce8ed0f242b94f1f8606e19afbc3af33f3f1b"
+    },
+    {
+      "file": "005_administration.sql",
+      "sha256": "f73a8440f1ae9029b4b3394dee99406139cc2ff86bc351e0cf619b8b44aabe45"
+    },
+    {
+      "file": "006_employment_outcomes.sql",
+      "sha256": "78d57a7fc7e563a67ea066f3296af862ec35cfa6bc8250a2727f95bb13673c8f"
+    },
+    {
+      "file": "007_authority.sql",
+      "sha256": "aa29c630b9edc7c1dc0185b0664e23d6ed47ce4e2b784f4da8d2e3c04d5ef518"
+    },
+    {
+      "file": "008_history.sql",
+      "sha256": "bab5999c5aa81bd7599ff38d994bc1748d6cddbd28b2f16d6cde4182dce1cb68"
+    },
+    {
+      "file": "009_retrospective_verification.sql",
+      "sha256": "f8138ab096a007add36431c4118e263f022771c342755d2960047f5bb7c9ca4b"
+    },
+    {
+      "file": "010_review_access.sql",
+      "sha256": "fca38fda0ffbe5c4fcad71e58ca1043640a065412737b053a3ccbe50d9f0e280"
+    },
+    {
+      "file": "011_reporting.sql",
+      "sha256": "7c9482c6fee4305c09c2e3cea797dd3ada061a09aad73bda9f73b9cc769fdfe3"
+    },
+    {
+      "file": "012_participation_documents.sql",
+      "sha256": "d735949aed1b98850648fd627aa9078d048f7bf542cbbdd50f4ec0ea5333a287"
+    },
+    {
+      "file": "013_withdrawal_chronology.sql",
+      "sha256": "d9b52ff56bde5fb91b08957ec0249af59df3f349d1042488f3b2dbf117c353d5"
+    },
+    {
+      "file": "014_request_replay.sql",
+      "sha256": "4136c08787fb71ab08e0bf9c7d634eb92b9df82119f73afd6fb3710d4e6bd1a1"
+    },
+    {
+      "file": "015_teaching_corrections.sql",
+      "sha256": "ab818276028b209db8f8ad9b6c41b047117a5c3e5c72c6b121c8b9b6dfc4431c"
+    },
+    {
+      "file": "016_review_routing.sql",
+      "sha256": "a68e7126850a9bab44b8528455887d3834eada23c05a5315e501e43f1b984f04"
+    },
+    {
+      "file": "017_scheduled_reconciliation.sql",
+      "sha256": "c92d63857fbc8476a9868e0b7d16f04a38a980367f92d284dcbf93ea38825b21"
+    },
+    {
+      "file": "018_certificate_correction_files.sql",
+      "sha256": "20b0fb4365dc03ac4ed889a33a484bb2d424a59bf4da7c2c2000086fc72484b0"
+    },
+    {
+      "file": "019_historical_certificate_upload.sql",
+      "sha256": "f54647a6578f702b07d74868c2e5537cc7fea7e41a515a7bc20d6bb99a13dc52"
+    },
+    {
+      "file": "020_compliance_drilldowns.sql",
+      "sha256": "167250590acc4c1c9021888a007e61407d1adfefa3fb86fa680345ff47df4101"
+    },
+    {
+      "file": "021_official_profile_corrections.sql",
+      "sha256": "72bb5acd0887ea689457885250fe4240992dac529e88374388428006c24cba89"
+    },
+    {
+      "file": "022_assignment_correction_requests.sql",
+      "sha256": "918d6a762091db2f48c92e4e16f1b2aea8a5fb624c304c7fe54c58f0b4d37eb1"
+    }
+  ],
+  "previousCheckpoint": "0032",
+  "taskUpdates": {
+    "T04": {
+      "blockers": [
+        "Real Google OIDC configuration, institutional roster and authorized account holder."
+      ],
+      "nextAction": "Validate isolated session scope in the native harness and real Google binding on the configured installation."
+    },
+    "T15": {
+      "blockers": [
+        "Authenticated browser execution on the native host and appropriately provisioned acceptance documents."
+      ],
+      "nextAction": "Verify browser screenshots, keyboard, axe and mutation workflows from the authenticated native run."
+    },
+    "T16": {
+      "blockers": [
+        "Native execution of the corrected authenticated fixture and browser suites, registry audit, and authorized private operational inputs."
+      ],
+      "nextAction": "Read both host artifacts and act on the first remaining failure."
+    }
+  }
+}

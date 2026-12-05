@@ -9,6 +9,17 @@ for(const width of [1440,1024,768,390]){
   const report=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
   expect(report.violations).toEqual([]);
   await page.screenshot({path:info.outputPath('login-'+width+'.png'),fullPage:true});
+  if(width===1440)for(const [route,title,action] of [
+   ['/auth/processing','Completing sign-in','/app/home'],['/access-denied','Access denied','/login'],
+   ['/not-provisioned','Roster record required','/login'],['/service-unavailable','Service unavailable','/app/home'],
+   ['/404','Page unavailable','/app/home']
+  ])await test.step('Public recovery page '+route,async()=>{
+   await page.goto(route);
+   await expect(page.getByRole('main').getByRole('heading',{name:title,level:1})).toBeVisible();
+   await expect(page.getByRole('main').getByRole('link')).toHaveAttribute('href',action);
+   const scan=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+   expect(scan.violations.map(v=>v.id)).toEqual([]);
+  });
  });
 }
 test('unauthenticated user cannot read or mutate institutional records',async({request})=>{

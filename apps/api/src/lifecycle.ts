@@ -3,6 +3,11 @@ import {requireAdmin,problem} from './auth.ts';
 import {audit,date,version,reason,uuid,type Register} from './routes.ts';
 import {visibleApplication} from './academic.ts';
 export function lifecycleRoutes(route:Register){
+ route('PATCH','/employment-periods/:id',async c=>{
+  requireAdmin(c.actor);
+  const b=z.strictObject({expectedVersion:version,joiningDate:date,separationDate:date.nullable(),source:reason}).parse(c.req.body);
+  return (await c.db.query('SELECT * FROM correct_employment_period($1,$2,$3,$4,$5,$6,$7)',[c.actor.id,c.id,b.expectedVersion,b.joiningDate,b.separationDate,b.source,c.req.id])).rows[0];
+ });
  route('POST','/staff/:id/appointments',async c=>{
   requireAdmin(c.actor);const b=z.strictObject({role:z.enum(['ADMIN','PRINCIPAL','HOD','DRC_HEAD','FACULTY']),departmentId:uuid.nullable(),startDate:date,endDate:date.nullable(),source:reason}).parse(c.req.body);
   return (await c.db.query('SELECT * FROM change_appointment($1,$2,$3,$4,$5,$6,$7,$8)',[c.actor.id,c.id,b.role,b.departmentId,b.startDate,b.endDate,b.source,c.req.id])).rows[0];

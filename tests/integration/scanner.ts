@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readdir,unlink} from 'node:fs/promises';
+import {stagePdf} from '../../apps/api/src/private-file.ts';
+const root=process.env.AKUS_TEST_DIR!+'/scanner-probe';
+assert.match(root,/\/akus-native\.[a-zA-Z0-9]+\/scanner-probe$/);
+const clean=await stagePdf(root,Buffer.from('%PDF-1.4\n% isolated scanner control\n%%EOF'));
+await unlink(clean.file);
+await assert.rejects(stagePdf(root,Buffer.from('%PDF-1.4\n% AKUS_BENIGN_SCANNER_DETECTION_CONTROL\n%%EOF')),e=>(e as {statusCode:number}).statusCode===415);
+assert.deepEqual(await readdir(root),[]);
+console.log('PASS native ClamAV accepted the clean control and rejected and removed the benign signature control.');

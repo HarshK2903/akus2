@@ -1,7 +1,7 @@
 import {EvidenceServiceError} from './private-file.ts';
 import {correctionFiles} from './correction-files.ts';
 import {adminOperations} from './admin-operations.ts';
-import Fastify from 'fastify';
+import Fastify,{LogController} from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
@@ -11,7 +11,7 @@ import {z} from 'zod';
 import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {authRoutes} from './auth.ts';
+import {authRoutes,problem} from './auth.ts';
 import {connection,migrations} from './database.ts';
 import {api} from './routes.ts';
 import {academicRoutes} from './academic.ts';
@@ -28,11 +28,14 @@ import {reviewRoutes} from './review.ts';
 import {lifecycleRoutes} from './lifecycle.ts';
 import {importRoutes} from './imports.ts';
 pg.types.setTypeParser(1082,value=>value);
-async function main(){
+export async function buildApp(){
  const pool=new pg.Pool(connection(process.env.DATABASE_URL));
- const app=Fastify({logger:{level:process.env.LOG_LEVEL||'info'},disableRequestLogging:true,genReqId:()=>randomUUID(),bodyLimit:1024*1024});
+ const app=Fastify({logger:{level:process.env.LOG_LEVEL||'info'},logController:new LogController({disableRequestLogging:true}),genReqId:()=>randomUUID(),bodyLimit:1024*1024});
  pool.on('error',()=>app.log.error('Database connection interrupted.'));
  await app.register(cookie);
+ app.addHook('onRequest',async req=>{
+  if(req.routeOptions.url?.startsWith('/api/v1/') && !req.cookies.akus_session)throw problem(401,'Sign in with your institutional Google account.');
+ });
  await app.register(rateLimit,{global:false});
  const maxMB=z.coerce.number().int().min(1).max(40).parse(process.env.MAX_CERTIFICATE_UPLOAD_MB||10);
  await app.register(multipart,{limits:{fileSize:maxMB*1024*1024,files:1,fields:1,parts:2,fieldSize:32768}});
@@ -53,6 +56,7 @@ async function main(){
   const mapped:Record<string,number>={'23505':409,'23503':422,'23514':422,'23P01':409,'22P02':422,'40001':409,'40P01':409,ECONNREFUSED:503,ETIMEDOUT:503,ENOTFOUND:503,EAI_AGAIN:503,ENOSPC:503};
   const domain=/^P0(403|404|409|422)$/.test(err.code||'');
   const status=error instanceof z.ZodError?422:domain?Number(err.code!.slice(2)):mapped[err.code||'']??err.statusCode??500;
+  if(status>=500)app.log.error({requestId:req.id,route:req.routeOptions.url,status,code:err.code},'Request could not be completed.');
   const safe=domain||(!err.code && err.statusCode)?err.message:status===409?'The record changed or already exists. Refresh before retrying.':status===422?'Check the submitted fields and institutional records.':status===413?'Upload exceeds the configured limit.':'The request could not be completed.';
   return reply.code(status).send({error:{code:domain?err.code:'HTTP_'+status,message:safe,requestId:req.id,fieldErrors:error instanceof z.ZodError?z.flattenError(error).fieldErrors:{}}});
  });
@@ -79,11 +83,29 @@ async function main(){
  notificationActions(route);
  const stopScheduler=operationsRoutes(route,pool,app.log);
  if(fs.existsSync('apps/web/dist/index.html')){
-  await app.register(serve,{root:path.resolve('apps/web/dist'),index:false});
-  app.setNotFoundHandler((req,reply)=>req.method==='GET' && !req.url.startsWith('/api/') && req.headers.accept?.includes('text/html')?reply.sendFile('index.html'):reply.code(404).send({error:{code:'NOT_FOUND',message:'Resource unavailable.',requestId:req.id,fieldErrors:{}}}));
+  const webRoot=path.resolve('apps/web/dist');
+  await app.register(serve,{root:webRoot,serve:false});
+  // The file sender receives only names from the build. It never resolves a request URL.
+  for(const asset of fs.readdirSync(path.join(webRoot,'assets'),{withFileTypes:true})){
+   if(!asset.isFile()||!/^[a-zA-Z0-9_.-]+$/.test(asset.name))continue;
+   const file='assets/'+asset.name;
+   app.get('/'+file,(_req,reply)=>reply.sendFile(file));
+  }
+  app.get('/index.html',(_req,reply)=>reply.sendFile('index.html'));
+  const publicPages=new Set(['/','/login','/access-denied','/not-provisioned','/service-unavailable','/auth/processing','/404']);
+  app.setNotFoundHandler((req,reply)=>{
+   const pathname=req.url.split('?')[0];
+   const workspace=/^\/(?:app|admin|drc|hod|principal)(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(pathname);
+   if(req.method==='GET' && (publicPages.has(pathname)||workspace) && req.headers.accept?.includes('text/html'))return reply.sendFile('index.html');
+   return reply.code(404).send({error:{code:'NOT_FOUND',message:'Resource unavailable.',requestId:req.id,fieldErrors:{}}});
+  });
  }
  app.addHook('onClose',async()=>{await stopScheduler();await pool.end();});
+ return app;
+}
+async function main(){
+ const app=await buildApp();
  process.once('SIGTERM',()=>void app.close());process.once('SIGINT',()=>void app.close());
  await app.listen({host:process.env.APP_HOST||'127.0.0.1',port:z.coerce.number().int().min(1).max(65535).parse(process.env.APP_PORT||3000)});
 }
-main().catch(()=>{console.error('AKUS could not start. Check private database configuration, installed dependencies and listener permissions.');process.exitCode=1;});
+if(import.meta.main)main().catch(error=>{const code=typeof error?.code==='string'?error.code:'STARTUP_FAILED';console.error('AKUS could not start ('+code+'). Check configuration and listener permissions.');process.exitCode=1;});

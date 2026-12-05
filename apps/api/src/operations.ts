@@ -1,3 +1,5 @@
+import {backupStatus} from './backup-status.ts';
+import {refreshDueOffering} from './provider.ts';
 import type pg from 'pg';
 import type {FastifyBaseLogger} from 'fastify';
 import {z} from 'zod';
@@ -11,6 +13,7 @@ export function operationsRoutes(route:Register,pool:pg.Pool,log:FastifyBaseLogg
   if(current)return;
   current=(async()=>{
    const outcome=await transaction(pool,async db=>(await db.query('SELECT run_reconciliation() AS outcome')).rows[0].outcome);
+   if(outcome==='COMPLETED'||outcome==='IDLE')await refreshDueOffering(pool);
    if(outcome==='FAILED'||outcome==='PENDING')log.warn({outcome},'Scheduled reconciliation failed. Check the Admin jobs page.');
   })().catch(()=>log.warn('Scheduled reconciliation pending. Check migration and database status.')).finally(()=>{current=undefined;});
   await current;
@@ -20,7 +23,7 @@ export function operationsRoutes(route:Register,pool:pg.Pool,log:FastifyBaseLogg
  const timer=enabled?setInterval(()=>void tick(),interval*1000):undefined;
  if(enabled)void tick();
  route('GET','/admin/operations/status',async ctx=>{
-   requireAdmin(ctx.actor);return {scheduler:enabled,timeZone:'Asia/Kolkata',uploadLimit:Number(process.env.MAX_CERTIFICATE_UPLOAD_MB||10),googleConfigured:!!process.env.GOOGLE_CLIENT_ID&&!!process.env.GOOGLE_CLIENT_SECRET,migrations:(await ctx.db.query('SELECT id,checksum,applied_at FROM migration_history ORDER BY id')).rows,
+   requireAdmin(ctx.actor);return {...await backupStatus(),scheduler:enabled,timeZone:'Asia/Kolkata',uploadLimit:Number(process.env.MAX_CERTIFICATE_UPLOAD_MB||10),googleConfigured:!!process.env.GOOGLE_CLIENT_ID&&!!process.env.GOOGLE_CLIENT_SECRET,migrations:(await ctx.db.query('SELECT id,checksum,applied_at FROM migration_history ORDER BY id')).rows,
    lastJob:(await ctx.db.query('SELECT completed_at FROM work_items WHERE completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 1')).rows[0]??null};
  });
  route('GET','/admin/operations/work-items',async ctx=>{requireAdmin(ctx.actor);return (await ctx.db.query('SELECT * FROM work_items ORDER BY available_at DESC LIMIT 100')).rows;});
@@ -28,22 +31,26 @@ export function operationsRoutes(route:Register,pool:pg.Pool,log:FastifyBaseLogg
  return (await ctx.db.query('SELECT event,resource,resource_id,actor_role,reason,recorded_at FROM audit_events ORDER BY recorded_at DESC LIMIT 200')).rows;});
  for(const [method,path] of [['GET','/reports/annual-compliance'],['POST','/reports/exports']] as const){
   route(method,path,async ctx=>{
-   const scope=ctx.actor.roles.includes('PRINCIPAL')?null:ctx.actor.department_id;
-   if(!ctx.actor.roles.includes('PRINCIPAL') && (!scope || !ctx.actor.roles.some((r:string)=>['HOD','DRC_HEAD'].includes(r))))throw problem(403,'Report oversight required.');
-   const q=z.object({year:uuid,asOf:z.iso.datetime({offset:true}).optional()}).parse(method==='GET'?ctx.query:ctx.req.body);
+   const appointedScope=ctx.actor.roles.includes('PRINCIPAL')?null:ctx.actor.department_id;
+   if(!ctx.actor.roles.includes('PRINCIPAL') && (!appointedScope || !ctx.actor.roles.some((r:string)=>['HOD','DRC_HEAD'].includes(r))))throw problem(403,'Report oversight required.');
+   const q=z.object({year:uuid,department:uuid.optional(),asOf:z.iso.datetime({offset:true}).optional()}).parse(method==='GET'?ctx.query:ctx.req.body);
+   if(appointedScope&&q.department&&q.department!==appointedScope)throw problem(403,'Departmental report scope required.');
+   const scope=q.department??appointedScope;
    const rows=q.asOf?(await ctx.db.query(`SELECT DISTINCT ON(s.department_id) d.name department,s.metrics,s.captured_at FROM report_snapshots s JOIN departments d ON d.id=s.department_id WHERE s.academic_year_id=$1 AND ($2::uuid IS NULL OR s.department_id=$2) AND s.captured_at<=$3 ORDER BY s.department_id,s.captured_at DESC`,[q.year,scope,q.asOf])).rows:
    (await ctx.db.query("SELECT d.name department,to_jsonb(m)-'department_id'-'academic_year_id' metrics,clock_timestamp() captured_at FROM departmental_metrics m JOIN departments d ON d.id=m.department_id WHERE academic_year_id=$1 AND ($2::uuid IS NULL OR department_id=$2) ORDER BY d.name",[q.year,scope])).rows;
    if(method==='GET')return rows;
-   const header=['department','academic_year','mode','as_of','captured_at','annual_required','annual_fulfilled','subject_required','subject_fulfilled','applications','pending','occupied'];
-   return {csv:[header,...rows.map(r=>[r.department,q.year,q.asOf?'as-of':'latest',q.asOf??'',r.captured_at.toISOString(),r.metrics.annual_required,r.metrics.annual_fulfilled,r.metrics.subject_required,r.metrics.subject_fulfilled,r.metrics.applications,r.metrics.pending,r.metrics.occupied])].map(r=>r.map(csvCell).join(',')).join('\r\n')};
+   const header=['department','academic_year','mode','as_of','captured_at','annual_required','annual_fulfilled','subject_required','subject_fulfilled','applications','pending','occupied','department_filter','definitions'];
+   return {csv:[header,...rows.map(r=>[r.department,q.year,q.asOf?'as-of':'latest',q.asOf??'',r.captured_at.toISOString(),r.metrics.annual_required,r.metrics.annual_fulfilled,r.metrics.subject_required,r.metrics.subject_fulfilled,r.metrics.applications,r.metrics.pending,r.metrics.occupied,scope??'All departments','Annual: applicable staff-year obligations. Silver: applicable teaching-subject obligations. Pending: applications awaiting departmental decision. Occupied: retained reservations.'])].map(r=>r.map(csvCell).join(',')).join('\r\n')};
   });
  }
  route('GET','/me/profile-details',async ctx=>(await ctx.db.query('SELECT interests,skills,preferences,version FROM faculty_profile_details WHERE staff_id=$1',[ctx.actor.id])).rows[0]??{interests:'',skills:'',preferences:{},version:0});
  route('PATCH','/me/profile-details',async ctx=>{
    const b=z.strictObject({interests:z.string().max(2000),skills:z.string().max(2000),expectedVersion:z.number().int().nonnegative()}).parse(ctx.req.body);
-   const {rows:[old]}=await ctx.db.query('SELECT version FROM faculty_profile_details WHERE staff_id=$1 FOR UPDATE',[ctx.actor.id]);
-   if((old?.version??0)!==b.expectedVersion)throw problem(409,'Refresh your profile.');
-   return (await ctx.db.query('INSERT INTO faculty_profile_details(staff_id,interests,skills) VALUES($1,$2,$3) ON CONFLICT(staff_id) DO UPDATE SET interests=$2,skills=$3,version=faculty_profile_details.version+1 RETURNING *',[ctx.actor.id,b.interests,b.skills])).rows[0];
+   const result=b.expectedVersion===0
+    ?await ctx.db.query('INSERT INTO faculty_profile_details(staff_id,interests,skills) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING *',[ctx.actor.id,b.interests,b.skills])
+    :await ctx.db.query('UPDATE faculty_profile_details SET interests=$2,skills=$3,version=version+1 WHERE staff_id=$1 AND version=$4 RETURNING *',[ctx.actor.id,b.interests,b.skills,b.expectedVersion]);
+   if(!result.rowCount)throw problem(409,'Refresh your profile.');
+   return result.rows[0];
  });
  route('POST','/profile-change-requests',async ctx=>{
    const b=z.strictObject({field:z.enum(['name','employee_id','designation','official_email','department','employment','teaching']),newValue:reason,reason,effectiveDate:z.iso.date().optional(),source:reason.optional()}).parse(ctx.req.body);

@@ -3,6 +3,7 @@ DO $$
 DECLARE authority role_code; person uuid; emp uuid; a nptel_applications; e uuid; h uuid; d uuid; cert uuid;
 BEGIN
  SELECT * INTO STRICT a FROM nptel_applications WHERE status='PENDING_DRC_REVIEW';
+ PERFORM reconcile_obligations();
  FOREACH authority IN ARRAY ARRAY['DRC_HEAD','HOD']::role_code[] LOOP
   INSERT INTO staff_members(employee_id,name,official_email,designation) VALUES(authority::text,'Reviewer '||authority,lower(authority::text)||'@cmrit.ac.in','Test') RETURNING id INTO person;
   INSERT INTO employment_periods(staff_id,joining_date,source) VALUES(person,today(),'Isolated contention test') RETURNING id INTO emp;

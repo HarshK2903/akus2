@@ -22,4 +22,14 @@ Capture representative screenshots 1440, 1024, 768, 390; inspect header/sidebar/
 
 ## Execution status
 
-The isolated Playwright workflow suite contains cases covering journeys 2, 3, 4, 12 and 13. The suite was typechecked and four tests were discovered. None of the 14 signed-in journeys has passed on the assembled installation here. The remaining journeys need additional browser coverage. The per-case SQL and unit evidence and remaining checks are in EDGE_CASE_REGISTER.md.
+Native Chromium executed 15 public, signed-in and page-inventory tests plus 16 mutation tests (11 general, one rollover and four certificate) across the three disposable databases. All 31 passed with zero skips. The general workflows cover the 14 journeys below together with the rollover and certificate cases. The certificate cases exercised scanned synthetic PDFs and reviewer decisions. Session creation, genuine issuer verification and account-holder sign-off require institutional participation. The edge register records narrower database assertions.
+
+| Master journey | Playwright entry point | Required records or execution |
+|---|---|---|
+| 1 | institution.spec.ts | Admin and Principal sessions, new authorized records, eligible provisioned year. The effective year creation/activation boundary is also exercised by the native runner and journey 14. |
+| 2, 3, 4 | application.spec.ts | Ordinary two-stage approval, manual rejection, and direct DRC rejection. The full native run fetched official NPTEL and SWAYAM previews. Faculty and DRC used the preview import form. Focused offline regressions reuse an isolated catalogue entry. |
+| 5, 6, 7, 11 | certificates.spec.ts | Disposable scanner and automatically prepared independent cases. Genuine private documents are a separate institutional gate. |
+| 8, 10 | authority-deadlines.spec.ts | Timely and expired records, pending DRC case, time-limited HoD appointment. The native browser harness prepares dedicated records. |
+| 9 | transfer-rollover.spec.ts | Pending HoD case, origin recommendation and distinct destination HoD. The native harness creates these isolated records. |
+| 12, 13 | oversight-import.spec.ts | Principal drilldown and administrative write denial, single-record import and duplicate prevention. Native HTTP also exercises CSV and XLSX. |
+| 14 | transfer-rollover.spec.ts | Separate isolated database with a planned year ready to activate, eligible faculty and timely outstanding participation from the ending year. |

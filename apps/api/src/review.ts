@@ -24,14 +24,16 @@ export function reviewRoutes(route:Register){
   const b=z.strictObject({fileId:uuid.optional(),holder:reason,title:reason,score:z.number().min(0).max(100).multipleOf(0.01),classification:z.enum(['PASS','ELITE','ELITE_SILVER','ELITE_GOLD']),verificationUrl:z.url(),actualExam:date,issuedOn:date,reason,expectedVersion:version,
   checks:z.strictObject({authenticity:z.literal(true),name:z.literal(true),course:z.literal(true),score:z.literal(true),classification:z.literal(true),timeliness:z.literal(true),scoreSharing:z.enum(['CONFIRMED','ISSUE','UNAVAILABLE'])}),mappings:z.array(z.strictObject({obligation_id:uuid,reason}))}).parse(ctx.req.body);
   let link;try{link=certificateAddress(b.verificationUrl);}catch{throw problem(422,'Use the official certificate verification link.');}
-  const {a,c}=await certificateCase(ctx);await reviewAuthority(ctx,a.responsible_department_id,a.staff_id,'CERTIFICATE');
+  const {a,c}=await certificateCase(ctx);const authority=await reviewAuthority(ctx,a.responsible_department_id,a.staff_id,'CERTIFICATE');
   if(c.version!==b.expectedVersion)throw problem(409,'Refresh the reviewed evidence.');
   const {rows:[v]}=await ctx.db.query('SELECT * FROM certificate_versions WHERE certificate_id=$1 AND version=$2',[c.id,c.evidence_version]);
   const ver=c.evidence_version+1;
   await ctx.db.query('INSERT INTO certificate_versions(certificate_id,version,file_id,verification_url,holder,title,score,classification,actual_exam,issued_on,reason,recorded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',[c.id,ver,b.fileId??v.file_id,link,b.holder,b.title,b.score,b.classification,b.actualExam,b.issuedOn,b.reason,ctx.actor.id]);
   await ctx.db.query('UPDATE annual_compliance_credits SET active=false WHERE certificate_id=$1',[c.id]);await ctx.db.query('UPDATE certificate_subject_mappings SET active=false WHERE certificate_id=$1',[c.id]);
   await ctx.db.query("UPDATE certificate_submissions SET evidence_version=$2,status='PENDING_VERIFICATION' WHERE id=$1",[c.id,ver]);
-  return (await ctx.db.query('SELECT * FROM decide_certificate($1,$2,$3,true,$4,$5,$6,$7)',[ctx.actor.id,c.id,c.version,JSON.stringify(b.checks),JSON.stringify(b.mappings),b.reason,ctx.req.id])).rows[0];
+  const {rows:[corrected]}=await ctx.db.query('SELECT * FROM decide_certificate($1,$2,$3,true,$4,$5,$6,$7)',[ctx.actor.id,c.id,c.version,JSON.stringify(b.checks),JSON.stringify(b.mappings),b.reason,ctx.req.id]);
+  await ctx.db.query("SELECT record_event($1,$2,$3,$4,'certificate',$5,'EVIDENCE_CORRECTED',$6,$7,$8,$9)",[ctx.actor.id,authority.actor_role,authority.appointment_id,a.responsible_department_id,c.id,JSON.stringify(c),JSON.stringify(corrected),b.reason,ctx.req.id]);
+  return corrected;
  });
  route('GET','/prior-outcome-reviews',async ctx=>(await ctx.db.query("SELECT p.*,c.title FROM prior_course_outcome_reviews p JOIN canonical_courses c ON c.id=p.canonical_id WHERE p.staff_id=$1 OR EXISTS(SELECT FROM reviewer($1,p.department_id,ARRAY['HOD']::role_code[],'APPLICATION')) ORDER BY p.created_at DESC",[ctx.actor.id])).rows);
  route('POST','/prior-outcome-reviews',async ctx=>{
@@ -58,12 +60,12 @@ export function reviewRoutes(route:Register){
   const {rows:[row]}=await ctx.db.query('UPDATE prior_course_outcome_reviews SET status=$2,version=version+1 WHERE id=$1 RETURNING *',[p.id,b.outcome]);
   await ctx.db.query("SELECT record_event($1,$2,$3,$4,'prior-outcome',$5,$6,$7,$8,$9,$10)",[ctx.actor.id,auth.actor_role,auth.appointment_id,p.department_id,p.id,b.outcome,JSON.stringify(p),JSON.stringify({...row,officialVerificationUrl:b.officialVerificationUrl}),b.reason,ctx.req.id]);return row;
  });
- route('GET','/integrity-reviews',async ctx=>(await ctx.db.query("SELECT i.*,c.title,s.name applicant FROM integrity_reviews i JOIN nptel_applications a ON a.id=i.application_id JOIN canonical_courses c ON c.id=a.canonical_id JOIN staff_members s ON s.id=a.staff_id WHERE EXISTS(SELECT FROM reviewer($1,a.responsible_department_id,ARRAY['HOD']::role_code[],'APPLICATION')) ORDER BY i.id",[ctx.actor.id])).rows);
+ route('GET','/integrity-reviews',async ctx=>(await ctx.db.query("SELECT i.*,a.staff_id,c.title,s.name applicant FROM integrity_reviews i JOIN nptel_applications a ON a.id=i.application_id JOIN canonical_courses c ON c.id=a.canonical_id JOIN staff_members s ON s.id=a.staff_id WHERE EXISTS(SELECT FROM reviewer($1,a.responsible_department_id,ARRAY['HOD']::role_code[],'APPLICATION')) ORDER BY i.id",[ctx.actor.id])).rows);
  route('POST','/integrity-reviews/:id/decision',async ctx=>{
   const b=z.strictObject({uphold:z.boolean(),reason,expectedVersion:version}).parse(ctx.req.body);
   return (await ctx.db.query('SELECT * FROM resolve_integrity($1,$2,$3,$4,$5,$6)',[ctx.actor.id,ctx.id,b.expectedVersion,b.uphold,b.reason,ctx.req.id])).rows[0];
  });
- route('GET','/separation-cases',async ctx=>(await ctx.db.query("SELECT s.*,c.title FROM separation_cases s JOIN nptel_applications a ON a.id=s.application_id JOIN canonical_courses c ON c.id=a.canonical_id WHERE EXISTS(SELECT FROM reviewer($1,a.responsible_department_id,ARRAY['HOD']::role_code[],'SEPARATION'))",[ctx.actor.id])).rows);
+ route('GET','/separation-cases',async ctx=>(await ctx.db.query("SELECT s.*,a.staff_id,c.title FROM separation_cases s JOIN nptel_applications a ON a.id=s.application_id JOIN canonical_courses c ON c.id=a.canonical_id WHERE EXISTS(SELECT FROM reviewer($1,a.responsible_department_id,ARRAY['HOD']::role_code[],'SEPARATION'))",[ctx.actor.id])).rows);
  route('POST','/separation-cases/:id/decision',async ctx=>{
   const b=z.strictObject({release:z.boolean(),reason,expectedVersion:version}).parse(ctx.req.body);
   const {rows:[s]}=await ctx.db.query('SELECT s.*,a.staff_id,a.responsible_department_id FROM separation_cases s JOIN nptel_applications a ON a.id=s.application_id WHERE s.id=$1 FOR UPDATE OF s',[ctx.id]);if(!s)throw problem(404,'Case unavailable.');

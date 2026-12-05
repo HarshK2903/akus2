@@ -1,4 +1,5 @@
 import pg from 'pg';
+import {setTimeout as delay} from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 export const schema = process.env.DATABASE_SCHEMA || 'akus';
@@ -26,7 +27,9 @@ export function migrations() {
 }
 export async function transaction<T>(pool:pg.Pool, work:(db:pg.PoolClient)=>Promise<T>):Promise<T>{
   for(let attempt=0;;attempt++){
-    const db=await pool.connect();
+    let db:pg.PoolClient;
+    try{db=await pool.connect();}
+    catch(cause){throw Object.assign(new Error('The institutional database is unavailable. Retry after service is restored.',{cause}),{statusCode:503});}
     try {
       await db.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
       const result=await work(db);
@@ -34,7 +37,9 @@ export async function transaction<T>(pool:pg.Pool, work:(db:pg.PoolClient)=>Prom
       return result;
     } catch(error){
       await db.query('ROLLBACK').catch(()=>{});
-      if(attempt>=2 || !['40001','40P01'].includes((error as pg.DatabaseError).code || '')) throw error;
+      if(attempt>=4 || !['40001','40P01'].includes((error as pg.DatabaseError).code || '')) throw error;
     } finally {db.release();}
+    // Stagger serialization retries after releasing the connection.
+    await delay((1+Math.random())*10*(2**attempt));
   }
 }

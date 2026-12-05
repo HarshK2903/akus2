@@ -4,9 +4,12 @@ import {problem} from './auth.ts';
 export function notificationActions(route:Register){
  route('PATCH','/me/preferences',async c=>{
   const b=z.strictObject({compactTables:z.boolean(),defaultNptel:z.boolean(),expectedVersion:z.number().int().nonnegative()}).parse(c.req.body);
-  const {rows:[old]}=await c.db.query('SELECT version FROM faculty_profile_details WHERE staff_id=$1 FOR UPDATE',[c.actor.id]);
-  if((old?.version??0)!==b.expectedVersion)throw problem(409,'Refresh preferences.');
-  const {rows:[r]}=await c.db.query('INSERT INTO faculty_profile_details(staff_id,preferences) VALUES($1,$2) ON CONFLICT(staff_id) DO UPDATE SET preferences=excluded.preferences,version=faculty_profile_details.version+1 RETURNING preferences,version',[c.actor.id,JSON.stringify({compactTables:b.compactTables,defaultNptel:b.defaultNptel})]);return r;
+  const preferences=JSON.stringify({compactTables:b.compactTables,defaultNptel:b.defaultNptel});
+  const result=b.expectedVersion===0
+   ?await c.db.query('INSERT INTO faculty_profile_details(staff_id,preferences) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING preferences,version',[c.actor.id,preferences])
+   :await c.db.query('UPDATE faculty_profile_details SET preferences=$2,version=version+1 WHERE staff_id=$1 AND version=$3 RETURNING preferences,version',[c.actor.id,preferences,b.expectedVersion]);
+  if(!result.rowCount)throw problem(409,'Refresh preferences.');
+  return result.rows[0];
  });
  route('GET','/search',async c=>{
   const term=reason.max(120).parse(c.query.q);

@@ -6,4 +6,17 @@
 
 @tailwind utilities;
 .field-error { @apply block text-sm font-medium; color:#991b1b }
+.form-field { margin-bottom:14px }
+.form-field label { margin-bottom:0 }
+.table-scroll { position:relative }
 [aria-invalid=true] { border-color:#991b1b }
+.record-filters{display:flex;flex-wrap:wrap;gap:12px 20px;margin:12px 0}
+.record-filters label{display:grid;gap:4px;min-width:0;max-width:100%}
+.record-filters select{max-width:100%}
+.account-menu{position:relative}
+.account-menu summary{display:grid;place-items:center;min-width:44px;min-height:44px;list-style:none;cursor:pointer;border-radius:6px}
+.account-menu summary::-webkit-details-marker{display:none}
+.account-menu summary:focus-visible{outline:3px solid white;outline-offset:-3px}
+.account-menu>div{position:absolute;right:0;top:100%;z-index:4;width:11rem;padding:6px;background:white;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 14px #162c4729}
+header .account-menu a,header .account-menu button{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:0;background:white;color:#243247;text-decoration:none}
+header .account-menu a:hover,header .account-menu button:hover{background:#edf2f8}

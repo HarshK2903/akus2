@@ -1,57 +1,40 @@
 {
-  "id": "0023",
-  "timestamp": "2026-12-03T22:40:32.858Z",
-  "phase": "Official assignment corrections and release verification",
-  "task": "T05",
-  "branch": null,
-  "commit": null,
-  "workingTree": "Extracted handoff; .git is empty and read-only.",
+  "id": "0061",
+  "timestamp": "2026-12-05T22:54:14.906Z",
+  "phase": "Approved host storage, scanner and backup tools ready",
+  "task": "T10",
+  "branch": "master",
+  "commit": "cc35601",
+  "workingTree": "Valid Git repository with tracked lockfile and local implementation changes.",
   "completed": [
-    "Faculty can request official department, employment and teaching corrections with the source, effective date and recorded previous information. Admin closure links the matched official change to the person and case. HoD recommendation and rejection preserve the existing authority rules.",
-    "Reconciled the 85 edge cases against executed SQL, unit and component evidence and pending acceptance. The isolated application workflow tests cover five specified journeys; four tests are discoverable."
+    "Configured private evidence and backup paths on the approved machine. Native ClamAV 1.5.4 runs as the operator's systemd user service with a private socket and a six-hour official signature update timer. The updater completed; both the daemon and timer reported active. The actual installation accepted a clean PDF and rejected and removed the packaged ClamAV test PDF.",
+    "Installed the signed PGDG PostgreSQL 17 client tools privately for this installation. pg_dump and pg_restore report 17.12. The service account can select the installed scanner configuration, clients and TLS trust using source .local/host/tools.sh."
   ],
   "incomplete": [
-    "T01 Native runtime and workspaces",
     "T02 PostgreSQL and migrations",
-    "T03 Institutional records",
     "T04 Identity and sessions",
-    "T05 Administrative workflows",
-    "T06 Application shell",
-    "T07 Course registry and quotas",
-    "T08 Applications and authority",
     "T09 Participation and deadlines",
     "T10 Certificate evidence",
-    "T11 Compliance",
-    "T12 Reports and oversight",
     "T13 Recovery and scheduled work",
-    "T14 Security and concurrency",
     "T15 Interface acceptance",
     "T16 Release verification"
   ],
-  "migrationStatus": "22/22 names and checksums match in the isolated persistent PostgreSQL verification cluster. No operational database URL is configured.",
+  "migrationStatus": "Live PostgreSQL 17.2 inspected read-only. No AKUS schema. 0/28 applied. No live DDL or roster writes performed.",
   "tests": [
-    "Private native PostgreSQL persisted all 22 migrations. Seven SQL suites, 298 prepared query variants and cold backup/restore passed. A new integration assertion linked an actual employment separation to a correction request and denied absent and foreign change events. A test SQL delimiter was corrected before this run.",
-    "Strict frontend and acceptance TypeScript checks, nine Vitest component tests, ESLint on the changed source, Vite build, six compiled public routes with structural axe checks passed using the local frontend dependency set. Earlier filesystem/unit run passed 11 tests."
+    "Host scanner:check passed with ClamAV 1.5.4 / daily 28202 on the configured private evidence path. Native pg_dump and pg_restore --version passed. No live migration or staff provisioning was executed."
   ],
-  "failures": [
-    "Fresh offline installation from the workspace manifests in a clean directory failed with ENOTCACHED for @axe-core/playwright. Required API packages also lack a complete cache and registry DNS returned EAI_AGAIN. No root lockfile or installed API.",
-    "The native two-client test retried in a disposable PostgreSQL cluster and failed before either participant ran: Unix socket bind operation not permitted. Real Google accounts, private PostgreSQL URLs, the scanner and genuine institutional acceptance inputs are still unavailable."
-  ],
+  "failures": [],
   "blockers": [
-    "Restricted DNS and socket creation",
-    "Private OIDC configuration, rotated database URL and institutional roster absent"
+    "Owner is arranging the provider recovery reference, OAuth client and authorized first Admin details. Institutional records, genuine evidence review, isolated installation restore and account-holder UAT remain."
   ],
   "decisions": [
     "Keep master policy text; remove only the exposed credential."
   ],
-  "nextAction": "Resolve the declared workspace dependencies from a complete npm cache or reachable registry on a listener-capable native host. Retain package-lock.json, run npm ci, npm run build and the isolated two-client suite. Continue the open acceptance cases in EDGE_CASE_REGISTER.md and TEST_MATRIX.md against that build.",
+  "nextAction": "Collect the provider recovery reference and apply the checked migration plan. Follow First institutional startup in the runbook for the real OAuth client, Admin and roster.",
   "inspect": [
-    "package.json",
-    "apps/api/package.json",
-    "docs/KNOWN_ISSUES.md",
-    "docs/EDGE_CASE_REGISTER.md",
-    "docs/TEST_MATRIX.md",
-    "scripts/test-concurrency.sh"
+    "docs/RELEASE_CHECKLIST.md",
+    "docs/OPERATIONS_RUNBOOK.md",
+    "docs/EDGE_CASE_REGISTER.md"
   ],
   "migrationsOnDisk": [
     {
@@ -141,52 +124,43 @@
     {
       "file": "022_assignment_correction_requests.sql",
       "sha256": "918d6a762091db2f48c92e4e16f1b2aea8a5fb624c304c7fe54c58f0b4d37eb1"
+    },
+    {
+      "file": "023_course_identity.sql",
+      "sha256": "e7af0f348394cc3e05698eb93305c32870fb0c972b039bb58f6bceacfed5ed60"
+    },
+    {
+      "file": "024_employment_corrections.sql",
+      "sha256": "733592218c1fbc71b6457dbf1a832947ceaf5080f6e8430b5e5bfeaf693f0559"
+    },
+    {
+      "file": "025_notification_delivery.sql",
+      "sha256": "3062ed75b64140ae33a9a928d6d3eb4ff87dfedc8d8d5c5d6635cb49f9581615"
+    },
+    {
+      "file": "026_pending_review_notices.sql",
+      "sha256": "30fef434b6f0727c3e03e1e6f11493f67e8daa716f8b89a906906869bb987c99"
+    },
+    {
+      "file": "027_import_previews.sql",
+      "sha256": "04c8f5350658486ad6d587ccf260122b7f006bd65f3f2ff941044d06e316fea1"
+    },
+    {
+      "file": "028_institutional_notices.sql",
+      "sha256": "a6418fda9c8be5b84a8401da7f4a6cabeeebe75eecd0aafd9a47b2680cc3ecfa"
     }
   ],
-  "previousCheckpoint": "0022",
+  "previousCheckpoint": "0060",
   "taskUpdates": {
-    "T02": {
-      "migrationIds": [
-        "001_institution.sql",
-        "002_academic.sql",
-        "003_workflows.sql",
-        "004_evidence_decisions.sql",
-        "005_administration.sql",
-        "006_employment_outcomes.sql",
-        "007_authority.sql",
-        "008_history.sql",
-        "009_retrospective_verification.sql",
-        "010_review_access.sql",
-        "011_reporting.sql",
-        "012_participation_documents.sql",
-        "013_withdrawal_chronology.sql",
-        "014_request_replay.sql",
-        "015_teaching_corrections.sql",
-        "016_review_routing.sql",
-        "017_scheduled_reconciliation.sql",
-        "018_certificate_correction_files.sql",
-        "019_historical_certificate_upload.sql",
-        "020_compliance_drilldowns.sql",
-        "021_official_profile_corrections.sql",
-        "022_assignment_correction_requests.sql"
-      ]
-    },
-    "T05": {
-      "migrationIds": [
-        "005_administration.sql",
-        "021_official_profile_corrections.sql",
-        "022_assignment_correction_requests.sql"
-      ],
-      "nextAction": "Verify the faculty, HoD and Admin correction and import journeys through the assembled HTTP service."
-    },
-    "T16": {
-      "failedTests": [
-        "Clean offline dependency resolution failed with ENOTCACHED. Registry DNS unavailable. Two-client listener creation failed with EPERM."
+    "T10": {
+      "status": "VERIFICATION_PENDING",
+      "completedTests": [
+        "Four native certificate workflows and official signature detection. Approved installation scanner:check passed, systemd user daemon and update timer active."
       ],
       "blockers": [
-        "Complete dependency source, listener-capable installation and authorized private account/evidence inputs."
+        "Genuine document, issuer and authorized account-holder review."
       ],
-      "nextAction": "Build with the declared native dependencies and complete the outstanding release gates."
+      "nextAction": "Have the actual applicant submit a genuine document and a current departmental reviewer compare it with the official issuer and record their decision."
     }
   }
 }
