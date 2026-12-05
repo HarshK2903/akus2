@@ -15,7 +15,9 @@ export function connection(value: string | undefined): pg.PoolConfig {
   url.search='';
   const max = Number(process.env.DATABASE_POOL_MAX || 5);
   if (!Number.isInteger(max) || max<1 || max>50) throw Error('Invalid database pool limit.');
-  return {connectionString:url.href,max,ssl:secure ? {rejectUnauthorized:true}:false,connectionTimeoutMillis:6000,
+  // The hosted peer may keep a closing TLS socket alive after a client is released.
+  // A drained service or a completed administration command can exit with idle sockets.
+  return {connectionString:url.href,max,allowExitOnIdle:true,ssl:secure ? {rejectUnauthorized:true}:false,connectionTimeoutMillis:6000,
     application_name:'akus',options:'-c timezone=Asia/Kolkata -c search_path='+schema+',pg_catalog'};
 }
 export function migrations() {

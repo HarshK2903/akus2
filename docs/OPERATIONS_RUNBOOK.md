@@ -72,12 +72,12 @@ The native browser command creates independent certificate and rollover database
 
 ## First institutional startup
 
-Run these commands from the AKUS repository root as the approved operator. On this installation Node 24, the locked dependencies and both production builds are present. The private environment contains the live PostgreSQL connection. The approved host uses a native systemd **user** service for ClamAV, a six-hour signature update timer and private PostgreSQL 17 client tools. Run the following in each operator shell, including the shell used for application startup and backups. Keep the workspace mounted and this service account's user manager running during service hours.
+Run these commands from the AKUS repository root as the approved operator. On this installation Node 24, the locked dependencies and both production builds are present. The private environment contains the live PostgreSQL connection. The compiled application runs as the native systemd **user** service akus.service. The approved host also uses a user service for ClamAV, a six-hour signature update timer and private PostgreSQL 17 client tools. Run the following in each operator shell, including the shell used for application startup and backups. Keep the workspace mounted and this service account's user manager running during service hours.
 
 ```bash
 umask 077
 source .local/host/tools.sh
-systemctl --user is-active akus-clamd.service akus-freshclam.timer
+systemctl --user is-active akus.service akus-clamd.service akus-freshclam.timer
 systemctl --user list-timers akus-freshclam.timer
 pg_dump --version
 ```
@@ -88,7 +88,7 @@ If the user manager restarted, use `systemctl --user start akus-clamd.service ak
 
 The first read-only check found PostgreSQL 17.2, one visible provider relation, an available btree_gist extension and an empty AKUS migration plan history with 28 pending files. The approved database role could create the schema. Keep `DATABASE_SCHEMA=akus`. On future credential rotation edit the existing mode-0600 `.env` privately or supply `DATABASE_URL` through the service environment. External targets use certificate-validated TLS. The runner accepts a direct postgresql URL and the optional sslmode query parameter. Avoid printing the file or connection string.
 
-Record the provider's restorable recovery-point reference and time for this target before the first migration. Check the read-only inventory if the target or credential changes. Apply the following once the recovery point is confirmed. The runner checks the ordered existing checksums, locks the migration, applies forward SQL and commits the ledger in the same transaction. A connection interruption calls for a fresh `db:status` before retrying.
+The owner accepted the full pre-migration logical backup as the recovery reference. The migration has already completed on this machine. **Use `npm run db:status` to inspect it.** All 28 checksums matched after restart. For a future installation or forward change, first record a restorable provider or native logical backup, inspect the target read-only, then use the migration command below if the ledger has pending files. The runner holds a lock and commits forward SQL and its ledger together. [Pre-migration archive and restore scope](checkpoints/0062.json)
 
 ```bash
 npm run db:migrate && npm run db:status
@@ -98,27 +98,37 @@ Expect 28 applied files and an empty pending list. Keep inventory and backup out
 
 ### Configure real Google sign-in
 
-In the institution-owned Google Cloud project, open **Google Auth Platform**. Set the approved application name and support contact in **Branding**. Choose **Internal** in **Audience** for the Workspace organization. In **Clients**, select **Create client → Web application**. Add the exact browser-facing origin followed by `/auth/google/callback` under **Authorized redirect URIs**. AKUS exchanges the code on the server and requests `openid email profile`. [Google client setup](https://developers.google.com/workspace/guides/create-credentials) · [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+In the institution-owned Google Cloud project, open **Google Auth Platform**. Set the approved application name and support contact in **Branding**. Choose **Internal** in **Audience** for the Workspace organization. In **Clients**, select **Create client → Web application**. The project operator needs permission to create an OAuth client (clientauthconfig.clients.create). Google’s OAuth Config Editor role includes client creation and related configuration permissions. [Google IAM permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/oauthconfig) Add the exact browser-facing origin followed by `/auth/google/callback` under **Authorized redirect URIs**. AKUS exchanges the code on the server and requests `openid email profile`. [Google client setup](https://developers.google.com/workspace/guides/create-credentials) · [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+
+On this host the current browser origin is **http://localhost:3000** and the exact authorized redirect is **http://localhost:3000/auth/google/callback**. The current web client is installed and its live authorization redirect passed. For initial setup on another approved installation, download its web client JSON privately and run the following from the checkout to install both fields without displaying them. The local importer checks the registered callback and preserves the other private settings.
+
+```bash
+read -r -p 'Path to downloaded Google web client JSON: ' AKUS_GOOGLE_FILE
+node scripts/configure-google.mjs "$AKUS_GOOGLE_FILE" && systemctl --user restart akus.service
+curl --silent --output /dev/null --write-out '%{http_code}\n' http://localhost:3000/auth/google/start
+```
+
+A redirect to the Google authorization endpoint means discovery and the start of the flow succeeded. The account holder must finish the callback and open the workspace. Locate the authorized Admin JSON using the bootstrap instructions below. If provisioning input is absent, allow the roster denial to stand.
 
 Use the existing protected file or service environment. Preserve the rotated database connection. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` and `APP_BASE_URL` together. The origin, scheme and port must agree exactly with the registered client. For this machine alone, the implemented loopback pair is `http://localhost:3000` and `http://localhost:3000/auth/google/callback` with `COOKIE_SECURE=false`. For institutional LAN access, terminate HTTPS at the approved institutional proxy, use its HTTPS origin for both variables, and set `COOKIE_SECURE=true`. Keep Fastify on `APP_HOST=127.0.0.1`, `APP_PORT=3000`, with `NODE_ENV=production` and `SCHEDULER_ENABLED=true`. The callback enforces a verified cmrit.ac.in identity and active roster independently of the Google audience setting.
 
 ### Bootstrap and start
 
-For a first installation, the authorized initial Admin supplies a private JSON file outside the checkout. Its six string fields are `employeeId`, `officialName`, `email`, `designation`, `joiningDate` (YYYY-MM-DD) and `authorityReference`. Use the official cmrit.ac.in address and actual authorization record. The bootstrap records the employee, employment, appointment and audit event transactionally. An existing Admin uses ordinary sign-in.
+The initial Admin on this machine is already provisioned. Use normal Google sign-in. For a fresh installation, the authorized initial Admin supplies a private JSON file outside the checkout. Its six string fields are `employeeId`, `officialName`, `email`, `designation`, `joiningDate` (YYYY-MM-DD) and `authorityReference`. Use the official cmrit.ac.in address and actual authorization record. The bootstrap records the employee, employment, appointment and audit event transactionally. An existing Admin uses ordinary sign-in.
 
 ```bash
 read -r -p 'Path to authorized Admin JSON: ' AKUS_ADMIN_FILE
 npm run bootstrap:admin < "$AKUS_ADMIN_FILE"
 ```
 
-Start the compiled API and React frontend on the same origin. In a shell with the host tools loaded, run `npm run start:built`. In a second terminal:
+On this installation use `systemctl --user restart akus.service` after a private configuration change. With the workspace volume mounted, `systemctl --user start akus.service` starts it after login. Use `npm run start:built` in a shell with the host tools loaded for a foreground installation with its service stopped. Check the running instance from a second terminal:
 
 ```bash
 curl -fsS http://127.0.0.1:3000/health/live
 curl -fsS http://127.0.0.1:3000/health/ready
 ```
 
-Expect `{"status":"live"}` and `{"status":"ready"}`. The Admin opens `/login` on the registered browser origin, chooses institutional Google sign-in and checks the official profile and **Administration → Setup readiness**. Readiness verifies the migration ledger. The genuine callback, binding, sign-out and second sign-in provide identity acceptance.
+Expect `{"status":"live"}` and `{"status":"ready"}`. The Admin opens `http://localhost:3000/login` on this host, chooses institutional Google sign-in and checks the official profile and **Administration → Setup readiness**. Readiness verifies the migration ledger. The genuine callback, binding, sign-out and second sign-in provide identity acceptance.
 
 ### Onboard in institutional order
 
@@ -152,3 +162,5 @@ npm run restore:drill -- "$AKUS_SNAPSHOT"
 ```
 
 Record verified ledger, file hashes, reconciliation results and the location of the protected service configuration. The owner records acceptance only after these institutional results are available.
+
+The approved host also has a private native drill wrapper. Run `bash .local/host/restore-approved-backup.sh "$AKUS_SNAPSHOT"` to use its separate loopback PostgreSQL 17 data directory. The initial AKUS backup at `backups/akus-1796511797589` was restored on December 6. The `restore-verified` receipt is inside the snapshot. The service definitions and non-secret runtime configuration are preserved under `backups/installation-config-0064`. Retain private credentials separately with the authorized operator.

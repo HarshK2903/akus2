@@ -65,7 +65,7 @@
     "dependencies": [
       "T00"
     ],
-    "status": "VERIFICATION_PENDING",
+    "status": "VERIFIED",
     "affectedFiles": [
       "apps/api/src/database.ts",
       "scripts/database.ts",
@@ -105,14 +105,12 @@
       "Secure real DB read-only inspection, migration plan and safe apply, transactions/repos, isolated test database, verify persistence."
     ],
     "completedTests": [
-      "28 matching isolated migrations. Live read-only inspection succeeded against PostgreSQL 17.2. No existing AKUS schema, 28 pending."
+      "Approved logical recovery reference captured. Reviewed non-destructive live migration committed. Separate status read confirmed 28/28 matching checksums and the provider relation."
     ],
     "failedTests": [],
-    "blockers": [
-      "Awaiting owner confirmation of a restorable pre-migration recovery point."
-    ],
-    "lastCheckpoint": "0060",
-    "nextAction": "Apply the 28 pending migrations after recovery-point confirmation and verify the live ledger."
+    "blockers": [],
+    "lastCheckpoint": "0063",
+    "nextAction": "Use db:status before future forward migrations."
   },
   {
     "taskId": "T03",
@@ -182,15 +180,14 @@
       "Google OIDC, session, identity link, scope guards, bootstrap and real login where permitted."
     ],
     "completedTests": [
-      "Bootstrap, roster eligibility, 5 scoped sessions, unauthorized routes, email change and separation revocation passed.",
-      "Compiled OIDC start without client configuration and incomplete callback deny access without a session."
+      "The real Google authorization request succeeded on the native installation after the owner-supplied web client was privately configured. Validated 302, correct callback and domain, S256, state, nonce and HttpOnly flow cookie."
     ],
     "failedTests": [],
     "blockers": [
-      "Complete real Google sign-in and account binding against the approved institutional roster, including sign-out, denial and rejoin."
+      "Interactive institutional callback, session binding and actual account-holder acceptance."
     ],
-    "lastCheckpoint": "0053",
-    "nextAction": "Complete real Google sign-in and account binding against the approved institutional roster, including sign-out, denial and rejoin."
+    "lastCheckpoint": "0067",
+    "nextAction": "Verify the genuine Google login and current authorized Admin session."
   },
   {
     "taskId": "T05",
@@ -516,7 +513,7 @@
     "dependencies": [
       "T02"
     ],
-    "status": "VERIFICATION_PENDING",
+    "status": "VERIFIED",
     "affectedFiles": [
       "apps/api/src/operations.ts",
       "scripts/recovery.ts",
@@ -534,15 +531,12 @@
       "Scheduler/outbox/notifications/backup/restore/startup recovery/provider failure/admin operations."
     ],
     "completedTests": [
-      "Cold isolated restore, SQL write failure rollback, coalesced pending job, retry delay and successful retry; scheduled exam reminder and effective calendar authorization.",
-      "Durable SQL/inbox/provider retry, cold cluster recovery, restore of a verified logical backup and private evidence and Admin receipt passed."
+      "Native scheduled work and retry, isolated private-file restore, first live AKUS logical backup, independent PG 17 restore, private service-config copy and clean native service restart."
     ],
     "failedTests": [],
-    "blockers": [
-      "Drill backup and recovery of the authorized installation and compare its private evidence and configuration."
-    ],
-    "lastCheckpoint": "0052",
-    "nextAction": "Drill backup and recovery of the authorized installation and compare its private evidence and configuration."
+    "blockers": [],
+    "lastCheckpoint": "0065",
+    "nextAction": "Use the native backup and restore procedures as real institutional evidence is added."
   },
   {
     "taskId": "T14",

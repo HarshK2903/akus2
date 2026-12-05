@@ -1,9 +1,9 @@
 # Current state
 
-Checkpoint 0061 · Approved host storage, scanner and backup tools ready
+Checkpoint 0068 · Effective Admin appointment and operational database CLI verified
 
-Configured private evidence and backup paths on the approved machine. Native ClamAV 1.5.4 runs as the operator's systemd user service with a private socket and a six-hour official signature update timer. The updater completed; both the daemon and timer reported active. The actual installation accepted a clean PDF and rejected and removed the packaged ClamAV test PDF.
+Read-only verification matched the supplied official employee and email to an active provisioned staff member with current Admin authority. At that observation the account holder had not yet completed the callback. The older bootstrap process remained alive after its commit; it was closed only after the committed Admin appointment had been independently verified.
 
-Installed the signed PGDG PostgreSQL 17 client tools privately for this installation. pg_dump and pg_restore report 17.12. The service account can select the installed scanner configuration, clients and TLS trust using source .local/host/tools.sh.
+Applied the idle-socket exit setting to shared pool configuration so administrative commands also exit after completing work. The running API already uses the same setting. A live db:status process exited normally with 28 matching checksums and zero pending. A separate isolated restore-cluster process was stopped with the verified recovery artifacts retained.
 
-Next action — Collect the provider recovery reference and apply the checked migration plan. Follow First institutional startup in the runbook for the real OAuth client, Admin and roster.
+Next action — Await actual Google account-holder callback and authorized institutional source records. Confirm binding, current session and real Admin setup page before recording login acceptance.

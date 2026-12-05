@@ -315,3 +315,19 @@ The focused shell wrapper returned 143 after all 11 browser tests passed. Its su
 0060 · npm run db:check succeeded using the private rotated connection. A read-only catalog query confirmed the absence of the AKUS namespace and availability of btree_gist. Native pg_dump is major 16, older than the live server.
 
 0061 · Host scanner:check passed with ClamAV 1.5.4 / daily 28202 on the configured private evidence path. Native pg_dump and pg_restore --version passed. No live migration or staff provisioning was executed.
+
+0062 · Live certificate-validated client transport negotiated TLS 1.3; search_path and Asia/Kolkata timezone matched the AKUS connection policy. Native pg_dump used an exported read-only repeatable-read snapshot and verify-full. pg_restore listed and read the full archive; its checksum was independently recomputed.
+
+Stock PostgreSQL lacks the vendor prisma_postgres extension. Full provider restore was attempted in an isolated database and did not complete.
+
+0063 · db:migrate reported 28 committed ledger entries. db:status matched all 28 ID/checksum pairs and confirmed the provider relation was still present.
+
+0064 · First live npm run backup and npm run restore:drill completed with a restore-verified receipt. curl confirmed live and ready; actual HTTP checked /login, compiled JavaScript, unsigned session and unconfigured OIDC.
+
+0065 · API build, targeted ESLint and compiled 155-method and OIDC negative regression passed after the shutdown fix. The live process passed a read-only readiness and graceful exit check. Subsequent systemd restart was clean, ready and active. An independent live post-restart query matched 28/28 ledger digests.
+
+0066 · Actual authorization redirect, expected parameters and safe cookie attributes verified against the live installation. The private import helper additionally passed isolated validation for a missing secret, matching fields, preserved unrelated settings and 0600 file mode.
+
+0067 · Private record validated against the implemented bootstrap shape and joining date. Actual live bootstrap reported Initial authorized Admin provisioned.
+
+0068 · Rebuilt the API with shared pool configuration. Targeted lint and compiled OIDC denial/155 protected-method checks passed. Private importer preserved unrelated settings and file ownership permissions. Read-only effective Admin check passed.
