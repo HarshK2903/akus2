@@ -14,14 +14,22 @@ export function adminOperations(route:Register){
  });
  route('GET','/admin/setup',async c=>{
   requireAdmin(c.actor);
-  return (await c.db.query(`SELECT
+  return (await c.db.query(`WITH current_year AS (
+    SELECT id,status FROM academic_years WHERE today() BETWEEN start_date AND end_date
+   ), offices AS (
+    SELECT a.department_id,a.role FROM current_authority a JOIN departments d ON d.id=a.department_id WHERE NOT d.archived
+   ) SELECT
    (SELECT count(*) FROM departments WHERE NOT archived) departments,
-   (SELECT count(*) FROM academic_years WHERE status='ACTIVE' AND today() BETWEEN start_date AND end_date) active_years,
+   (SELECT count(*) FROM current_year WHERE status='ACTIVE') active_years,
+   (SELECT id FROM current_year) current_year_id,
    (SELECT count(*) FROM current_employment) employed_staff,
+   (SELECT count(DISTINCT staff_id) FROM current_authority WHERE role IN ('FACULTY','DRC_HEAD')) faculty,
    (SELECT count(*) FROM canonical_subjects WHERE NOT archived) subjects,
-   (SELECT count(*) FROM current_authority WHERE role='DRC_HEAD') drc_appointments,
-   (SELECT count(*) FROM current_authority WHERE role='HOD') hod_appointments,
-   (SELECT count(*) FROM department_quota_policies p JOIN academic_years y ON y.id=p.academic_year_id WHERE y.status='ACTIVE') quota_policies`)).rows[0];
+   (SELECT count(*) FROM teaching_assignments t JOIN current_year y ON y.id=t.academic_year_id) teaching,
+   (SELECT count(DISTINCT department_id) FROM offices WHERE role='DRC_HEAD') drc_appointments,
+   (SELECT count(DISTINCT department_id) FROM offices WHERE role='HOD') hod_appointments,
+   (SELECT count(*) FROM department_quota_policies p JOIN current_year y ON y.id=p.academic_year_id
+    JOIN departments d ON d.id=p.department_id WHERE y.status='ACTIVE' AND NOT d.archived) quota_policies`)).rows[0];
  });
  route('POST','/admin/operations/reconcile',async c=>{
   requireAdmin(c.actor);

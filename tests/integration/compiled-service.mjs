@@ -23,6 +23,16 @@ try{
  }
  assert.equal((await app.inject('/health/live')).json().status,'live');
  assert.equal((await app.inject('/index.html')).statusCode,200);
+ for(const url of ['/app/home','/admin/overview']){
+  const head=await app.inject({url,method:'HEAD',headers:{accept:'*/*'}});
+  assert.equal(head.statusCode,200);assert.match(head.headers['content-type'],/text\/html/);assert.equal(head.body,'');
+  assert.equal((await app.inject(url)).statusCode,200);
+  assert.equal((await app.inject({url,headers:{accept:'application/json'}})).statusCode,404);
+ }
+ const icon=await app.inject('/favicon.ico');
+ assert.equal(icon.headers.location,'/akus-mark.png');
+ const image=await app.inject(icon.headers.location);
+ assert.equal(image.statusCode,200);assert.equal(image.headers['content-type'],'image/png');
  assert.equal((await app.inject({url:'/assets/missing.css',headers:{accept:'text/html'}})).statusCode,404);
  for(const url of ['/private-evidence/document.pdf','/.env','/assets/unknown/private.pdf','/api/v1/unknown']){
   const response=await app.inject({url,headers:{accept:'text/html'}});

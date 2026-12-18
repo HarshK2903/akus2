@@ -1,14 +1,15 @@
 {
-  "id": "0068",
-  "timestamp": "2026-12-05T23:24:25.764Z",
-  "phase": "Effective Admin appointment and operational database CLI verified",
-  "task": "T04",
+  "id": "0078",
+  "timestamp": "2026-12-06T19:15:05.552Z",
+  "phase": "Admin software and local deployment accepted for institutional setup",
+  "task": "T15",
   "branch": "master",
-  "commit": "8c62440",
-  "workingTree": "Verified release sources committed locally. Private database archives and host services are excluded.",
+  "commit": "f241f84",
+  "workingTree": "Admin usability changes, browser regressions and the already working Google account chooser are present in the release checkout.",
   "completed": [
-    "Read-only verification matched the supplied official employee and email to an active provisioned staff member with current Admin authority. At that observation the account holder had not yet completed the callback. The older bootstrap process remained alive after its commit; it was closed only after the committed Admin appointment had been independently verified.",
-    "Applied the idle-socket exit setting to shared pool configuration so administrative commands also exit after completing work. The running API already uses the same setting. A live db:status process exited normally with 28 matching checksums and zero pending. A separate isolated restore-cluster process was stopped with the verified recovery artifacts retained."
+    "The complete --admin command passed six mutation workflows plus dashboard and route inventory. All 48 specified pages opened, and axe reported zero violations in the selected rules. The screenshots at all four widths were reviewed.",
+    "The verified release is active in akus.service. Chrome Person 1 opened the signed-in Administration dashboard from /app/home, and the live service returned session and setup data. Private data and the existing binding were preserved.",
+    "The day-to-day guide covers calendar and buffer management, official records, imports and exports, employment, appointments, delegations, transfers, service updates, database and evidence recovery."
   ],
   "incomplete": [
     "T04 Identity and sessions",
@@ -19,20 +20,24 @@
   ],
   "migrationStatus": "Live PostgreSQL 17.2: 28/28 applied, zero pending, every checksum independently matched the release files.",
   "tests": [
-    "Rebuilt the API with shared pool configuration. Targeted lint and compiled OIDC denial/155 protected-method checks passed. Private importer preserved unrelated settings and file ownership permissions. Read-only effective Admin check passed."
+    ".local/host/admin-0076-final.log exited 0. SHA-256 9b00472ef010555930a197e39cc43178fd3f7c84c82f4c46ac8e5d077b9a1b46. 6 + 2 Chromium tests passed with zero failures or skips. The isolated integrated HTTP, backup, evidence restore and compiled checks passed, including 156 unsigned API method denials.",
+    ".local/host/admin-handover-results contains the final four screenshots, 48-route inventory with empty missing-route and accessibility finding lists, and both passing result manifests. The 12 UI component tests passed in .local/host/admin-0072-accept.log.",
+    "Operational verification in .local/host/admin-deploy.XXFquc5V/result.log and .local/host/admin-deploy.XXFquc5V/chrome-result.txt. All 28 previously applied migrations are intact and live status reports no pending migrations."
   ],
   "failures": [],
   "blockers": [
-    "The account holder must finish the genuine Google callback. Official staff/department/teaching/authority/quota sources and five-role UAT are outstanding."
+    "Institutional record entry, actual reviewer and account-holder UAT remain with the institution."
   ],
   "decisions": [
-    "Keep master policy text; remove only the exposed credential."
+    "The owner enters official records in the portal. Test mutations run only in disposable databases."
   ],
-  "nextAction": "Await actual Google account-holder callback and authorized institutional source records. Confirm binding, current session and real Admin setup page before recording login acceptance.",
+  "nextAction": "Owner opens Administration → Open setup checklist and enters official departments, calendar, roster, subjects, allocations and appointments. Appointed HoDs enter quotas. Role holders complete institutional UAT and record the release decision.",
   "inspect": [
+    "docs/ADMIN_GUIDE.md",
     "docs/RELEASE_CHECKLIST.md",
-    "docs/OPERATIONS_RUNBOOK.md",
-    "docs/EDGE_CASE_REGISTER.md"
+    ".local/host/admin-0076-final.log",
+    ".local/host/admin-handover-results/route-inventory.json",
+    ".local/host/admin-deploy.XXFquc5V/result.log"
   ],
   "migrationsOnDisk": [
     {
@@ -148,6 +153,32 @@
       "sha256": "a6418fda9c8be5b84a8401da7f4a6cabeeebe75eecd0aafd9a47b2680cc3ecfa"
     }
   ],
-  "previousCheckpoint": "0067",
-  "taskUpdates": {}
+  "previousCheckpoint": "0077",
+  "taskUpdates": {
+    "T15": {
+      "completedTests": [
+        "Workspace typecheck and lint passed. Browser discovery found 13 mutation workflow tests and 10 public/role tests. Prior component routing, interaction and structural axe coverage remains recorded.",
+        "147/166 signed-in route templates opened by initial inventory, 19 remaining record-specific routes exercised in mutations. Twenty role screenshots inspected. Six public DOM checks passed.",
+        "Principal 16/16 in isolated navigation. Exact official ID display and search passed in the corrected shared components.",
+        "Admin-only navigation, checklist, provisioning, teaching correction, authority and year management passed in isolated browser acceptance.",
+        "48/48 Admin routes, four mutation workflows, four dashboard sizes and authenticated live Chrome landing verified.",
+        "Six Admin workflows and two acceptance tests in one native run. All 48 Admin route scans and four responsive dashboard checks passed."
+      ]
+    },
+    "T16": {
+      "completedTests": [
+        "Complete npm run verify output and all four passed Playwright result manifests reconciled at 0059. All 31 browser cases executed.",
+        "Approved local installation, live authorized Admin landing, unchanged migration history, independently matching compiled release and native Admin acceptance complete. Practical operator guide delivered."
+      ],
+      "blockers": [
+        "Official operational records, genuine issuer-backed evidence and account-holder acceptance for wider institutional use."
+      ],
+      "nextAction": "Collect institutional UAT and operator sign-off after official data entry."
+    }
+  },
+  "readiness": {
+    "software": "GO for tested Admin workflows",
+    "localOperational": "GO for official setup on this host",
+    "institutional": "Pending real records, evidence and account-holder acceptance"
+  }
 }

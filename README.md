@@ -2,7 +2,9 @@
 
 AKUS manages CMRIT faculty NPTEL participation, departmental approvals and quotas, certificate evidence, annual completion and teaching-subject Silver obligations. The TypeScript application uses React, Fastify and one PostgreSQL schema. Institutional records are entered by an authorized Admin.
 
-**Native acceptance passed. Institutional release remains NO-GO.** All 31 native Chromium cases passed. Setup has begun on the approved host using the rotated live connection. Start with the [operator commands](docs/OPERATIONS_RUNBOOK.md#first-institutional-startup), [installation checkpoint](docs/CURRENT_STATE.md) and [release decision](docs/RELEASE_CHECKLIST.md).
+**The live Admin portal is available for institutional setup.** The authorized System Administrator signed in through institutional Google and the live database confirmed the binding and effective appointment. Open [Administration](http://localhost:3000/admin/overview) or the [setup checklist](http://localhost:3000/admin/setup/checklist) on the approved machine. Wider rollout awaits the official roster, allocations, appointments, quotas and account-holder acceptance. Start with the [operator commands](docs/OPERATIONS_RUNBOOK.md#first-institutional-startup), [installation checkpoint](docs/CURRENT_STATE.md) and [release decision](docs/RELEASE_CHECKLIST.md).
+
+[Admin and operator guide](docs/ADMIN_GUIDE.md)
 
 ## Native development
 

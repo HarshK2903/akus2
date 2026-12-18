@@ -41,7 +41,7 @@ export function authRoutes(app:FastifyInstance,pool:pg.Pool){
  app.get('/auth/google/start',limits,async(_req,reply)=>{
    const cfg=await config(),state=oidc.randomState(),nonce=oidc.randomNonce(),verifier=oidc.randomPKCECodeVerifier(),browser=token();
    await pool.query("INSERT INTO oidc_attempts VALUES($1,$2,$3,$4,now()+interval '10 minutes')",[hash(state),hash(browser),nonce,verifier]);
-   const params={redirect_uri:redirect,scope:'openid email profile',state,nonce,hd:'cmrit.ac.in',code_challenge_method:'S256',code_challenge:await oidc.calculatePKCECodeChallenge(verifier)};
+   const params={redirect_uri:redirect,scope:'openid email profile',state,nonce,hd:'cmrit.ac.in',prompt:'select_account',code_challenge_method:'S256',code_challenge:await oidc.calculatePKCECodeChallenge(verifier)};
    return reply.setCookie('akus_oidc',browser,{...cookieOptions,maxAge:600}).redirect(oidc.buildAuthorizationUrl(cfg,params).href);
  });
  app.get('/auth/google/callback',limits,async(req,reply)=>{

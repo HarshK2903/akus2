@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0068",
-  "phase": "Effective Admin appointment and operational database CLI verified",
+  "checkpoint": "0078",
+  "phase": "Admin software and local deployment accepted for institutional setup",
   "release": "NO-GO",
-  "nextAction": "Await actual Google account-holder callback and authorized institutional source records. Confirm binding, current session and real Admin setup page before recording login acceptance."
+  "nextAction": "Owner opens Administration → Open setup checklist and enters official departments, calendar, roster, subjects, allocations and appointments. Appointed HoDs enter quotas. Role holders complete institutional UAT and record the release decision."
 }

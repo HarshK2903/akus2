@@ -4,6 +4,9 @@ import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router';
 export type Row=Record<string,any>;
 export type Session={id:string,name:string,employee_id:string,department_id:string|null,department:string|null,designation:string,official_email:string,roles:string[],review_permissions:Record<string,string>,csrf:string};
+export function adminOnly(user:Session){
+ return user.roles.length===1 && user.roles[0]==='ADMIN' && !Object.keys(user.review_permissions).length;
+}
 export class HttpError extends Error{status:number;constructor(status:number,message:string){super(message);this.status=status;}}
 export async function request<T>(path:string,method='GET',body?:unknown,csrf?:string,key?:string):Promise<T>{
  const headers:Record<string,string>={accept:'application/json'};
@@ -36,7 +39,14 @@ export function Message({error}:{error:Error}){return <p role="alert" className=
 export function Result<T>({query,children}:{query:ReturnType<typeof useData<T>>,children:(data:T)=>React.ReactNode}){
  if(query.isPending)return <p role="status">Loading records…</p>;if(query.error)return <><Message error={query.error}/><button onClick={()=>void query.refetch()}>Retry</button></>;return <>{children(query.data)}</>;
 }
-export function Page({title,children,action}:{title:string,children:React.ReactNode,action?:React.ReactNode}){return <><div className="title"><h1>{title}</h1>{action}</div>{children}</>;}
+export function Page({title,children,action}:{title:string,children:React.ReactNode,action?:React.ReactNode}){
+ React.useEffect(()=>{
+  const previous=document.title;
+  document.title=title+' · AKUS';
+  return ()=>{document.title=previous;};
+ },[title]);
+ return <><div className="title"><h1>{title}</h1>{action}</div>{children}</>;
+}
 export function yearPath(path:string,year:string){return path+(year?(path.includes('?')?'&':'?')+'year='+encodeURIComponent(year):'');}
 export function WLink({to,children,className}:{to:string,children:React.ReactNode,className?:string}){const {year}=useWorkspace();return <Link className={className} to={yearPath(to,year)}>{children}</Link>;}
 const enumColumns=new Set(['status','stage','state','role','actor_role','required_role','event','kind','classification','schedule_status','scan_status','risk','seat']);

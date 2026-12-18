@@ -87,3 +87,18 @@ it('submits labeled form values and disables the form during a pending write',as
  fireEvent.click(screen.getByRole('button',{name:'Record decision'}));await waitFor(()=>expect(value).toBe('Recorded reason'));
  rerender(view(true));expect(screen.getByLabelText('Reason').closest('fieldset')?.disabled).toBe(true);
 });
+
+it('gives a newly bootstrapped Admin actionable setup with zero faculty and no year',()=>{
+ const client=new QueryClient({defaultOptions:{queries:{enabled:false}}});
+ const user:Session={id,name:'Admin',employee_id:'A',official_email:'',designation:'Administrator',department:null,department_id:null,roles:['ADMIN'],review_permissions:{},csrf:''};
+ client.setQueryData(['/admin/setup'],{departments:'0',active_years:'0',current_year_id:null,employed_staff:'1',faculty:'0',subjects:'0',teaching:'0',drc_appointments:'0',hod_appointments:'0',quota_policies:'0'});
+ render(<MemoryRouter initialEntries={['/app/home']}><Workspace.Provider value={{user,year:'',years:[]}}><QueryClientProvider client={client}><WorkspaceRoutes defaultNptel/></QueryClientProvider></Workspace.Provider></MemoryRouter>);
+ expect(screen.getByRole('heading',{name:'Institutional administration'})).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Add department'}).getAttribute('href')).toBe('/admin/departments/new');
+ expect(screen.getByRole('link',{name:/0 Faculty and DRC members/i})).toBeTruthy();
+ fireEvent.click(screen.getByRole('link',{name:'Open setup checklist'}));
+ expect(screen.getByText('No active year')).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Add academic year'}).getAttribute('href')).toBe('/admin/academic-years/new');
+ expect(screen.getByText('0 current faculty / DRC')).toBeTruthy();
+ client.clear();
+});

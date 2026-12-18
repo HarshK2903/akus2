@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 
 const workspaces=[
- {role:'ADMIN',page:'/admin/setup/checklist',title:'Institutional setup readiness',read:'/admin/setup'},
+ {role:'ADMIN',page:'/app/home',title:'Institutional administration',read:'/admin/setup'},
  {role:'FACULTY',page:'/app/nptel/applications',title:'Applications',read:'/applications?scope=personal'},
  {role:'DRC_HEAD',page:'/drc/overview',title:'DRC review',read:'/me/tasks'},
  {role:'HOD',page:'/hod/overview',title:'Department office',read:'/me/tasks'},

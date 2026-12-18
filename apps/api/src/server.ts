@@ -91,12 +91,16 @@ export async function buildApp(){
    const file='assets/'+asset.name;
    app.get('/'+file,(_req,reply)=>reply.sendFile(file));
   }
-  app.get('/index.html',(_req,reply)=>reply.sendFile('index.html'));
+  app.get('/index.html',(_req,reply)=>reply.header('Cache-Control','no-cache').sendFile('index.html'));
+  app.get('/akus-mark.png',(_req,reply)=>reply.sendFile('akus-mark.png'));
+  app.get('/favicon.ico',(_req,reply)=>reply.redirect('/akus-mark.png'));
   const publicPages=new Set(['/','/login','/access-denied','/not-provisioned','/service-unavailable','/auth/processing','/404']);
   app.setNotFoundHandler((req,reply)=>{
    const pathname=req.url.split('?')[0];
    const workspace=/^\/(?:app|admin|drc|hod|principal)(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(pathname);
-   if(req.method==='GET' && (publicPages.has(pathname)||workspace) && req.headers.accept?.includes('text/html'))return reply.sendFile('index.html');
+   const accepts=(req.headers.accept??'*/*').split(',').map(item=>item.trim().split(';')[0]);
+   if((req.method==='GET'||req.method==='HEAD') && (publicPages.has(pathname)||workspace)
+      && (accepts.includes('text/html')||accepts.includes('*/*')))return reply.header('Cache-Control','no-cache').sendFile('index.html');
    return reply.code(404).send({error:{code:'NOT_FOUND',message:'Resource unavailable.',requestId:req.id,fieldErrors:{}}});
   });
  }

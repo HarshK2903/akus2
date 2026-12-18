@@ -180,14 +180,14 @@
       "Google OIDC, session, identity link, scope guards, bootstrap and real login where permitted."
     ],
     "completedTests": [
-      "The real Google authorization request succeeded on the native installation after the owner-supplied web client was privately configured. Validated 302, correct callback and domain, S256, state, nonce and HttpOnly flow cookie."
+      "Account holder and read-only database checks verified genuine live Google callback, bound identity, successful login, active session and effective Admin grant. Five-role scoped authorization and revocation had passed in isolation."
     ],
     "failedTests": [],
     "blockers": [
-      "Interactive institutional callback, session binding and actual account-holder acceptance."
+      "Real account-holder access for other roles and outstanding institutional UAT."
     ],
-    "lastCheckpoint": "0067",
-    "nextAction": "Verify the genuine Google login and current authorized Admin session."
+    "lastCheckpoint": "0069",
+    "nextAction": "Owner provisions official appointments through the Admin UI; verify other account-holder roles when available."
   },
   {
     "taskId": "T05",
@@ -619,14 +619,17 @@
     "completedTests": [
       "Workspace typecheck and lint passed. Browser discovery found 13 mutation workflow tests and 10 public/role tests. Prior component routing, interaction and structural axe coverage remains recorded.",
       "147/166 signed-in route templates opened by initial inventory, 19 remaining record-specific routes exercised in mutations. Twenty role screenshots inspected. Six public DOM checks passed.",
-      "Principal 16/16 in isolated navigation. Exact official ID display and search passed in the corrected shared components."
+      "Principal 16/16 in isolated navigation. Exact official ID display and search passed in the corrected shared components.",
+      "Admin-only navigation, checklist, provisioning, teaching correction, authority and year management passed in isolated browser acceptance.",
+      "48/48 Admin routes, four mutation workflows, four dashboard sizes and authenticated live Chrome landing verified.",
+      "Six Admin workflows and two acceptance tests in one native run. All 48 Admin route scans and four responsive dashboard checks passed."
     ],
     "failedTests": [],
     "blockers": [
       "Complete account-holder accessibility and usability acceptance, including the public DOM checks requiring manual assessment."
     ],
-    "lastCheckpoint": "0055",
-    "nextAction": "Complete account-holder accessibility and usability acceptance, including the public DOM checks requiring manual assessment."
+    "lastCheckpoint": "0078",
+    "nextAction": "Complete institutional accessibility and usability UAT with the actual role holders."
   },
   {
     "taskId": "T16",
@@ -685,13 +688,14 @@
       "Clean native install/build/typecheck/lint/unit/integration/E2E/dependency review/migration verification/docs/release decision/checkpoint."
     ],
     "completedTests": [
-      "Complete npm run verify output and all four passed Playwright result manifests reconciled at 0059. All 31 browser cases executed."
+      "Complete npm run verify output and all four passed Playwright result manifests reconciled at 0059. All 31 browser cases executed.",
+      "Approved local installation, live authorized Admin landing, unchanged migration history, independently matching compiled release and native Admin acceptance complete. Practical operator guide delivered."
     ],
     "failedTests": [],
     "blockers": [
-      "Operational readiness and institutional sign-off."
+      "Official operational records, genuine issuer-backed evidence and account-holder acceptance for wider institutional use."
     ],
-    "lastCheckpoint": "0059",
-    "nextAction": "Complete the installation and owner acceptance gates in the operations runbook."
+    "lastCheckpoint": "0078",
+    "nextAction": "Collect institutional UAT and operator sign-off after official data entry."
   }
 ]

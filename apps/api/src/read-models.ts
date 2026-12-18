@@ -60,6 +60,13 @@ export function readModels(route:Register){
  route('POST','/notifications/read-all',async c=>({read:(await c.db.query('UPDATE notifications SET read_at=now() WHERE staff_id=$1 AND read_at IS NULL AND id IN (SELECT notification_id FROM notification_deliveries)',[c.actor.id])).rowCount}));
  route('GET','/notifications/:id',async c=>{const r=(await c.db.query('SELECT * FROM recipient_notifications WHERE id=$1 AND staff_id=$2',[c.id,c.actor.id])).rows[0];if(!r)throw problem(404,'Notification unavailable.');return r;});
  route('GET','/admin/identity-links',async c=>{requireAdmin(c.actor);return (await c.db.query('SELECT s.id,s.employee_id,s.name,s.official_email,x.bound_at,x.bound_email FROM staff_members s LEFT JOIN external_identities x ON x.staff_id=s.id ORDER BY s.name')).rows;});
+ route('GET','/admin/identity-links/:id',async c=>{
+  requireAdmin(c.actor);
+  const {rows:[staff]}=await c.db.query(`SELECT s.id,s.employee_id,s.name,s.official_email,s.version,x.bound_at,x.bound_email
+   FROM staff_members s LEFT JOIN external_identities x ON x.staff_id=s.id WHERE s.id=$1`,[c.id]);
+  if(!staff)throw problem(404,'Staff record unavailable.');
+  return staff;
+ });
  route('POST','/admin/identity-links/:id/reset',async c=>{
   requireAdmin(c.actor);if(c.id===c.actor.id)throw problem(403,'Independent Admin required.');
   const b=z.strictObject({reason:z.string().trim().min(1),expectedVersion:z.number().int().positive()}).parse(c.req.body);

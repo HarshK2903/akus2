@@ -331,3 +331,37 @@ Stock PostgreSQL lacks the vendor prisma_postgres extension. Full provider resto
 0067 · Private record validated against the implemented bootstrap shape and joining date. Actual live bootstrap reported Initial authorized Admin provisioned.
 
 0068 · Rebuilt the API with shared pool configuration. Targeted lint and compiled OIDC denial/155 protected-method checks passed. Private importer preserved unrelated settings and file ownership permissions. Read-only effective Admin check passed.
+
+0069 · Live effective_admin, google_bound, login_recorded and current_session checks each returned true for the privately supplied authorized identity. This confirms the actual callback and binding in addition to the previously verified Google redirect.
+
+0070 · The isolated run in .local/host/admin-ui-0069.log exited 0. All 31 Chromium cases passed across 15 role/public/inventory, 11 general workflow, one rollover and four certificate cases. Admin inventory opened 47/48 from baseline records. The official correction workflow exercised the remaining Admin detail. Native backup and restore and both ClamAV controls passed.
+
+Final source passed ESLint, strict TypeScript and 12 UI tests. PostgreSQL prepared 343 statements against all 28 migrations and passed eight SQL suites and an isolated cold restore.
+
+0071 · .local/host/admin-ui-final.log: three previously uncollected Admin Chromium tests passed, including XLSX roster and CSV appointment/teaching imports.
+
+The existing Chrome profile reached an authenticated session and /admin/setup on the live service. Current fixes are being tested against the isolated native cluster.
+
+0072 · .local/host/admin-0071-accept.log: lint, UI components, typecheck, production builds, HTTP and restore, four Admin workflows and compiled authentication tests passed.
+
+0073 · .local/host/admin-0072-accept.log: lint, typecheck, both builds, 12 UI tests, authenticated HTTP and private evidence restore passed. Four mutation workflows and two Admin browser tests passed, with zero failures or skips. The route inventory has no missing templates.
+
+All 156 protected methods returned 401 without a session. Dashboard axe, keyboard and width checks passed. Reports and four screenshots are retained in .local/host/admin-0072-results.
+
+0074 · The deployed index and assets matched the verified build byte for byte. Four live HTML routes passed both HEAD and GET. The icon, missing-asset response, JSON response and unsigned Admin API guard passed. Liveness and PostgreSQL readiness passed.
+
+0075 · .local/host/admin-0073-controls.log: all three expanded workflows passed, no skips. Read-only operational database status returned zero pending migrations.
+
+0076 · Earlier independent runs passed all six selected workflow scenarios across the two batches and the 48-page inventory. A fresh combined run is in .local/host/admin-0075-final.log.
+
+The first combined invocation stopped before browser launch on a missing disposable browser-records.json. The fixture selector has been corrected.
+
+0077 · .local/host/admin-0075-final.log: six browser workflows and dashboard passed. The strict inventory correctly failed for the two unvisited routes.
+
+The previous run missed /admin/staff/:id/edit and /admin/staff/:id/transfer. The corrected suite is executing.
+
+0078 · .local/host/admin-0076-final.log exited 0. SHA-256 9b00472ef010555930a197e39cc43178fd3f7c84c82f4c46ac8e5d077b9a1b46. 6 + 2 Chromium tests passed with zero failures or skips. The isolated integrated HTTP, backup, evidence restore and compiled checks passed, including 156 unsigned API method denials.
+
+.local/host/admin-handover-results contains the final four screenshots, 48-route inventory with empty missing-route and accessibility finding lists, and both passing result manifests. The 12 UI component tests passed in .local/host/admin-0072-accept.log.
+
+Operational verification in .local/host/admin-deploy.XXFquc5V/result.log and .local/host/admin-deploy.XXFquc5V/chrome-result.txt. All 28 previously applied migrations are intact and live status reports no pending migrations.

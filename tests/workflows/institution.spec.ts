@@ -43,7 +43,7 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
   await p.goto('/admin/teaching-assignments/new');
   await p.getByLabel('Staff member').selectOption(staff);await p.getByLabel('Canonical subject',{exact:true}).selectOption(subject);
   await p.getByLabel('Academic year starting').selectOption(input.year);await p.getByLabel('First effective teaching date').fill(input.joiningDate);
-  await p.getByLabel('Official allocation reference').fill(input.source);await saved(p,'teaching-assignments');
+  await p.getByLabel('Official allocation reference').fill(input.source);const allocation=await saved(p,'teaching-assignments');
   await q.goto('/principal/faculty/'+staff+'?year='+input.year);
   await expect(q.getByRole('heading',{name:'Annual obligation'})).toBeVisible();
   await expect(q.getByRole('cell',{name:input.subjectName,exact:true})).toBeVisible();
@@ -51,6 +51,65 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
   expect(response.status()).toBe(200);const {data}=await response.json();
   expect(data.department_id).toBe(department);expect(data.annual).toHaveLength(1);expect(data.annual[0].percent).toBe(0);
   expect(data.subjects).toHaveLength(1);expect(data.subjects[0].satisfied).toBe(false);
+  await test.step('Admin landing and setup navigation use official records',async()=>{
+   await p.goto('/app/home');
+   await expect(p).toHaveURL(/\/admin\/overview(?:\?|$)/);
+   await expect(p.getByRole('heading',{name:'Institutional administration'})).toBeVisible();
+   await expect(p.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('link',{name:'NPTEL',exact:true})).toHaveCount(0);
+   await p.getByRole('link',{name:'Open setup checklist'}).click();
+   await expect(p.getByRole('heading',{name:'Institutional setup readiness'})).toBeVisible();
+   await expect(p.getByRole('link',{name:'Add teaching assignment',exact:true})).toBeVisible();
+   await p.goto('/app/settings/preferences');
+   await expect(p.getByLabel('Home opens')).toHaveCount(0);
+  });
+  await test.step('Correct and end an official teaching allocation',async()=>{
+   await p.goto('/admin/teaching-assignments/'+allocation);
+   await expect(p.getByText(input.staffName,{exact:true})).toBeVisible();
+   await p.getByLabel('Correction reason and official source').fill('Isolated revised allocation reference');
+   await p.getByRole('button',{name:'Reassess corrected allocation'}).click();
+   await expect(p.getByText('Isolated revised allocation reference',{exact:true})).toBeVisible();
+   await p.getByLabel('Teaching end date').fill(input.joiningDate);
+   await p.getByLabel('Official source',{exact:true}).fill('Isolated allocation closure');
+   await p.getByRole('button',{name:'Record end of teaching'}).click();
+   await expect(p.getByText('Isolated allocation closure',{exact:true})).toBeVisible();
+  });
+  await test.step('Appoint and revoke a departmental reviewer',async()=>{
+   await p.goto('/admin/appointments/new');
+   await p.getByLabel('Staff member',{exact:true}).selectOption(staff);
+   await p.getByLabel('Appointment',{exact:true}).selectOption('DRC_HEAD');
+   await p.getByLabel('Department (departmental roles only)').selectOption(department);
+   await p.getByLabel('Effective from').fill(input.joiningDate);
+   await p.getByLabel('Authorization reference and reason').fill(input.source);
+   const created=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/appointments'));
+   await p.getByRole('button',{name:'Record authority'}).click();
+   const response=await created;expect(response.status()).toBe(201);
+   const {data:appointment}=await response.json();
+   await p.goto('/admin/appointments/'+appointment.id);
+   await expect(p.getByText(input.staffName,{exact:true})).toBeVisible();
+   await p.getByLabel('Revocation reason and source').fill('Isolated end of appointment');
+   p.once('dialog',dialog=>dialog.accept());
+   await p.getByRole('button',{name:'Revoke authority'}).click();
+   await expect(p.getByRole('button',{name:'Revoke authority'})).toHaveCount(0);
+  });
+  await test.step('Prepare a future July year and authorize its configured buffer',async()=>{
+   const years=await p.request.get('/api/v1/academic-years');
+   const next=1+Math.max(...(await years.json()).data.map((y:{start_date:string})=>Number(y.start_date.slice(0,4))));
+   await p.goto('/admin/academic-years/new');
+   await p.getByLabel('Start date (July 1)').fill(next+'-07-01');
+   await p.getByLabel('Authorized completion buffer in calendar months').fill('1');
+   await p.getByLabel('Authorization reference').fill('Isolated calendar');
+   const yearId=await saved(p,'academic-years');
+   await p.getByRole('link',{name:'Year configuration'}).click();
+   await p.getByLabel('Authorized buffer in calendar months').fill('2');
+   await p.getByLabel('Authorization reference').fill('Isolated calendar amendment');
+   await p.getByRole('button',{name:'Save year configuration'}).click();
+   await expect(p.locator('dd').filter({hasText:/^2$/})).toBeVisible();
+   await p.goto('/admin/academic-years/'+yearId);
+   await p.getByLabel('Activation reason').fill('Isolated authorization for a future July start');
+   await p.getByRole('button',{name:'Authorize activation on or after July 1'}).click();
+   await expect(p.getByRole('button',{name:'Authorize activation on or after July 1'})).toHaveCount(0);
+   await expect(p.getByText('PLANNED',{exact:true})).toBeVisible();
+  });
  });
 });
 

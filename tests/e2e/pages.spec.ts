@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {expect,test} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 const spec=fs.readFileSync('docs/MASTER_SPECIFICATION.md','utf8').split('## 23.')[1].split('## 24.')[0];
 const workspaces=[['Faculty','FACULTY','/app/nptel'],['DRC','DRC_HEAD','/drc'],['HoD','HOD','/hod'],['Principal','PRINCIPAL','/principal'],['Admin','ADMIN','/admin']];
@@ -14,7 +15,9 @@ for(const [name,role,base] of workspaces)test.describe(name+' page inventory',()
   if(role==='FACULTY')for(const match of spec.split('Shared `/app/`: ')[1].split('\n')[0].matchAll(/`([^`]+)`/g))paths.push('/app/'+match[1]);
   const routes=paths.map(template=>({template,pattern:new RegExp('^'+template.replace(/:\w+/g,'[a-f0-9-]{36}')+'$')}));
   const target=new Map(paths.filter(p=>!p.includes(':')).map(p=>[p,p]));
+  const requireAdminInventory=role==='ADMIN'&&process.env.AKUS_REQUIRE_ADMIN_INVENTORY==='1';
   const failures:string[]=[];
+  const accessibility:{route:string,rule:string,elements:unknown[]}[]=[];
   page.on('response',r=>{if(r.status()>=400)failures.push(r.status()+' '+new URL(r.url()).pathname);});
   page.on('pageerror',err=>failures.push(err.message));
   for(const [template,address] of target){
@@ -24,6 +27,20 @@ for(const [name,role,base] of workspaces)test.describe(name+' page inventory',()
     await expect(page.locator('main h1')).not.toHaveText(/Page unavailable|Access denied/);
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(failures,address).toEqual([]);
+    if(requireAdminInventory){
+     const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+     for(const violation of audit.violations)accessibility.push({route:template,rule:violation.id,elements:violation.nodes.map(n=>n.target)});
+    }
+    if(requireAdminInventory&&template==='/admin/staff'){
+     const session=await page.request.get('/api/v1/auth/session');
+     expect(session.status()).toBe(200);
+     const {data:actor}=await session.json();
+     // An Admin's own record intentionally has no direct edit or transfer actions.
+     const links=await page.locator('main table a[href^="/admin/staff/"]').evaluateAll(items=>items.map(a=>(a as HTMLAnchorElement).pathname));
+     const otherStaff=links.find(href=>href!=='/admin/staff/'+actor.id);
+     expect(otherStaff,'A visible independent staff record is required to verify Admin actions').toBeTruthy();
+     target.set('/admin/staff/:id',otherStaff!);
+    }
     if(template==='/principal/overview'){
      // The department directory may list an empty department first. The faculty
      // directory links to visible people across all departments in the selected year.
@@ -52,9 +69,10 @@ for(const [name,role,base] of workspaces)test.describe(name+' page inventory',()
    });
   }
   const remaining=paths.filter(p=>!target.has(p)),file=info.outputPath('route-inventory.json');
-  if(role==='PRINCIPAL')expect(remaining).toEqual([]);
-  fs.mkdirSync(info.outputDir,{recursive:true});fs.writeFileSync(file,JSON.stringify({visited:[...target.keys()],withoutVisibleRecord:remaining},null,2));
+  fs.mkdirSync(info.outputDir,{recursive:true});fs.writeFileSync(file,JSON.stringify({visited:[...target.keys()],withoutVisibleRecord:remaining,...(requireAdminInventory?{accessibilityViolations:accessibility}:{})},null,2));
   await info.attach('route-inventory',{path:file,contentType:'application/json'});
+  if(role==='PRINCIPAL'||requireAdminInventory)expect(remaining).toEqual([]);
+  expect(accessibility).toEqual([]);
   if(remaining.length)console.log(role+' detail routes without a visible record: '+remaining.join(', '));
   console.log(role+' opened '+target.size+'/'+paths.length+' specified routes with the available records.');
  });

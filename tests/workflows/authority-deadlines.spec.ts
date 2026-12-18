@@ -108,15 +108,24 @@ test('DRC recommendation survives delegated HoD final approval with both histori
  ]);
  expect(creation.status()).toBe(201);
  const {data:grant}=await creation.json();
+ let revokedInPortal=false;
  try{
   await expect(admin.getByText('Saved.',{exact:true})).toBeVisible();
   await decide('hod','Final approval in the Acting HoD capacity');
   const events=await records(reviewer,route+'/timeline');
   expect(events.filter((e:{event:string,actor_role:string})=>e.event==='APPROVE').map((e:{actor_role:string})=>e.actor_role).sort()).toEqual(['DRC_HEAD','HOD']);
   expect((await records(reviewer,route+'/quota')).state).toBe('CONFIRMED');
- }finally{
+  await admin.goto('/admin/delegations/'+grant.id);
+  await admin.getByLabel('Revocation reason and source').fill('End isolated acceptance appointment');
+  admin.once('dialog',dialog=>dialog.accept());
+  await admin.getByRole('button',{name:'Revoke authority'}).click();
+  await expect(admin.getByText('Saved.',{exact:true})).toBeVisible();
+  await expect(admin.getByRole('button',{name:'Revoke authority'})).toHaveCount(0);
+  expect((await records(admin,'/delegations/'+grant.id)).revoked_at).toBeTruthy();
+  revokedInPortal=true;
+ }finally{if(!revokedInPortal){
   const actor=await records(admin,'/auth/session');
   const revoked=await admin.request.post('/api/v1/delegations/'+grant.id+'/revoke',{headers:{origin:baseURL!,'x-csrf-token':actor.csrf,'idempotency-key':crypto.randomUUID()},data:{reason:'End isolated acceptance appointment'}});
   expect.soft(revoked.status()).toBe(200);
- }
+ }}
 }));

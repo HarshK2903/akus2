@@ -2,6 +2,8 @@
 
 For the approved installation, start at [First institutional startup](#first-institutional-startup).
 
+[Day-to-day Admin and operator guide](ADMIN_GUIDE.md)
+
 ## Configuration and startup
 
 Use Node 24 LTS, npm, PostgreSQL server/client utilities and a private evidence directory outside the served web root. The runtime defaults to 127.0.0.1 port 3000. The build produces apps/web/dist and Fastify serves its files on the same origin. npm start runs the TypeScript backend natively with Node 24. npm run dev watches backend source. For Vite development run npm run dev:web separately and configure APP_BASE_URL and GOOGLE_REDIRECT_URI with the same browser-facing development origin. The Vite proxy forwards API and OAuth requests to port 3000.
@@ -100,7 +102,7 @@ Expect 28 applied files and an empty pending list. Keep inventory and backup out
 
 In the institution-owned Google Cloud project, open **Google Auth Platform**. Set the approved application name and support contact in **Branding**. Choose **Internal** in **Audience** for the Workspace organization. In **Clients**, select **Create client → Web application**. The project operator needs permission to create an OAuth client (clientauthconfig.clients.create). Google’s OAuth Config Editor role includes client creation and related configuration permissions. [Google IAM permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/oauthconfig) Add the exact browser-facing origin followed by `/auth/google/callback` under **Authorized redirect URIs**. AKUS exchanges the code on the server and requests `openid email profile`. [Google client setup](https://developers.google.com/workspace/guides/create-credentials) · [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
-On this host the current browser origin is **http://localhost:3000** and the exact authorized redirect is **http://localhost:3000/auth/google/callback**. The current web client is installed and its live authorization redirect passed. For initial setup on another approved installation, download its web client JSON privately and run the following from the checkout to install both fields without displaying them. The local importer checks the registered callback and preserves the other private settings.
+On this host the current browser origin is **http://localhost:3000** and the exact authorized redirect is **http://localhost:3000/auth/google/callback**. The current web client is installed. The authorized System Administrator completed the callback and accessed the authenticated workspace. For initial setup on another approved installation, download its web client JSON privately and run the following from the checkout to install both fields without displaying them. The local importer checks the registered callback and preserves the other private settings.
 
 ```bash
 read -r -p 'Path to downloaded Google web client JSON: ' AKUS_GOOGLE_FILE
@@ -108,7 +110,7 @@ node scripts/configure-google.mjs "$AKUS_GOOGLE_FILE" && systemctl --user restar
 curl --silent --output /dev/null --write-out '%{http_code}\n' http://localhost:3000/auth/google/start
 ```
 
-A redirect to the Google authorization endpoint means discovery and the start of the flow succeeded. The account holder must finish the callback and open the workspace. Locate the authorized Admin JSON using the bootstrap instructions below. If provisioning input is absent, allow the roster denial to stand.
+On a new installation a redirect confirms discovery and authorization start. The account holder completes the callback in the browser. On this host the existing binding and effective appointment were confirmed after actual sign-in. [Authentication checkpoint](checkpoints/0069.json)
 
 Use the existing protected file or service environment. Preserve the rotated database connection. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` and `APP_BASE_URL` together. The origin, scheme and port must agree exactly with the registered client. For this machine alone, the implemented loopback pair is `http://localhost:3000` and `http://localhost:3000/auth/google/callback` with `COOKIE_SECURE=false`. For institutional LAN access, terminate HTTPS at the approved institutional proxy, use its HTTPS origin for both variables, and set `COOKIE_SECURE=true`. Keep Fastify on `APP_HOST=127.0.0.1`, `APP_PORT=3000`, with `NODE_ENV=production` and `SCHEDULER_ENABLED=true`. The callback enforces a verified cmrit.ac.in identity and active roster independently of the Google audience setting.
 
@@ -128,14 +130,16 @@ curl -fsS http://127.0.0.1:3000/health/live
 curl -fsS http://127.0.0.1:3000/health/ready
 ```
 
-Expect `{"status":"live"}` and `{"status":"ready"}`. The Admin opens `http://localhost:3000/login` on this host, chooses institutional Google sign-in and checks the official profile and **Administration → Setup readiness**. Readiness verifies the migration ledger. The genuine callback, binding, sign-out and second sign-in provide identity acceptance.
+Expect `{"status":"live"}` and `{"status":"ready"}`. The Admin opens `http://localhost:3000` on this host and signs in using the institutional Google account when prompted. An Admin-only account opens **Institutional administration**. Select **Open setup checklist** for record counts and the next setup action. Service readiness separately verifies the migration ledger.
 
 ### Onboard in institutional order
+
+Use **All administration pages** to return to any register. From each register choose **Add**, or search for the existing record and open **View**. Enter official records yourself. The checklist counts the people holding effective Faculty or DRC appointments separately from the bootstrap Admin. Departmental coverage and teaching counts use the institutional calendar.
 
 | Who | Page | Record and check |
 |---|---|---|
 | Admin | `/admin/departments/new`, `/admin/academic-years/new` | Enter official departments, July–June year and approved buffer. Review and authorize activation on the academic-year detail page. |
-| Admin | `/admin/staff/new` or `/admin/imports/new` | Record the employee ID, official email, department, effective joining date, initial role and source. For bulk work, use the downloaded template, resolve row errors and confirm the reconciled preview. Preserve the existing bootstrap identity. |
+| Admin | `/admin/staff/new` or `/admin/imports/new` | Record the employee ID, official email, department, effective joining date, initial role and source. For bulk work, choose the record type in Imports, download its CSV template or use the same headers on one XLSX worksheet. Validate and preview, resolve blocking rows, then confirm and commit. Open Import results to check the recorded outcome. Preserve the existing bootstrap identity. |
 | Admin | `/admin/subjects/new`, `/admin/teaching-assignments/new` | Enter official subjects and allocations with faculty, year, effective date and source. Check the resulting subject and annual obligations. |
 | Admin | `/admin/appointments/new`, `/admin/delegations/new` | Enter only authorized appointments and actual time-limited delegations. Confirm the current DRC and HoD are different people. |
 | Current HoD | `/hod/quotas/default`, `/hod/quotas` | Set the authorized department/year default. Inspect exact offering reservations and apply an offering revision only when authorized. |
@@ -146,7 +150,7 @@ Use real account holders on the approved origin. Record the date, role, expected
 
 | Account holder | Acceptance observation |
 |---|---|
-| Admin | Actual callback binds the intended staff identity. Sign out and back in, reconcile official roster/teaching totals, test that an authorized unprovisioned participant receives the roster-denial page. |
+| Admin | Initial sign-in, binding and designation confirmed. Sign out and back in, reconcile official roster/teaching totals, test that an authorized unprovisioned participant receives the roster-denial page. |
 | Faculty | Confirm the personal year and subjects, retrieve a real provider offering, and submit an authorized application. Confirm the held seat and deadline. Submit actual enrollment/exam evidence and a private certificate with its official issuer link when eligible. |
 | DRC | Record a scoped recommendation with a reason. Confirm a personal application goes directly to the HoD. |
 | HoD | Confirm the final decision and original quota. One authorized departmental reviewer compares the genuine PDF, holder, score and official issuer, records a decision and checks the applicable credits. |

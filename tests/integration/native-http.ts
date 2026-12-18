@@ -198,7 +198,7 @@ try{
  await fs.mkdir(process.env.EVIDENCE_STORAGE_PATH!,{recursive:true,mode:0o700});
  await fs.writeFile(path.join(process.env.EVIDENCE_STORAGE_PATH!,key),recoveryBytes,{flag:'wx',mode:0o600});
  await pool.query("INSERT INTO evidence_files(staff_id,storage_key,original_name,size,sha256,scan_status) VALUES($1,$2,'restore-fixture.txt',$3,$4,'QUARANTINED')",[seed.id,key,recoveryBytes.length,createHash('sha256').update(recoveryBytes).digest('hex')]);
- if(['--browser','--http-cases','--core-workflows'].some(option=>process.argv.includes(option))){
+ if(['--browser','--http-cases','--core-workflows','--admin'].some(option=>process.argv.includes(option))){
  const preview='https://onlinecourses.nptel.ac.in/noc24_cs38/preview';
  let browserOffering;
  if(process.env.AKUS_TEST_PROVIDER==='1'){

@@ -58,6 +58,17 @@ test('transferred pending application is decided by the destination and releases
     const after=await read(head,'/applications/'+c.separationApplication+'/quota');
     expect(after.id).toBe(original.id);expect(after.state).toBe('CONSUMED');
    }
+   const nextDay=new Date(c.date+'T12:00:00Z');nextDay.setUTCDate(nextDay.getUTCDate()+1);
+   const rejoining=nextDay.toISOString().slice(0,10);
+   await admin.getByLabel('New joining date').fill(rejoining);
+   await admin.getByLabel('Department',{exact:true}).selectOption(c.destination);
+   await admin.getByLabel('Official reappointment reference').fill(c.source);
+   await admin.getByRole('button',{name:'Add employment period'}).click();
+   await expect(admin.getByText('An employment period is scheduled.')).toBeVisible();
+   await admin.reload();
+   await expect(admin.getByRole('cell',{name:rejoining,exact:true})).toBeVisible();
+   expect((await read(admin,'/staff/'+c.staff+'/employment')).length).toBe(periods.length+1);
+   expect((await owner.request.get('/api/v1/auth/session')).status()).toBe(401);
   }
  });
 });

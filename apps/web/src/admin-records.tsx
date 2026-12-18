@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useParams} from 'react-router';
-import {Page,Result,Table,Details,WLink,Form,useData,useAction,type Row} from './ui.tsx';
+import {Page,Result,Table,Details,WLink,Form,useData,useAction,useWorkspace,type Row} from './ui.tsx';
 
 const staffSections={
  departments:{title:'Department history',path:'department-history',columns:{department:'Department',start_date:'Effective from',end_date:'End',source:'Official source'}},
@@ -14,16 +14,12 @@ export function StaffHistory({section}:{section:StaffSection}){
  return <Page title={spec.title}><WLink to={'/admin/staff/'+id}>Staff record</WLink><Result query={q}>{rows=><Table rows={rows} columns={spec.columns} link={section==='teaching'||section==='appointments'?r=>'/admin/'+(section==='teaching'?'teaching-assignments':'appointments')+'/'+r.id:undefined}/>}</Result></Page>;
 }
 export function Appointment({delegated=false}:{delegated?:boolean}){
- const {id}=useParams(),path='/'+(delegated?'delegations':'appointments')+'/'+id,q=useData<Row>(path),a=useAction();
- return <Page title={delegated?'Delegation record':'Appointment record'}><Result query={q}>{r=><><Details row={r} fields={{staff_id:'Staff record',role:'Authority',start_date:'Start date',end_date:'Exclusive end',source:'Official record',actions:'Delegated actions',reason:'Delegation reference',revoked_at:'Revoked'}}/><WLink to={'/admin/staff/'+r.staff_id}>Staff details</WLink>{!r.revoked_at&&<Form busy={a.busy} label="Revoke authority" fields={[{key:'reason',label:'Revocation reason and source'}]} submit={f=>{if(confirm('End this authority?'))return a.run(path+'/revoke','POST',{reason:f.get('reason')});}}/>}{a.feedback}</>}</Result></Page>;
-}
-export function SetupChecklist(){
- const q=useData<Row>('/admin/setup');
- return <Page title="Institutional setup readiness"><Result query={q}>{r=><Details row={r} fields={{departments:'Active departments',active_years:'Active academic years',employed_staff:'Current staff',subjects:'Registered subjects',drc_appointments:'Current DRC appointments',hod_appointments:'Current HoD appointments',quota_policies:'Department quotas for the active year'}}/>}</Result></Page>;
+ const {user}=useWorkspace(),{id}=useParams(),path='/'+(delegated?'delegations':'appointments')+'/'+id,q=useData<Row>(path),a=useAction();
+ return <Page title={delegated?'Delegation record':'Appointment record'}><Result query={q}>{r=><><Details row={r} fields={{staff_name:'Staff member',employee_id:'Employee ID',department_name:'Department',role:'Authority',start_date:'Start date',end_date:'Exclusive end',source:'Official record',actions:'Delegated actions',reason:'Delegation reference',revoked_at:'Revoked'}}/><WLink to={'/admin/staff/'+r.staff_id}>Staff details</WLink>{r.staff_id!==user.id&&!r.revoked_at&&(!r.end_date||r.end_date>r.institutional_date)&&<Form busy={a.busy} label="Revoke authority" fields={[{key:'reason',label:'Revocation reason and source'}]} submit={f=>{if(confirm('End this authority?'))return a.run(path+'/revoke','POST',{reason:f.get('reason')});}}/>}{a.feedback}</>}</Result></Page>;
 }
 export function ProviderRecords({history=false}:{history?:boolean}){
  const {id}=useParams(),q=useData(history?'/offerings/'+id+'/metadata-history':'/courses');
- return <Page title={history?'Provider metadata history':'Provider course records'}><Result query={q}>{rows=>history?<Table rows={rows.map(r=>({...r,...r.metadata}))} columns={{version:'Version',title:'Retrieved title',durationWeeks:'Weeks',category:'Category',source:'Provider source',retrieved_at:'Retrieved'}}/>:<Table rows={rows} columns={{provider:'Provider',external_id:'Offering',title:'Course',metadata_version:'Metadata version'}} link={r=>'/admin/providers/offerings/'+r.id+'/history'}/>}</Result></Page>;
+ return <Page title={history?'Provider metadata history':'Provider course records'}><Result query={q}>{rows=>history?<Table rows={rows.map(r=>({...r,...r.metadata}))} columns={{version:'Version',title:'Retrieved title',durationWeeks:'Weeks',category:'Category',source:'Provider source',retrieved_at:'Retrieved'}}/>:<Table rows={rows} empty="No provider offerings have been retrieved. Course records appear when a faculty member imports an official preview." columns={{provider:'Provider',external_id:'Offering',title:'Course',metadata_version:'Metadata version'}} link={r=>'/admin/providers/offerings/'+r.id+'/history'}/>}</Result></Page>;
 }
 export function Reconciliation(){
  const a=useAction(),[outcome,setOutcome]=useState(''),q=useData('/admin/operations/work-items');
@@ -31,7 +27,7 @@ export function Reconciliation(){
 }
 export function AdminNotifications(){
  const q=useData('/notifications');
- return <Page title="Administrative notifications"><Result query={q}>{rows=><Table rows={rows} columns={{message:'Message',created_at:'Received',read_at:'Read'}} link={r=>'/app/notifications/'+r.id}/>}</Result></Page>;
+ return <Page title="Administrative notifications"><Result query={q}>{rows=><Table rows={rows} empty="No administrative notifications. Setup and review notices addressed to you will appear here." columns={{message:'Message',created_at:'Received',read_at:'Read'}} link={r=>'/app/notifications/'+r.id}/>}</Result></Page>;
 }
 
 export function YearConfiguration(){

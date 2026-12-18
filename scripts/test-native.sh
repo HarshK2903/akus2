@@ -5,18 +5,21 @@ umask 077
 browser=false
 certificates_only=false
 core_only=false
+admin_only=false
 check=false
 from_http=false
 for arg in "$@"; do
  case "$arg" in
   --browser) browser=true;;
+  --admin) admin_only=true; browser=true; core_only=true; from_http=true;;
   --core-workflows) browser=true; core_only=true; from_http=true;;
   --certificates-only) certificates_only=true; browser=true; from_http=true;;
   --check) check=true;;
   --from-http|--http-cases) from_http=true;;
-  *) echo 'Usage: test-native.sh [--check] [--from-http|--http-cases] [--browser] [--certificates-only|--core-workflows]' >&2; exit 2;;
+  *) echo 'Usage: test-native.sh [--check] [--from-http|--http-cases] [--browser] [--certificates-only|--core-workflows|--admin]' >&2; exit 2;;
  esac
 done
+if "$core_only" && "$certificates_only"; then echo 'Choose a single workflow scope.' >&2; exit 2; fi
 missing=()
 for tool in node npm pg_config curl grep mktemp dirname mkdir cp rm cat tail sleep id env; do
  command -v "$tool" >/dev/null || missing+=("$tool")
@@ -149,10 +152,15 @@ if "$browser"; then
  AKUS_E2E_REPORT_DEPARTMENT=$(record_id department)
  export AKUS_NATIVE_OFFERING AKUS_E2E_REPORT_YEAR AKUS_E2E_REPORT_STAFF AKUS_E2E_REPORT_DEPARTMENT
  general_cases=(--grep-invert 'effective year activation|certificates.spec')
- if "$core_only" && [[ -n ${AKUS_CORE_GREP:-} ]]; then
+ if "$admin_only"; then
+  general_cases+=(--grep 'Admin imports a roster workbook|Admin provisions|official correction reaches|Admin previews|transferred pending application|DRC recommendation survives delegated' --output=test-results/admin-workflows)
+ elif "$core_only" && [[ -n ${AKUS_CORE_GREP:-} ]]; then
   general_cases+=(--grep "$AKUS_CORE_GREP" --output=test-results/focused-workflows)
  fi
  env -u DATABASE_URL TEST_DATABASE_URL="$DATABASE_URL" AKUS_E2E_EVIDENCE_DIR="$EVIDENCE_STORAGE_PATH" npm run test:workflows -- "${general_cases[@]}" || record_failure 'authenticated mutation workflows' "$?"
+ if "$admin_only"; then
+  AKUS_REQUIRE_ADMIN_INVENTORY=1 npm run test:e2e -- --grep 'ADMIN institutional session|Admin page inventory' --output=test-results/admin-e2e || record_failure 'Admin dashboard and full route inventory' "$?"
+ fi
  if "$core_only"; then
   if (( ${#failed[@]} )); then exit 1; fi
   exit 0
