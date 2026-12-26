@@ -32,7 +32,7 @@ try {
    return {id:staff.id,employment:employment.id,name,statePath};
   }
   await person('CERTDRC','DRC_HEAD');const head=await person('CERTHOD','HOD');
-  const dualOwner=await person('CERTDUAL','FACULTY'),shortOwner=await person('CERTSHORT','FACULTY'),reverseOwner=await person('CERTREV','FACULTY');
+  const dualOwner=await person('CERTDUAL','FACULTY'),shortOwner=await person('CERTSHORT','FACULTY'),reverseOwner=await person('CERTREV','FACULTY'),replaceOwner=await person('CERTREPL','FACULTY');
   async function participation(owner:typeof dualOwner,code:string,weeks:number,subjectCount:number,year=current){
    const title='Synthetic coursework '+code;
    const {rows:[course]}=await db.query('INSERT INTO canonical_courses(normalized_title,title) VALUES(lower($1::text),$1::text) RETURNING id',[title]);
@@ -57,7 +57,7 @@ try {
     scoreSharing:'UNAVAILABLE',reviewerChecks:{authenticity:true,name:true,course:true,score:true,classification:true,timeliness:true},mappings};
   }
   return {dual:{...await participation(dualOwner,'DUAL',12,2),headState:head.statePath},twoFourWeek:[await participation(shortOwner,'SHORTA',4,0),await participation(shortOwner,'SHORTB',4,0)],
-   historical:await participation(dualOwner,'BUFFER',12,0,old),reversalStart:await participation(reverseOwner,'REVERSE',12,1)};
+   historical:await participation(dualOwner,'BUFFER',12,0,old),reversalStart:await participation(reverseOwner,'REVERSE',12,1),replacement:await participation(replaceOwner,'REPLACE',12,0)};
  });
  await fs.writeFile(path.join(root,'certificates.json'),JSON.stringify(cases),{mode:0o600,flag:'wx'});
 }finally{await pool.end();}

@@ -15,7 +15,7 @@ it('preserves official identifiers in detail, table and search while labeling re
  const row={employee_id:'FAC_014',status:'PENDING_HOD_REVIEW'};
  render(<><Details row={row} fields={fields}/><Table rows={[row]} columns={fields}/></>);
  expect(screen.getAllByText('FAC_014')).toHaveLength(2);
- expect(screen.getAllByText('PENDING HOD REVIEW')).toHaveLength(2);
+ expect(screen.getAllByText('Awaiting HoD review')).toHaveLength(2);
  fireEvent.change(screen.getByLabelText('Search records'),{target:{value:'FAC_014'}});
  expect(screen.getByRole('cell',{name:'FAC_014'})).toBeTruthy();
 });
@@ -101,4 +101,21 @@ it('gives a newly bootstrapped Admin actionable setup with zero faculty and no y
  expect(screen.getByRole('link',{name:'Add academic year'}).getAttribute('href')).toBe('/admin/academic-years/new');
  expect(screen.getByText('0 current faculty / DRC')).toBeTruthy();
  client.clear();
+});
+
+it('offers certificate replacement only to its owner before the deadline and before verification',()=>{
+ const client=new QueryClient({defaultOptions:{queries:{enabled:false}}});
+ const user:Session={id,name:'Owner',employee_id:'TEST',designation:'Test',official_email:'',department_id:id,department:'Test',csrf:'',roles:['FACULTY'],review_permissions:{}};
+ const page=(row:object)=>{
+  client.setQueryData(['/certificates/'+id],{id,application_id:year,application_status:'APPROVED',staff_id:id,status:'PENDING_VERIFICATION',completion_days:0,version:1,evidence_version:1,...row});
+  client.setQueryData(['/certificates/'+id+'/history'],[]);
+  return renderToStaticMarkup(<MemoryRouter initialEntries={['/app/nptel/certificates/'+id]}><Workspace.Provider value={{user,year,years:[]}}><QueryClientProvider client={client}><WorkspaceRoutes/></QueryClientProvider></Workspace.Provider></MemoryRouter>);
+ };
+ try{
+  const link='/app/nptel/active-courses/'+year+'/certificate-upload?replaces='+id;
+  for(const status of ['PENDING_VERIFICATION','REJECTED','VERIFICATION_REVERSED'])expect(page({status}),status).toContain(link);
+  const verified=page({status:'VERIFIED'});expect(verified).not.toContain(link);expect(verified).toContain('This certificate is verified.');
+  const late=page({completion_days:-1});expect(late).not.toContain(link);expect(late).toContain('The completion deadline has passed.');
+  expect(page({staff_id:year})).not.toContain(link);expect(page({application_status:'INTEGRITY_REVIEW'})).not.toContain(link);
+ }finally{client.clear();}
 });

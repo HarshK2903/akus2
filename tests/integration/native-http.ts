@@ -81,11 +81,17 @@ try{
   const [fresh,replay]=await Promise.all([api(owner,'POST',submit,body,200,key),api(owner,'POST',submit,body,200,key)]);
   assert.equal(fresh.version,replay.version);assert.equal(fresh.status,role==='FACULTY'?'PENDING_DRC_REVIEW':'PENDING_HOD_REVIEW');
   const review='/applications/'+draft.id+'/decisions';
+  // The case waits with exactly one reviewer, and the applicant sees why another application is refused.
+  const reviewer=role==='FACULTY'?'DRC_HEAD':'HOD',waiting=async(who:string)=>(await api(staff[who].login,'GET','/me/tasks')).filter((t:{path:string})=>t.path.endsWith(draft.id)).length;
+  assert.deepEqual([await waiting(reviewer),await waiting(role==='FACULTY'?'HOD':'DRC_HEAD'),await waiting('PRINCIPAL')],[1,0,0]);
+  const chance=await api(owner,'GET','/offerings/'+offering.id+'/eligibility?year='+year.id);assert.equal(chance.can_submit,false);assert.ok(chance.reasons.length);
   await api(principal,'POST',review,{decision:'APPROVE',reason:'Principal has oversight only',expectedVersion:fresh.version},403);
   let current=fresh;
   if(role==='FACULTY')current=await api(staff.DRC_HEAD.login,'POST',review,{decision:'APPROVE',reason:'Test relevance',expectedVersion:current.version});
   const final=await api(staff.HOD.login,'POST',review,{decision:role==='FACULTY'?'APPROVE':'REJECT',reason:'Test outcome',expectedVersion:current.version});
   assert.equal(final.status,role==='FACULTY'?'APPROVED':'REJECTED');
+  const detail=await api(owner,'GET','/applications/'+draft.id);assert.equal(detail.certificate_id,null);assert.equal(detail.status,final.status);
+  assert.equal((await api(owner,'GET','/applications?scope=personal&year='+year.id)).length,1);
   const seat=await api(owner,'GET','/applications/'+draft.id+'/quota');
   assert.equal(seat.state,role==='FACULTY'?'CONFIRMED':'RELEASED');
  }
@@ -125,7 +131,7 @@ try{
   assert.equal((await pool.query('SELECT FROM import_rows WHERE batch_id=$1',[batch.id])).rowCount,1);
   assert.equal((await pool.query('SELECT FROM departments WHERE code=$1',[code])).rowCount,0);
   const committed=await api(admin,'POST','/imports/'+batch.id+'/commit',{expectedVersion:batch.version});assert.equal(committed.status,'COMMITTED');
-  const repeat=await api(admin,'POST','/imports?kind=departments',form);assert.equal(repeat.id,batch.id);
+  const repeat=await api(admin,'POST','/imports?kind=departments',form);assert.equal(repeat.id,batch.id);assert.equal(repeat.reopened,true);
   assert.equal((await pool.query('SELECT FROM departments WHERE code=$1',[code])).rowCount,1);
  }
  console.log('PASS simultaneous CSV and XLSX previews each produced one batch, with explicit commit and repeat upload against PostgreSQL.');
@@ -189,9 +195,9 @@ try{
  assert.equal((await pool.query('SELECT FROM certificate_submissions WHERE application_id=$1',[approvedCase.id])).rowCount,0);
  const report=await api(principal,'POST','/reports/exports',{year:year.id});
  const scopedReport=await api(principal,'POST','/reports/exports',{year:year.id,department:dept.id});
- assert.equal(scopedReport.csv.split('\r\n').length,2);assert.ok(scopedReport.csv.includes(dept.id));
+ assert.equal(scopedReport.csv.split('\r\n').length,2);assert.ok(scopedReport.csv.includes(dept.name));
  await api(staff.HOD.login,'POST','/reports/exports',{year:year.id,department:randomUUID()},403);
- assert.match(report.csv,/annual_fulfilled/);assert.ok(report.csv.includes(dept.name));assert.ok(report.csv.includes(year.id));
+ assert.match(report.csv,/annual_fulfilled/);assert.ok(report.csv.includes(dept.name));assert.ok(report.csv.includes('All departments'));assert.doesNotMatch(report.csv,/[0-9a-f]{8}-[0-9a-f]{4}-/);
  console.log('PASS real private-storage write denial delivered an Admin alert, no partial submission, unchanged offering and Principal CSV export.');
  // Restore private bytes without representing the fixture as a scanned certificate.
  const recoveryBytes=Buffer.from('AKUS isolated restore fixture\n'),key=randomUUID();
@@ -210,6 +216,13 @@ try{
   assert.ok(detail.metadata.syllabus);assert.ok(detail.metadata.criteria);assert.ok(detail.metadata.instructors);
   const other=await lookup(staff.FACULTY.login,'https://onlinecourses.swayam2.ac.in/e-learning/preview/nos26_ge19');
   assert.equal(other.eligible,false);assert.equal(other.scheduled_exam,null);
+  // A humanities course qualifies, and one stored under the earlier subject list is reassessed on refresh.
+  const humanities=await lookup(staff.FACULTY.login,'https://onlinecourses.nptel.ac.in/noc24_hs01/preview');
+  assert.equal(humanities.eligible,true);assert.equal(humanities.weeks,12);
+  await pool.query('UPDATE course_offerings SET eligible=false WHERE id=$1',[humanities.id]);
+  const reassessed=await api(staff.FACULTY.login,'POST','/offerings/'+humanities.id+'/refresh',{expectedVersion:humanities.metadata_version});
+  assert.equal(reassessed.eligible,true);assert.equal(reassessed.metadata_version,humanities.metadata_version);
+  assert.equal((await pool.query("SELECT FROM audit_events WHERE resource_id=$1 AND event='ELIGIBILITY_REASSESSED'",[humanities.id])).rowCount,1);
   // Model a previously retrieved, incomplete version without modifying its immutable source history.
   await transaction(pool,async db=>{
    await db.query("INSERT INTO course_metadata_versions SELECT offering_id,2,'Earlier incomplete acceptance record',payload-'criteria',now() FROM course_metadata_versions WHERE offering_id=$1 AND version=1",[first.id]);

@@ -44,7 +44,7 @@ test('Admin imports a roster workbook, teaching allocation and appointment, and 
    await expect(page.getByText('1 row · 1 valid · 0 blocking rows')).toBeVisible();
    await page.getByRole('button',{name:'Confirm and commit batch'}).click();
    await expect(page.getByRole('heading',{name:'Import results'})).toBeVisible();
-   await expect(page.locator('dd').filter({hasText:/^COMMITTED$/})).toBeVisible();
+   await expect(page.locator('dd').filter({hasText:/^Saved$/})).toBeVisible();
   }
   const departments=[['code','name'],[dept,'Isolated imports department']];
   await preview('departments',[...departments,departments[1]]);
@@ -95,7 +95,7 @@ test('Admin imports a roster workbook, teaching allocation and appointment, and 
   await page.getByLabel('Designation',{exact:true}).fill('Revised isolated designation');
   await page.getByLabel('Effective correction and source reference').fill(source);
   await page.getByRole('button',{name:'Apply official correction'}).click();
-  await expect(page.getByText('Saved.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Official record corrected.',{exact:true})).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Designation',{exact:true})).toHaveValue('Revised isolated designation');
   const staffId=new URL(page.url()).pathname.split('/').at(-2);

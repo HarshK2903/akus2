@@ -9,7 +9,7 @@ if(process.env.DATABASE_URL){
  const live=new URL(process.env.DATABASE_URL);
  if(live.hostname===testDb.hostname&&(live.port||'5432')===(testDb.port||'5432')&&live.pathname===testDb.pathname)throw Error('An operational database cannot be used for this suite.');
 }
-const port=41973,baseURL='http://127.0.0.1:'+port;
+const port=Number(process.env.AKUS_TEST_PORT||41973),baseURL='http://127.0.0.1:'+port;
 export default defineConfig({
  reporter:process.env.AKUS_TEST_DIR?[['list'],['./tests/native-acceptance-reporter.ts']]:undefined,
  testDir:'tests/workflows',outputDir:'test-results/workflows',workers:1,fullyParallel:false,retries:0,timeout:90000,

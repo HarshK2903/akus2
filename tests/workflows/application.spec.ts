@@ -24,7 +24,7 @@ async function decide(page:Page,office:string,id:string,decision:'APPROVE'|'REJE
  await page.getByLabel('Academic decision reason').fill(reason);
  if(decision==='REJECT')page.once('dialog',dialog=>dialog.accept());
  await page.getByRole('button',{name:'Record decision'}).click();
- await expect(page.getByText('Saved.',{exact:true})).toBeVisible();
+ await expect(page.getByText('Decision recorded.',{exact:true})).toBeVisible();
 }
 for(const direct of [false,true])test(direct?'DRC personal application reaches the HoD directly and releases the seat on rejection':'faculty submits, DRC recommends, HoD confirms and manual rejection releases the origin seat',async({browser,baseURL})=>{
  const input=scenario(direct?'direct':'ordinary');
@@ -53,6 +53,12 @@ for(const direct of [false,true])test(direct?'DRC personal application reaches t
   await owner.getByRole('button',{name:'Submit application',exact:true}).click();
   await expect.poll(async()=>(await record(owner,id)).status).toBe(direct?'PENDING_HOD_REVIEW':'PENDING_DRC_REVIEW');
   const held=await record(owner,id,'/quota');expect(held.state).toBe('HELD');
+  // The case is the reviewer's own task, and the applicant sees who it is waiting for.
+  const reviewer=direct?hod:drc,office=direct?'hod':'drc';
+  await reviewer.goto('/app/tasks');await reviewer.locator('main a[href*="/'+office+'/applications/'+id+'"]').first().click();
+  await expect(reviewer.getByRole('heading',{name:'Review application'})).toBeVisible();
+  await expect(reviewer.getByRole('listitem').and(reviewer.locator('[aria-current=step]'))).toContainText(direct?'HoD review':'DRC review');
+  await owner.goto('/app/home');await expect(owner.getByText(direct?'Waiting for the HoD. Your seat is held.':'Waiting for the DRC Head. Your seat is held.').first()).toBeVisible();
   if(direct){
    await drc.goto('/drc/applications/'+id);
    await expect(drc.getByRole('heading',{name:'Review application'})).toBeVisible();

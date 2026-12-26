@@ -13,12 +13,18 @@ export function connection(value: string | undefined): pg.PoolConfig {
   // Supply the TLS object directly. A driver-parsed sslmode must never replace it.
   if ([...url.searchParams.keys()].some(k => k !== 'sslmode')) throw Error('Unsupported database URL option.');
   url.search='';
-  const max = Number(process.env.DATABASE_POOL_MAX || 5);
+  const max = Number(process.env.DATABASE_POOL_MAX || 10);
   if (!Number.isInteger(max) || max<1 || max>50) throw Error('Invalid database pool limit.');
   // The hosted peer may keep a closing TLS socket alive after a client is released.
   // A drained service or a completed administration command can exit with idle sockets.
   return {connectionString:url.href,max,allowExitOnIdle:true,ssl:secure ? {rejectUnauthorized:true}:false,connectionTimeoutMillis:6000,
-    application_name:'akus',options:'-c timezone=Asia/Kolkata -c search_path='+schema+',pg_catalog'};
+    // Compiling a plan costs far more than running any AKUS query at institutional size.
+    application_name:'akus',options:'-c timezone=Asia/Kolkata -c jit=off -c search_path='+schema+',pg_catalog'};
+}
+/** Settings for the running service: warm connections, with consecutive statements sharing a network round trip. */
+export function serviceConnection(value: string | undefined): pg.PoolConfig {
+  const settings=connection(value);
+  return {...settings,pipeline:true,min:Math.min(2,settings.max!),idleTimeoutMillis:600_000,keepAlive:true,keepAliveInitialDelayMillis:10_000};
 }
 export function migrations() {
   return fs.readdirSync('database/migrations').sort().map(id=>{
@@ -27,20 +33,41 @@ export function migrations() {
     return {id,sql,checksum:createHash('sha256').update(sql).digest('hex')};
   });
 }
-export async function transaction<T>(pool:pg.Pool, work:(db:pg.PoolClient)=>Promise<T>):Promise<T>{
+const unavailable=(message:string,cause:unknown)=>Object.assign(new Error(message,{cause}),{statusCode:503});
+function disconnected(error:unknown){
+  const {code='',message=''}=error as {code?:string,message?:string};
+  return /^(08...|57P0[123]|ECONN\w+|EPIPE|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH)$/.test(code) || /^(Connection terminated|Query read timeout|Client has encountered a connection error)/.test(message);
+}
+/**
+ * Writes run serializably and commit before returning. A read uses one consistent snapshot and needs no commit reply.
+ * A connection lost before COMMIT was sent has saved nothing, so the work is repeated on a new connection.
+ */
+export async function transaction<T>(pool:pg.Pool, work:(db:pg.PoolClient)=>Promise<T>, {readOnly=false}:{readOnly?:boolean}={}):Promise<T>{
   for(let attempt=0;;attempt++){
     let db:pg.PoolClient;
     try{db=await pool.connect();}
-    catch(cause){throw Object.assign(new Error('The institutional database is unavailable. Retry after service is restored.',{cause}),{statusCode:503});}
+    catch(cause){throw unavailable('The institutional database is unavailable. Retry after service is restored.',cause);}
+    let committing=false,lost=false;
     try {
-      await db.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
-      const result=await work(db);
-      await db.query('COMMIT');
+      // An idle connection may have been dropped silently, for example while this computer slept.
+      const opened=db.query({text:readOnly?'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY':'BEGIN ISOLATION LEVEL SERIALIZABLE',query_timeout:4000} as pg.QueryConfig);
+      const working=work(db);
+      working.catch(()=>{});
+      await opened;
+      const result=await working;
+      committing=true;
+      const closed=db.query('COMMIT');
+      if(readOnly)closed.catch(()=>{});
+      // PostgreSQL answers ROLLBACK when an earlier statement failed and nobody waited for it.
+      else if((await closed).command!=='COMMIT')throw Object.assign(new Error('The change was not saved.'),{code:'40001'});
       return result;
     } catch(error){
-      await db.query('ROLLBACK').catch(()=>{});
-      if(attempt>=4 || !['40001','40P01'].includes((error as pg.DatabaseError).code || '')) throw error;
-    } finally {db.release();}
+      lost=disconnected(error);
+      if(lost && committing)throw unavailable('The connection was interrupted while saving. Retry the same action. It will not be recorded twice.',error);
+      if(lost && attempt>=2)throw unavailable('The institutional database connection was interrupted. Retry in a moment.',error);
+      if(!lost)db.query('ROLLBACK').catch(()=>{});
+      if(!lost && (attempt>=4 || !['40001','40P01'].includes((error as pg.DatabaseError).code || '')))throw error;
+    } finally {db.release(lost);}
     // Stagger serialization retries after releasing the connection.
     await delay((1+Math.random())*10*(2**attempt));
   }

@@ -1,7 +1,7 @@
 import {EvidenceServiceError} from './private-file.ts';
 import {correctionFiles} from './correction-files.ts';
 import {adminOperations} from './admin-operations.ts';
-import Fastify,{LogController} from 'fastify';
+import Fastify,{LogController,type FastifyReply} from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {authRoutes,problem} from './auth.ts';
-import {connection,migrations} from './database.ts';
+import {migrations,serviceConnection} from './database.ts';
+import {explain} from './messages.ts';
 import {api} from './routes.ts';
 import {academicRoutes} from './academic.ts';
 import {institutionRoutes} from './institution.ts';
@@ -29,7 +30,7 @@ import {lifecycleRoutes} from './lifecycle.ts';
 import {importRoutes} from './imports.ts';
 pg.types.setTypeParser(1082,value=>value);
 export async function buildApp(){
- const pool=new pg.Pool(connection(process.env.DATABASE_URL));
+ const pool=new pg.Pool(serviceConnection(process.env.DATABASE_URL));
  const app=Fastify({logger:{level:process.env.LOG_LEVEL||'info'},logController:new LogController({disableRequestLogging:true}),genReqId:()=>randomUUID(),bodyLimit:1024*1024});
  pool.on('error',()=>app.log.error('Database connection interrupted.'));
  await app.register(cookie);
@@ -40,8 +41,9 @@ export async function buildApp(){
  const maxMB=z.coerce.number().int().min(1).max(40).parse(process.env.MAX_CERTIFICATE_UPLOAD_MB||10);
  await app.register(multipart,{limits:{fileSize:maxMB*1024*1024,files:1,fields:1,parts:2,fieldSize:32768}});
  app.addHook('onSend',async(req,reply,payload)=>{
-   reply.headers({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-Frame-Options':'DENY',
+   reply.headers({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
    'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});
+   if(!reply.hasHeader('Cache-Control'))reply.header('Cache-Control','no-store');
    app.log.info({requestId:req.id,method:req.method,route:req.routeOptions.url,status:reply.statusCode},'request');return payload;
  });
  app.setErrorHandler(async(error,req,reply)=>{
@@ -57,7 +59,7 @@ export async function buildApp(){
   const domain=/^P0(403|404|409|422)$/.test(err.code||'');
   const status=error instanceof z.ZodError?422:domain?Number(err.code!.slice(2)):mapped[err.code||'']??err.statusCode??500;
   if(status>=500)app.log.error({requestId:req.id,route:req.routeOptions.url,status,code:err.code},'Request could not be completed.');
-  const safe=domain||(!err.code && err.statusCode)?err.message:status===409?'The record changed or already exists. Refresh before retrying.':status===422?'Check the submitted fields and institutional records.':status===413?'Upload exceeds the configured limit.':'The request could not be completed.';
+  const safe=domain||(!err.code && err.statusCode)?err.message:explain(err)??(status===413?'Upload exceeds the configured limit.':status===429?'Too many attempts. Wait a minute, then try again.':status===503?'The service is temporarily unavailable. Try again in a moment.':'The request could not be completed.');
   return reply.code(status).send({error:{code:domain?err.code:'HTTP_'+status,message:safe,requestId:req.id,fieldErrors:error instanceof z.ZodError?z.flattenError(error).fieldErrors:{}}});
  });
  documentRoutes(app);
@@ -89,18 +91,20 @@ export async function buildApp(){
   for(const asset of fs.readdirSync(path.join(webRoot,'assets'),{withFileTypes:true})){
    if(!asset.isFile()||!/^[a-zA-Z0-9_.-]+$/.test(asset.name))continue;
    const file='assets/'+asset.name;
-   app.get('/'+file,(_req,reply)=>reply.sendFile(file));
+   // Built names contain a content hash, so a browser may keep them until the next release.
+   app.get('/'+file,(_req,reply)=>reply.sendFile(file,{maxAge:'1y',immutable:true}));
   }
-  app.get('/index.html',(_req,reply)=>reply.header('Cache-Control','no-cache').sendFile('index.html'));
-  app.get('/akus-mark.png',(_req,reply)=>reply.sendFile('akus-mark.png'));
+  app.get('/index.html',(_req,reply)=>page(reply));
+  app.get('/akus-mark.png',(_req,reply)=>reply.sendFile('akus-mark.png',{maxAge:'1d'}));
   app.get('/favicon.ico',(_req,reply)=>reply.redirect('/akus-mark.png'));
+  const page=(reply:FastifyReply)=>reply.header('Cache-Control','no-cache').sendFile('index.html',{cacheControl:false});
   const publicPages=new Set(['/','/login','/access-denied','/not-provisioned','/service-unavailable','/auth/processing','/404']);
   app.setNotFoundHandler((req,reply)=>{
    const pathname=req.url.split('?')[0];
    const workspace=/^\/(?:app|admin|drc|hod|principal)(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(pathname);
    const accepts=(req.headers.accept??'*/*').split(',').map(item=>item.trim().split(';')[0]);
    if((req.method==='GET'||req.method==='HEAD') && (publicPages.has(pathname)||workspace)
-      && (accepts.includes('text/html')||accepts.includes('*/*')))return reply.header('Cache-Control','no-cache').sendFile('index.html');
+      && (accepts.includes('text/html')||accepts.includes('*/*')))return page(reply);
    return reply.code(404).send({error:{code:'NOT_FOUND',message:'Resource unavailable.',requestId:req.id,fieldErrors:{}}});
   });
  }

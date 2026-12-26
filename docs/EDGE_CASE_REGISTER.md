@@ -34,11 +34,11 @@ The verification column identifies exercised assertions or the outstanding verif
 | EC-028 | AY ends during pending approval | Preserve origin, revalidate eligibility | reviewer_cases.sql denied final approval after expiry. In the signed-in rollover test, the HoD approved the pending case after year activation. Its original year and reservation ID persisted. | T08 |
 | EC-029 | Next AY absent | Alert, block ambiguous new actions | scheduler.sql checks missing-year warning and authorized activation. | T13 |
 | EC-030 | Teaching subject changes | Retain prior obligation | credit_boundaries.sql checks ending or correcting teaching allocations. | T11 |
-| EC-031 | Repeated teaching | No reset | academic_workflow.sql checks repeated teaching keeps its clock. | T11 |
+| EC-031 | Repeated teaching | No reset | academic_workflow.sql checks repeated teaching keeps its clock. silver_clock.sql checks a break and later reassignment. | T11 |
 | EC-032 | One cert covers multiple subjects | Explicit relevant mappings allowed | Certificate browser mapped one approval to two subjects. credit_boundaries.sql mapped one to five. | T11 |
 | EC-033 | Annual and Silver eligible | Both credit types | Certificate browser observed annual completion and two satisfied subject obligations on one approval. | T11 |
 | EC-034 | Valid cert below 75 | Annual possible, not Silver | credit_boundaries.sql exercises 74.99 and 75 percent. | T11 |
-| EC-035 | Valid URL but ineligible course | Import not eligibility | native-http.ts imported an official non-NPTEL SWAYAM preview and verified its ineligibility. | T07 |
+| EC-035 | Valid URL but ineligible course | Import not eligibility | native-http.ts imported an official non-NPTEL SWAYAM preview and verified its ineligibility. A humanities NPTEL course was eligible, and a stored ineligible one was reassessed on refresh. | T07 |
 | EC-036 | Another person's cert | Block and review evidence | certificates.spec.ts submitted an unconfirmed holder check and observed HTTP 422 and pending evidence. credit_boundaries.sql denied another applicant’s file. A human must verify real holder identity. | T10 |
 | EC-037 | Score sharing not fulfilled | Record issue, no fake confirmation | credit_boundaries.sql asserted that the actual ISSUE assessment persists in the decision audit. | T09 |
 | EC-038 | Provider metadata changes | Version, reassess material changes | native-http.ts observed a material provider change producing a new version, a stable retrieval producing none and a failed upstream refresh preserving the history. | T07 |
@@ -50,7 +50,7 @@ The verification column identifies exercised assertions or the outstanding verif
 | EC-044 | Stale page | Conflict/refresh | application.spec.ts exercised two stale reviewer tabs. The current HoD received a conflict and refresh message. The former stage reviewer received a scope denial. | T14 |
 | EC-045 | Server offline deadline | Reconcile on startup and request | scheduler.sql exercises restartable reconciliation after a real SQL failure. | T13 |
 | EC-046 | Manual certificate reversal | Recalculate, retain quota | certificates.spec.ts reversed verified recognition, cleared annual and subject credits and retained the consumed originating seat. | T10 |
-| EC-047 | Wrong uploaded cert | Authorized correction with versions | certificates.spec.ts uploaded a replacement, corrected the score, downloaded both versions and verified selective recognition. | T10 |
+| EC-047 | Wrong uploaded cert | Authorized correction with versions | certificates.spec.ts uploaded a replacement, corrected the score, downloaded both versions and verified selective recognition. Faculty replaced a pending and a rejected certificate before the deadline; afterwards only the DRC could. | T10 |
 | EC-048 | Change approved course URL | Block substitution | native-http.ts attempted to replace an approved offering during participation update, received 422 and verified the original ID remained. | T08 |
 | EC-049 | Historical report after buffer | As-of and latest modes | historical_reports.sql checks prior snapshots and current attribution. | T12 |
 | EC-050 | Promote mid-AY | Retain existing, no new exempt-role duties | employment_corrections.sql verified retained previous duties and absence of a new exempt-year duty following promotion. | T11 |
@@ -89,5 +89,20 @@ The verification column identifies exercised assertions or the outstanding verif
 | EC-083 | Reviewer corrects after expiry | Preserve history, no bypass | credit_boundaries.sql checks timely replacement, late and foreign files, and retained original evidence. | T10 |
 | EC-084 | One mapping invalid | Remove only affected credit | credit_boundaries.sql checks selective mapping invalidation. | T11 |
 | EC-085 | New subject already relevant certificate | Review existing evidence, no forced repeat | credit_boundaries.sql added a teaching allocation and recognized an older relevant certificate through authorized mapping. | T11 |
+
+### Cases added at checkpoint 0081
+
+Retained scenarios are in `.local/release-0081/scenarios`.
+
+| Case | Expected outcome | Evidence |
+|---|---|---|
+| Only DRC Head is acting as HoD while an application waits for the DRC | Moves to the HoD, audited, both people told | complete_workflows.sql checks the move and its history. Retained scenario 09 checks the notices. |
+| Faculty clears the enrollment date and then withdraws | Refused. The enrolled withdrawal goes to the HoD | complete_workflows.sql checks the refusal. Retained scenario 05 checks the withdrawal. |
+| DRC Head transfers, rejoins or loses the office | Remains Faculty with a working role | complete_workflows.sql checks the retained role. Retained scenarios 08 and 10 check transfer and return. |
+| Mistaken same-day Faculty appointment is revoked | Its obligation is removed, established duties stay | complete_workflows.sql |
+| Same person, subject, department and year allocated twice | Second allocation refused | academic_workflow.sql |
+| Import file with new, unchanged and invalid rows | Each row reports its own outcome, no faulty row is stored | complete_workflows.sql, admin-imports.spec.ts |
+| Save button pressed twice | One request | screens.spec.tsx |
+| Changed record reopened immediately | Never shows the earlier value | screens.spec.tsx |
 
 Additional chronology tests: exam before separation verified after; same-day separation/commencement unknown order; enrolled pre-commencement separation; post-start separation; withdrawal post-start; application rejection post-start; rejoin; retroactive teaching correction; corrected prior failure to valid certificate after newer attempt (integrity review, suspend newer recognition, retain audit and quota until decision); no silent deletion. UI messages should explain repeat, no seats, already verified, unannounced exam, expired/no extension, reassigned department, expired authority and provider unavailable with valid remediation.

@@ -365,3 +365,37 @@ The previous run missed /admin/staff/:id/edit and /admin/staff/:id/transfer. The
 .local/host/admin-handover-results contains the final four screenshots, 48-route inventory with empty missing-route and accessibility finding lists, and both passing result manifests. The 12 UI component tests passed in .local/host/admin-0072-accept.log.
 
 Operational verification in .local/host/admin-deploy.XXFquc5V/result.log and .local/host/admin-deploy.XXFquc5V/chrome-result.txt. All 28 previously applied migrations are intact and live status reports no pending migrations.
+
+0079 · .local/release-0079-logs/full.log: npm run test:native -- --browser exited 0. 33 Chromium tests passed (15 session and public, 12 workflow, 1 rollover, 5 certificate), with concurrency, clean npm ci, live NPTEL and SWAYAM retrieval, backup and restore, and scanner checks. SHA-256 68a62c147eee2ded2d0cfc0e908c76ad1dd451c0eb34e91d068f2132bf1455de
+
+Unit 11/11, UI components 13/13, 10 SQL suites on 29 migrations with static query analysis, lint, typecheck, build, compiled-service denial of 156 methods and web DOM checks all exited 0.
+
+Five deliberate rule removals (verified guard, deadline guards, reviewer notice, calendar-year deadline, reassignment) were each rejected by the new SQL tests.
+
+Release patch .local/release-0079.patch SHA-256 75d16ea06ab56f4e87db065cb105718a9fce39509d5d2adc0177cd0160e60144 matches the tested source and passes git apply --check on the installed source.
+
+0080 · Backup backups/akus-1798209147525 completed and its restore drill passed. The rehearsal and live migration each left every table row count unchanged apart from the ledger, 28 to 29.
+
+Installed source, compiled API and web bundle were byte-identical to the tested checkout. npm ci was not repeated because the lockfile was unchanged and npm ls reported a consistent tree.
+
+Live checks: readiness ready, liveness, served page and both assets identical to the build, unsigned session 401, Google sign-in redirect, scanner clean and detection controls. Logs in .local/release-0079-logs/. No signed-in session was used.
+
+The first start failed because the user manager had loaded before the New Volume drive was mounted. systemctl --user daemon-reload resolved it.
+
+akus-freshclam.service fails its database self-test, as it has since at least 19 December. CVD_CERTS_DIR corrected it on a disposable copy, daily 28202 to 28221. The installed service is unchanged.
+
+0081 · npm run test:native -- --browser on the final source exited 0: 33 Chromium tests (15 session and page, 12 workflow, 1 rollover, 5 certificate), three contention races, clean npm ci, HTTP, live NPTEL and SWAYAM retrieval, scanner and separate restore. Log .local/release-0081/logs/full.log.
+
+Unit 11/11, UI components 26/26, 11 SQL suites on 30 migrations with static query analysis, lint, typecheck, build and web DOM checks passed. The compiled service denied 158 unsigned methods. The SQL, unit and compiled checks preceded the last browser-only change to ui.tsx.
+
+The same 25 scenarios on release 0081: 334 checks, 0 failing. Nine click journeys: 145 checks, 0 failing, three runs in a row on the final build.
+
+96 role pages with a simulated 195 ms database link: median 799 ms before, 214 ms after. No overflow, console error or failed request at 1440, 1024, 768 or 390 pixels. Axe reported zero findings at 1024 and 390 pixels.
+
+Release patch .local/release-0081/release-0081.patch SHA-256 9a0fca27094d482686e03597e5531c797207b6367659f11abc490f87c1572946 reproduces the delivered source from release 0080.
+
+One click journey found a quota page that briefly showed the earlier capacity after a save. A failing component test reproduced it before the correction in ui.tsx.
+
+The first full run failed two assertions: the contention script expected an earlier message, and a certificate test matched the wrong element. Both tests were corrected.
+
+akus-freshclam.service still fails its self-test as recorded at 0080.

@@ -1,15 +1,15 @@
 {
-  "id": "0078",
-  "timestamp": "2026-12-06T19:15:05.552Z",
-  "phase": "Admin software and local deployment accepted for institutional setup",
-  "task": "T15",
-  "branch": "master",
-  "commit": "f241f84",
-  "workingTree": "Admin usability changes, browser regressions and the already working Google account chooser are present in the release checkout.",
+  "id": "0081",
+  "timestamp": "2026-12-26T02:05:16.290Z",
+  "phase": "Whole-system workflow and usability correction verified in isolation, not deployed",
+  "task": "T16",
+  "branch": "main",
+  "commit": "88b1527",
+  "workingTree": "Source is 88b1527 plus .local/release-0079.patch plus .local/release-0081/release-0081.patch, uncommitted. Installed compiled API and web build are still release 0080.",
   "completed": [
-    "The complete --admin command passed six mutation workflows plus dashboard and route inventory. All 48 specified pages opened, and axe reported zero violations in the selected rules. The screenshots at all four widths were reviewed.",
-    "The verified release is active in akus.service. Chrome Person 1 opened the signed-in Administration dashboard from /app/home, and the live service returned session and setup data. Private data and the existing binding were preserved.",
-    "The day-to-day guide covers calendar and buffer management, official records, imports and exports, employment, appointments, delegations, transfers, service updates, database and evidence recovery."
+    "Ran 25 scenarios across Faculty, DRC Head, HoD, acting HoD, Principal and Admin on release 0080: 67 of 307 checks failed. Corrected review routing, reviewer tasks and notices, acting HoD access, retained Faculty role, enrollment chronology, duplicate teaching, obligation reassessment, imports and error wording.",
+    "Rebuilt the screens around role home pages, progress steps, named records and clear confirmations. Page records load together, links prefetch, and a changed record never opens with its earlier value.",
+    "Added migration 030_complete_workflows.sql. No quota, deadline, credit or eligibility rule changed."
   ],
   "incomplete": [
     "T04 Identity and sessions",
@@ -18,26 +18,34 @@
     "T15 Interface acceptance",
     "T16 Release verification"
   ],
-  "migrationStatus": "Live PostgreSQL 17.2: 28/28 applied, zero pending, every checksum independently matched the release files.",
+  "migrationStatus": "Live PostgreSQL 17.2: 29/29 applied. 030_complete_workflows.sql is on disk and pending, SHA-256 cf2e5f98466c1ece0a7a605f86bfd2a381ee09e82d1b8f5b15d5ed23f2da4fbe. Its upgrade was rehearsed on 15 populated version 29 databases.",
   "tests": [
-    ".local/host/admin-0076-final.log exited 0. SHA-256 9b00472ef010555930a197e39cc43178fd3f7c84c82f4c46ac8e5d077b9a1b46. 6 + 2 Chromium tests passed with zero failures or skips. The isolated integrated HTTP, backup, evidence restore and compiled checks passed, including 156 unsigned API method denials.",
-    ".local/host/admin-handover-results contains the final four screenshots, 48-route inventory with empty missing-route and accessibility finding lists, and both passing result manifests. The 12 UI component tests passed in .local/host/admin-0072-accept.log.",
-    "Operational verification in .local/host/admin-deploy.XXFquc5V/result.log and .local/host/admin-deploy.XXFquc5V/chrome-result.txt. All 28 previously applied migrations are intact and live status reports no pending migrations."
+    "npm run test:native -- --browser on the final source exited 0: 33 Chromium tests (15 session and page, 12 workflow, 1 rollover, 5 certificate), three contention races, clean npm ci, HTTP, live NPTEL and SWAYAM retrieval, scanner and separate restore. Log .local/release-0081/logs/full.log.",
+    "Unit 11/11, UI components 26/26, 11 SQL suites on 30 migrations with static query analysis, lint, typecheck, build and web DOM checks passed. The compiled service denied 158 unsigned methods. The SQL, unit and compiled checks preceded the last browser-only change to ui.tsx.",
+    "The same 25 scenarios on release 0081: 334 checks, 0 failing. Nine click journeys: 145 checks, 0 failing, three runs in a row on the final build.",
+    "96 role pages with a simulated 195 ms database link: median 799 ms before, 214 ms after. No overflow, console error or failed request at 1440, 1024, 768 or 390 pixels. Axe reported zero findings at 1024 and 390 pixels.",
+    "Release patch .local/release-0081/release-0081.patch SHA-256 9a0fca27094d482686e03597e5531c797207b6367659f11abc490f87c1572946 reproduces the delivered source from release 0080."
   ],
-  "failures": [],
+  "failures": [
+    "One click journey found a quota page that briefly showed the earlier capacity after a save. A failing component test reproduced it before the correction in ui.tsx.",
+    "The first full run failed two assertions: the contention script expected an earlier message, and a certificate test matched the wrong element. Both tests were corrected.",
+    "akus-freshclam.service still fails its self-test as recorded at 0080."
+  ],
   "blockers": [
-    "Institutional record entry, actual reviewer and account-holder UAT remain with the institution."
+    "Deployment needs the owner's approval and a maintenance window.",
+    "Institutional record entry and real account-holder acceptance remain with the institution."
   ],
   "decisions": [
-    "The owner enters official records in the portal. Test mutations run only in disposable databases."
+    "The HoD decides an application when the only DRC Head is acting as HoD or is the applicant. No approval stage was added.",
+    "An application rejected after its certificate was verified still blocks a repeat, under the lifetime-certificate rule.",
+    "Until deployment a restart keeps serving release 0080 while /health/ready answers migration-required."
   ],
-  "nextAction": "Owner opens Administration → Open setup checklist and enters official departments, calendar, roster, subjects, allocations and appointments. Appointed HoDs enter quotas. Role holders complete institutional UAT and record the release decision.",
+  "nextAction": "With owner approval: back up and test-restore the live database, install and build release 0081, apply migration 030, set DATABASE_POOL_MAX=10 in the private environment, restart AKUS and check readiness. The Admin adds and activates the academic year starting 1 July 2026 and the HoD sets the quota. Commit without docs/codex-history only when asked.",
   "inspect": [
-    "docs/ADMIN_GUIDE.md",
-    "docs/RELEASE_CHECKLIST.md",
-    ".local/host/admin-0076-final.log",
-    ".local/host/admin-handover-results/route-inventory.json",
-    ".local/host/admin-deploy.XXFquc5V/result.log"
+    "docs/project-context/17_CURRENT_STATE.md",
+    "docs/project-context/12_TECHNICAL_DEBT.md",
+    "database/migrations/030_complete_workflows.sql",
+    ".local/release-0081/"
   ],
   "migrationsOnDisk": [
     {
@@ -151,31 +159,18 @@
     {
       "file": "028_institutional_notices.sql",
       "sha256": "a6418fda9c8be5b84a8401da7f4a6cabeeebe75eecd0aafd9a47b2680cc3ecfa"
+    },
+    {
+      "file": "029_certificate_replacement.sql",
+      "sha256": "8075e7e200d7ce7d1c567b5e68a226b10e6e5aba249c0a27d9c652210a8e5068"
+    },
+    {
+      "file": "030_complete_workflows.sql",
+      "sha256": "cf2e5f98466c1ece0a7a605f86bfd2a381ee09e82d1b8f5b15d5ed23f2da4fbe"
     }
   ],
-  "previousCheckpoint": "0077",
-  "taskUpdates": {
-    "T15": {
-      "completedTests": [
-        "Workspace typecheck and lint passed. Browser discovery found 13 mutation workflow tests and 10 public/role tests. Prior component routing, interaction and structural axe coverage remains recorded.",
-        "147/166 signed-in route templates opened by initial inventory, 19 remaining record-specific routes exercised in mutations. Twenty role screenshots inspected. Six public DOM checks passed.",
-        "Principal 16/16 in isolated navigation. Exact official ID display and search passed in the corrected shared components.",
-        "Admin-only navigation, checklist, provisioning, teaching correction, authority and year management passed in isolated browser acceptance.",
-        "48/48 Admin routes, four mutation workflows, four dashboard sizes and authenticated live Chrome landing verified.",
-        "Six Admin workflows and two acceptance tests in one native run. All 48 Admin route scans and four responsive dashboard checks passed."
-      ]
-    },
-    "T16": {
-      "completedTests": [
-        "Complete npm run verify output and all four passed Playwright result manifests reconciled at 0059. All 31 browser cases executed.",
-        "Approved local installation, live authorized Admin landing, unchanged migration history, independently matching compiled release and native Admin acceptance complete. Practical operator guide delivered."
-      ],
-      "blockers": [
-        "Official operational records, genuine issuer-backed evidence and account-holder acceptance for wider institutional use."
-      ],
-      "nextAction": "Collect institutional UAT and operator sign-off after official data entry."
-    }
-  },
+  "previousCheckpoint": "0080",
+  "taskUpdates": {},
   "readiness": {
     "software": "GO for tested Admin workflows",
     "localOperational": "GO for official setup on this host",

@@ -1,4 +1,5 @@
 import {withPages} from './sessions.ts';
+import {when} from '../../apps/web/src/format.tsx';
 import fs from 'node:fs';
 import {test,expect,type Page} from '@playwright/test';
 import {z} from 'zod';
@@ -54,7 +55,7 @@ test('transferred pending application is decided by the destination and releases
     await head.getByLabel('Decision',{exact:true}).selectOption('RETAIN');
     await head.getByLabel('Decision reason and evidence reference').fill('Unknown commencement chronology, retain originating seat');
     head.once('dialog',d=>d.accept());await head.getByRole('button',{name:'Record decision'}).click();
-    await expect(head.getByText('Saved.',{exact:true})).toBeVisible();
+    await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
     const after=await read(head,'/applications/'+c.separationApplication+'/quota');
     expect(after.id).toBe(original.id);expect(after.state).toBe('CONSUMED');
    }
@@ -66,7 +67,7 @@ test('transferred pending application is decided by the destination and releases
    await admin.getByRole('button',{name:'Add employment period'}).click();
    await expect(admin.getByText('An employment period is scheduled.')).toBeVisible();
    await admin.reload();
-   await expect(admin.getByRole('cell',{name:rejoining,exact:true})).toBeVisible();
+   await expect(admin.getByRole('cell',{name:when(rejoining),exact:true})).toBeVisible();
    expect((await read(admin,'/staff/'+c.staff+'/employment')).length).toBe(periods.length+1);
    expect((await owner.request.get('/api/v1/auth/session')).status()).toBe(401);
   }

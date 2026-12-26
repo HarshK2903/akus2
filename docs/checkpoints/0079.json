@@ -1,0 +1,186 @@
+{
+  "id": "0079",
+  "timestamp": "2026-12-25T14:17:46.800Z",
+  "phase": "Certificate replacement and course eligibility release verified in isolation, awaiting deployment",
+  "task": "T10",
+  "branch": "main",
+  "commit": "88b1527",
+  "workingTree": "Installed source, compiled build, dependencies and live database are unchanged. Decision records in docs and .local/release-0079.patch are new. The 20 handoff guides and CLAUDE.md remain intent-to-add.",
+  "completed": [
+    "Owner decisions of 25 December 2026 recorded: subject Silver is two calendar years from the first effective assignment; faculty replace an incorrect certificate until the deadline, then only DRC Head or HoD; every NPTEL subject area is eligible.",
+    "The existing Silver implementation passed a new clause-by-clause SQL test without any code change.",
+    "Release patch prepared on 88b1527: forward migration 029, faculty replacement as a new audited version with reviewer notice, reviewer replacement after the deadline for on-time submissions, NPTEL-wide eligibility with reassessment on refresh, screens, policy help and tests."
+  ],
+  "incomplete": [
+    "T04 Identity and sessions",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "Live database not contacted. Checkpoint 0078 recorded 28/28 applied. Release adds 029_certificate_replacement.sql, SHA-256 8075e7e200d7ce7d1c567b5e68a226b10e6e5aba249c0a27d9c652210a8e5068, not applied.",
+  "tests": [
+    ".local/release-0079-logs/full.log: npm run test:native -- --browser exited 0. 33 Chromium tests passed (15 session and public, 12 workflow, 1 rollover, 5 certificate), with concurrency, clean npm ci, live NPTEL and SWAYAM retrieval, backup and restore, and scanner checks. SHA-256 68a62c147eee2ded2d0cfc0e908c76ad1dd451c0eb34e91d068f2132bf1455de",
+    "Unit 11/11, UI components 13/13, 10 SQL suites on 29 migrations with static query analysis, lint, typecheck, build, compiled-service denial of 156 methods and web DOM checks all exited 0.",
+    "Five deliberate rule removals (verified guard, deadline guards, reviewer notice, calendar-year deadline, reassignment) were each rejected by the new SQL tests.",
+    "Release patch .local/release-0079.patch SHA-256 75d16ea06ab56f4e87db065cb105718a9fce39509d5d2adc0177cd0160e60144 matches the tested source and passes git apply --check on the installed source."
+  ],
+  "failures": [],
+  "blockers": [
+    "Owner approval for the live backup, migration and deployment.",
+    "Institutional record entry, actual reviewer and account-holder UAT remain with the institution."
+  ],
+  "decisions": [
+    "Verified certificates stay with reviewers. A late reviewer replacement cannot make a late exam or issue date count. Non-NPTEL SWAYAM courses stay ineligible. These are implementation choices for the owner to confirm or change."
+  ],
+  "nextAction": "With owner approval, open a maintenance window from docs/ADMIN_GUIDE.md: back up the live database and verify the restore, stop akus.service, retain the installed source and both dist directories, apply .local/release-0079.patch, run npm ci and npm run build, apply migration 029 with npm run db:migrate, confirm 29/29, start the service, check readiness and the Admin landing, then update guides 03, 07, 08 and 13.",
+  "inspect": [
+    ".local/release-0079.patch",
+    ".local/release-0079-logs/full.log",
+    "docs/project-context/14_USER_REQUIREMENTS.md",
+    "docs/ADMIN_GUIDE.md"
+  ],
+  "migrationsOnDisk": [
+    {
+      "file": "001_institution.sql",
+      "sha256": "839fc4c1af506bbd8e0074373ff36f10c0406565490c7ab7c3a53e629404b080"
+    },
+    {
+      "file": "002_academic.sql",
+      "sha256": "68b4fa765fbf254ddaf9cb10efd78da7bab392fc35eea0ea945df46cc1a99b01"
+    },
+    {
+      "file": "003_workflows.sql",
+      "sha256": "a137991833cbdb1bb483def46d65e6efb74eb8ad9d2502e181327acf1875f37c"
+    },
+    {
+      "file": "004_evidence_decisions.sql",
+      "sha256": "453df74170b25ab0bdcb53da24bce8ed0f242b94f1f8606e19afbc3af33f3f1b"
+    },
+    {
+      "file": "005_administration.sql",
+      "sha256": "f73a8440f1ae9029b4b3394dee99406139cc2ff86bc351e0cf619b8b44aabe45"
+    },
+    {
+      "file": "006_employment_outcomes.sql",
+      "sha256": "78d57a7fc7e563a67ea066f3296af862ec35cfa6bc8250a2727f95bb13673c8f"
+    },
+    {
+      "file": "007_authority.sql",
+      "sha256": "aa29c630b9edc7c1dc0185b0664e23d6ed47ce4e2b784f4da8d2e3c04d5ef518"
+    },
+    {
+      "file": "008_history.sql",
+      "sha256": "bab5999c5aa81bd7599ff38d994bc1748d6cddbd28b2f16d6cde4182dce1cb68"
+    },
+    {
+      "file": "009_retrospective_verification.sql",
+      "sha256": "f8138ab096a007add36431c4118e263f022771c342755d2960047f5bb7c9ca4b"
+    },
+    {
+      "file": "010_review_access.sql",
+      "sha256": "fca38fda0ffbe5c4fcad71e58ca1043640a065412737b053a3ccbe50d9f0e280"
+    },
+    {
+      "file": "011_reporting.sql",
+      "sha256": "7c9482c6fee4305c09c2e3cea797dd3ada061a09aad73bda9f73b9cc769fdfe3"
+    },
+    {
+      "file": "012_participation_documents.sql",
+      "sha256": "d735949aed1b98850648fd627aa9078d048f7bf542cbbdd50f4ec0ea5333a287"
+    },
+    {
+      "file": "013_withdrawal_chronology.sql",
+      "sha256": "d9b52ff56bde5fb91b08957ec0249af59df3f349d1042488f3b2dbf117c353d5"
+    },
+    {
+      "file": "014_request_replay.sql",
+      "sha256": "4136c08787fb71ab08e0bf9c7d634eb92b9df82119f73afd6fb3710d4e6bd1a1"
+    },
+    {
+      "file": "015_teaching_corrections.sql",
+      "sha256": "ab818276028b209db8f8ad9b6c41b047117a5c3e5c72c6b121c8b9b6dfc4431c"
+    },
+    {
+      "file": "016_review_routing.sql",
+      "sha256": "a68e7126850a9bab44b8528455887d3834eada23c05a5315e501e43f1b984f04"
+    },
+    {
+      "file": "017_scheduled_reconciliation.sql",
+      "sha256": "c92d63857fbc8476a9868e0b7d16f04a38a980367f92d284dcbf93ea38825b21"
+    },
+    {
+      "file": "018_certificate_correction_files.sql",
+      "sha256": "20b0fb4365dc03ac4ed889a33a484bb2d424a59bf4da7c2c2000086fc72484b0"
+    },
+    {
+      "file": "019_historical_certificate_upload.sql",
+      "sha256": "f54647a6578f702b07d74868c2e5537cc7fea7e41a515a7bc20d6bb99a13dc52"
+    },
+    {
+      "file": "020_compliance_drilldowns.sql",
+      "sha256": "167250590acc4c1c9021888a007e61407d1adfefa3fb86fa680345ff47df4101"
+    },
+    {
+      "file": "021_official_profile_corrections.sql",
+      "sha256": "72bb5acd0887ea689457885250fe4240992dac529e88374388428006c24cba89"
+    },
+    {
+      "file": "022_assignment_correction_requests.sql",
+      "sha256": "918d6a762091db2f48c92e4e16f1b2aea8a5fb624c304c7fe54c58f0b4d37eb1"
+    },
+    {
+      "file": "023_course_identity.sql",
+      "sha256": "e7af0f348394cc3e05698eb93305c32870fb0c972b039bb58f6bceacfed5ed60"
+    },
+    {
+      "file": "024_employment_corrections.sql",
+      "sha256": "733592218c1fbc71b6457dbf1a832947ceaf5080f6e8430b5e5bfeaf693f0559"
+    },
+    {
+      "file": "025_notification_delivery.sql",
+      "sha256": "3062ed75b64140ae33a9a928d6d3eb4ff87dfedc8d8d5c5d6635cb49f9581615"
+    },
+    {
+      "file": "026_pending_review_notices.sql",
+      "sha256": "30fef434b6f0727c3e03e1e6f11493f67e8daa716f8b89a906906869bb987c99"
+    },
+    {
+      "file": "027_import_previews.sql",
+      "sha256": "04c8f5350658486ad6d587ccf260122b7f006bd65f3f2ff941044d06e316fea1"
+    },
+    {
+      "file": "028_institutional_notices.sql",
+      "sha256": "a6418fda9c8be5b84a8401da7f4a6cabeeebe75eecd0aafd9a47b2680cc3ecfa"
+    }
+  ],
+  "previousCheckpoint": "0078",
+  "taskUpdates": {
+    "T07": {
+      "completedTests": [
+        "Exact title normalization, supported URL validation, held seat and below-occupancy reduction",
+        "Live official previews, material metadata change and timeout/retry, exact title rules, independent offering capacity and simultaneous final seat.",
+        "Release 0079, not deployed: a live humanities course is eligible, a stored ineligible one is reassessed on refresh, and SWAYAM stays ineligible."
+      ]
+    },
+    "T10": {
+      "completedTests": [
+        "Four native certificate workflows and official signature detection. Approved installation scanner:check passed, systemd user daemon and update timer active.",
+        "Release 0079, not deployed: faculty replacement before the deadline, refusal after it or once verified, and DRC replacement after the deadline."
+      ],
+      "nextAction": "With owner approval, open a maintenance window from docs/ADMIN_GUIDE.md: back up the live database and verify the restore, stop akus.service, retain the installed source and both dist directories, apply .local/release-0079.patch, run npm ci and npm run build, apply migration 029 with npm run db:migrate, confirm 29/29, start the service, check readiness and the Admin landing, then update guides 03, 07, 08 and 13."
+    },
+    "T11": {
+      "completedTests": [
+        "Annual 0/50/100 and alternative qualifying evidence; 74.99/75 and independent many-subject credits; selective reversal and original-year uniqueness.",
+        "Four scanner-backed certificate workflows and PostgreSQL duration, threshold, retained obligation, alternative credit, promotion and historical audit assertions.",
+        "silver_clock.sql: exact two calendar years, reassignment, two subjects from one certificate, separate annual duty and preservation after separation."
+      ]
+    }
+  },
+  "readiness": {
+    "software": "GO for tested Admin workflows",
+    "localOperational": "GO for official setup on this host",
+    "institutional": "Pending real records, evidence and account-holder acceptance"
+  }
+}

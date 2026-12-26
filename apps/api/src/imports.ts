@@ -7,7 +7,8 @@ import {parse} from 'csv-parse/sync';
 import yauzl from 'yauzl';
 import {identity,requireAdmin,problem,hash} from './auth.ts';
 import {transaction} from './database.ts';
-import {rosterEntry,addStaff} from './institution.ts';
+import {rosterEntry} from './institution.ts';
+import {explain} from './messages.ts';
 import {uuid,reason,date,version,audit,type Register,type Context} from './routes.ts';
 const kinds=z.enum(['departments','roster','teaching','appointments']);
 type Kind=z.infer<typeof kinds>;
@@ -33,10 +34,15 @@ async function inspectArchive(data:Buffer){
 async function parseRows(bytes:Buffer,filename:string,kind:Kind):Promise<FileRow[]>{
  let rows:{rowNumber:number,cells:string[]}[]=[];
  if(filename.toLowerCase().endsWith('.csv')){
+  let text:string;
+  try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw problem(422,'Save the file as “CSV UTF-8” in your spreadsheet program and select it again.');}
   try{
-   const records=z.array(z.object({record:z.array(z.string()),info:z.object({lines:z.number()})})).parse(parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{bom:true,skip_empty_lines:true,max_record_size:65536,info:true}));
+   const records=z.array(z.object({record:z.array(z.string()),info:z.object({lines:z.number()})})).parse(parse(text,{bom:true,record_delimiter:['\r\n','\n','\r'],skip_empty_lines:true,max_record_size:65536,info:true}));
    rows=records.map(({record,info})=>({cells:record,rowNumber:info.lines-record.reduce((n,v)=>n+(v.match(/\r\n|\r|\n/g)?.length??0),0)}));
-  }catch{throw problem(422,'Use valid UTF-8 CSV with consistent columns.');}
+  }catch(error){
+   const line=(error as {lines?:number}).lines;
+   throw problem(422,(line?'Line '+line+' of the file':'The file')+' could not be read. Every row needs the same number of columns, and text containing commas needs quotation marks.');
+  }
  }else if(filename.toLowerCase().endsWith('.xlsx')){
   await inspectArchive(bytes);
   let book:XLSX.WorkBook;
@@ -61,53 +67,29 @@ async function parseRows(bytes:Buffer,filename:string,kind:Kind):Promise<FileRow
  if(!rows.length || rows.length>5000)throw problem(422,'Supply between one and 5,000 data rows.');
  return rows.map(({rowNumber,cells})=>({rowNumber,values:Object.fromEntries(columns.map((column,i)=>[column,(cells[i]??'').trim()]))}));
 }
-async function applyRow(ctx:Context,kind:Kind,r:Input):Promise<string>{
- const {db}=ctx;
- if(kind==='departments'){
-  const b=z.strictObject({code:reason.max(40),name:reason.max(200)}).parse(r);
-  const old=(await db.query('SELECT * FROM departments WHERE code=$1 FOR UPDATE',[b.code])).rows[0];
-  if(old?.name===b.name)return 'UNCHANGED';
-  const {rows:[row]}=await db.query('INSERT INTO departments(code,name) VALUES($1,$2) ON CONFLICT(code) DO UPDATE SET name=excluded.name,version=departments.version+1 RETURNING *',[b.code,b.name]);
-  await audit(ctx,'department',row,'IMPORTED','Confirmed departmental import',old??null);return old?'UPDATED':'NEW';
+const rowRules:Record<Kind,z.ZodType>={
+ departments:z.strictObject({code:reason.max(40),name:reason.max(200)}),
+ roster:rosterEntry.omit({departmentId:true}).extend({departmentCode:reason}),
+ teaching:z.strictObject({employeeId:reason,subjectCode:reason,departmentCode:reason,yearStart:date,startDate:date,source:reason}),
+ appointments:z.strictObject({employeeId:reason,departmentCode:z.string(),role:z.enum(['FACULTY','DRC_HEAD','HOD','PRINCIPAL','ADMIN']),startDate:date,endDate:z.union([z.literal(''),date]),source:reason})
+};
+type RowResult={rowNumber:number,values:Input,errors:string[],outcome:string,previewVersion:number|null};
+async function applyRows(ctx:Context,kind:Kind,rows:FileRow[]):Promise<RowResult[]>{
+ const seen=new Set<string>(),ready:FileRow[]=[],results=new Map<number,RowResult>();
+ for(const {rowNumber,values} of rows){
+  const key=kind==='departments'?values.code:kind==='roster'?values.employeeId:JSON.stringify(values),checked=rowRules[kind].safeParse(values);
+  const problem=seen.has(key)?'Duplicate row in this file.':checked.success?'':explain(checked.error)!;
+  seen.add(key);
+  results.set(rowNumber,{rowNumber,values,errors:problem?[problem]:[],outcome:'INVALID',previewVersion:null});
+  if(checked.success&&!problem)ready.push({rowNumber,values:checked.data as Input});
  }
- const dept=(await db.query('SELECT id FROM departments WHERE code=$1 AND NOT archived',[r.departmentCode])).rows[0];
- const person=(await db.query('SELECT * FROM staff_members WHERE employee_id=$1',[r.employeeId])).rows[0];
- if(kind==='roster'){
-  if(!dept)throw problem(422,'Department code is unavailable.');
-  const {departmentCode,...values}=r;const staff=rosterEntry.parse({...values,departmentId:dept.id});
-  if(person){
-   const same=(await db.query('SELECT FROM employment_periods e JOIN department_assignments d ON d.employment_id=e.id JOIN role_appointments a ON a.employment_id=e.id WHERE e.staff_id=$1 AND e.joining_date=$2 AND d.department_id=$3 AND a.role=$4 AND (a.department_id=d.department_id OR a.role IN (\'ADMIN\',\'PRINCIPAL\')) AND d.start_date=$2 AND a.start_date=$2',[person.id,staff.joiningDate,dept.id,staff.role])).rowCount;
-   if(same && person.official_email===staff.email && person.name===staff.name && person.designation===staff.designation)return 'UNCHANGED';
-   throw problem(422,'Existing identity differs. Resolve the official record or transfer before importing.');
-  }
-  await addStaff(ctx,staff);return 'NEW';
+ const {rows:applied}=await ctx.db.query('SELECT * FROM apply_import_rows($1,$2,$3,$4)',[ctx.actor.id,kind,JSON.stringify(ready),ctx.req.id]);
+ for(const r of applied){
+  const result=results.get(r.row_number)!;
+  result.outcome=r.outcome;result.previewVersion=r.preview_version;
+  if(r.outcome==='INVALID')result.errors=[r.code.startsWith('P0')?r.problem:explain(Object.assign(new Error(r.problem),{code:r.code,constraint:r.rule}))??'Check these values against the official record.'];
  }
- if(!person)throw problem(422,'Official employee ID is unavailable.');
- const start=date.parse(r.startDate),source=reason.parse(r.source);
- const emp=(await db.query("SELECT * FROM employment_periods WHERE staff_id=$1 AND daterange(joining_date,separation_date,'[)') @> $2::date",[person.id,start])).rows[0];
- if(!emp)throw problem(422,'No employment covers the effective date.');
- if(kind==='appointments'){
-  if(person.id===ctx.actor.id)throw problem(403,'An independent Admin must change your authority.');
-  const role=z.enum(['FACULTY','DRC_HEAD','HOD','PRINCIPAL','ADMIN']).parse(r.role);
-  const global=['PRINCIPAL','ADMIN'].includes(role);
-  if(!global&&!dept || global&&r.departmentCode)throw problem(422,'Check appointment scope and department code.');
-  const end=r.endDate?date.parse(r.endDate):null;
-  if(end&&end<=start)throw problem(422,'The exclusive end date must follow the start date.');
-  if(!global && !(await db.query("SELECT FROM department_assignments WHERE employment_id=$1 AND department_id=$2 AND daterange(start_date,end_date,'[)') @> $3::date",[emp.id,dept.id,start])).rowCount)throw problem(422,'Department appointment conflicts with the official assignment.');
-  const exists=await db.query('SELECT FROM role_appointments WHERE staff_id=$1 AND role=$2 AND department_id IS NOT DISTINCT FROM $3 AND start_date=$4 AND end_date IS NOT DISTINCT FROM $5',[person.id,role,dept?.id??null,start,end]);if(exists.rowCount)return 'UNCHANGED';
-  const {rows:[row]}=await db.query('INSERT INTO role_appointments(staff_id,employment_id,role,department_id,start_date,end_date,source) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',[person.id,emp.id,role,dept?.id??null,start,end,source]);
-  await audit(ctx,'appointment',row,'APPOINTED',source);return 'NEW';
- }
- if(!dept)throw problem(422,'Department code is unavailable.');
- const {rows:[entry]}=await db.query(`SELECT s.id subject_id,y.id year_id FROM canonical_subjects s JOIN academic_years y ON y.start_date=$2 AND $3::date BETWEEN y.start_date AND y.end_date WHERE s.code=$1 AND NOT s.archived AND EXISTS(SELECT FROM department_assignments WHERE employment_id=$4 AND department_id=$5 AND daterange(start_date,end_date,'[)') @> $3::date)`,[r.subjectCode,date.parse(r.yearStart),start,emp.id,dept.id]);
- if(!entry)throw problem(422,'Subject, department or year does not match this allocation.');
- const found=await db.query('SELECT FROM teaching_assignments WHERE staff_id=$1 AND subject_id=$2 AND start_date=$3 AND academic_year_id=$4 AND department_id=$5',[person.id,entry.subject_id,start,entry.year_id,dept.id]);if(found.rowCount)return 'UNCHANGED';
- const {rows:[row]}=await db.query('INSERT INTO teaching_assignments(staff_id,employment_id,department_id,subject_id,academic_year_id,start_date,source) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',[person.id,emp.id,dept.id,entry.subject_id,entry.year_id,start,source]);
- await audit(ctx,'teaching-assignment',row,'IMPORTED',source);return 'NEW';
-}
-async function departmentVersion(db:pg.PoolClient,kind:Kind,values:Input):Promise<number|null>{
- if(kind!=='departments')return null;
- return (await db.query('SELECT version FROM departments WHERE code=$1 FOR UPDATE',[values.code])).rows[0]?.version??null;
+ return [...results.values()];
 }
 async function obligationState(db:pg.PoolClient){
  const annual=await db.query('SELECT id,eligibility_date::text AS start,applicable FROM annual_obligations');
@@ -122,32 +104,18 @@ function changes(before:Map<string,string>,after:Map<string,string>){
 }
 async function validateRows(ctx:Context,kind:Kind,rows:FileRow[]){
  const db=ctx.db,before=await obligationState(db);
-    const results:{rowNumber:number,values:Input,errors:string[],outcome:string,previewVersion:number|null}[]=[],seen=new Set<string>();
-    await db.query('SAVEPOINT preview');
-    for(const {values,rowNumber} of rows){
-     await db.query('SAVEPOINT preview_row');
-     const key=kind==='departments'?values.code:kind==='roster'?values.employeeId:JSON.stringify(values);
-     try{if(seen.has(key))throw problem(422,'Duplicate row in this file.');seen.add(key);const previewVersion=await departmentVersion(db,kind,values);const outcome=await applyRow(ctx,kind,values);results.push({rowNumber,values,errors:[],outcome,previewVersion});}
-     catch(e){
-      const err=e as Error & {statusCode?:number,code?:string};
-      if(err.code==='40001'||err.code==='40P01')throw e;
-      await db.query('ROLLBACK TO preview_row');
-      results.push({rowNumber,values,errors:[err.statusCode?err.message:'Invalid fields, identity conflict or overlapping official record.'],outcome:'INVALID',previewVersion:null});
-     }
-     await db.query('RELEASE SAVEPOINT preview_row');
-    }
-    await db.query('SELECT reconcile_obligations()');
-    const after=await obligationState(db);
-    await db.query('ROLLBACK TO preview');
-    await db.query('RELEASE SAVEPOINT preview');
+ await db.query('SAVEPOINT preview');
+ const results=await applyRows(ctx,kind,rows);
+ await db.query('SELECT reconcile_obligations()');
+ const after=await obligationState(db);
+ await db.query('ROLLBACK TO preview');
  return {results,annual:changes(before.annual,after.annual),subject:changes(before.subject,after.subject)};
 }
 async function finishPreview(ctx:Context,id:string,kind:Kind,rows:FileRow[]){
  const {results,annual,subject}=await validateRows(ctx,kind,rows);
- for(const r of results){
-  await ctx.db.query(`INSERT INTO import_rows(batch_id,row_number,values,errors,outcome,preview_version) VALUES($1,$2,$3,$4,$5,$6)
-   ON CONFLICT(batch_id,row_number) DO UPDATE SET errors=excluded.errors,outcome=excluded.outcome,preview_version=excluded.preview_version`,[id,r.rowNumber,JSON.stringify(r.values),JSON.stringify(r.errors),r.outcome,r.previewVersion]);
- }
+ await ctx.db.query(`INSERT INTO import_rows(batch_id,row_number,values,errors,outcome,preview_version)
+  SELECT $1,x."rowNumber",x."values",x.errors,x.outcome,x."previewVersion" FROM jsonb_to_recordset($2) x("rowNumber" integer,"values" jsonb,errors jsonb,outcome text,"previewVersion" integer)
+  ON CONFLICT(batch_id,row_number) DO UPDATE SET errors=excluded.errors,outcome=excluded.outcome,preview_version=excluded.preview_version`,[id,JSON.stringify(results)]);
  const invalid=results.some(r=>r.errors.length);
  if(!invalid)await ctx.db.query("UPDATE import_batches SET status='VALIDATED' WHERE id=$1",[id]);
  return (await ctx.db.query('UPDATE import_batches SET status=$2,new_annual=$3,new_subject=$4,revised_annual=$5,revised_subject=$6,commit_error=NULL,version=version+1 WHERE id=$1 RETURNING *',[id,invalid?'VALIDATION_FAILED':'AWAITING_CONFIRMATION',annual.added,subject.added,annual.revised,subject.revised])).rows[0];
@@ -155,7 +123,7 @@ async function finishPreview(ctx:Context,id:string,kind:Kind,rows:FileRow[]){
 export function importRoutes(app:FastifyInstance,pool:pg.Pool,route:Register){
  route('GET','/imports',async ctx=>{requireAdmin(ctx.actor);return (await ctx.db.query('SELECT * FROM import_batches ORDER BY created_at DESC')).rows;});
  app.post('/api/v1/imports',async req=>{
-  await transaction(pool,async db=>requireAdmin(await identity(db,req)));
+  await transaction(pool,async db=>requireAdmin(await identity(db,req)),{readOnly:true});
   const kind=kinds.parse((req.query as {kind:string}).kind),part=await req.file({limits:{fileSize:Math.min(40,Number(process.env.MAX_IMPORT_UPLOAD_MB||10))*1048576}});
   if(!part)throw problem(422,'Select an import file.');
   const bytes=await part.toBuffer(),digest=hash(bytes.toString('base64')),rows=await parseRows(bytes,part.filename,kind);
@@ -165,7 +133,7 @@ export function importRoutes(app:FastifyInstance,pool:pg.Pool,route:Register){
     const {rows:[created]}=await db.query("INSERT INTO import_batches(actor_id,kind,file_hash,status) VALUES($1,$2,$3,'UPLOADED') ON CONFLICT(actor_id,kind,file_hash) DO NOTHING RETURNING *",[actor.id,kind,digest]);
     if(!created){
      const {rows:[prior]}=await db.query('SELECT * FROM import_batches WHERE actor_id=$1 AND kind=$2 AND file_hash=$3',[actor.id,kind,digest]);
-     return {data:prior};
+     return {data:{...prior,reopened:true}};
     }
     await db.query("UPDATE import_batches SET status='PARSED' WHERE id=$1",[created.id]);
     const batch=await finishPreview(ctx,created.id,kind,rows);
@@ -178,7 +146,7 @@ export function importRoutes(app:FastifyInstance,pool:pg.Pool,route:Register){
    requireAdmin(await identity(db,req));
    if(!(await db.query('SELECT FROM import_batches WHERE id=$1',[id])).rowCount)throw problem(404,'Import unavailable.');
    return (await db.query("SELECT row_number,errors FROM import_rows WHERE batch_id=$1 AND outcome='INVALID' ORDER BY row_number",[id])).rows;
-  });
+  },{readOnly:true});
   const csv=[['File row','Error'],...lines.map(r=>[r.row_number,r.errors.join(' ')])].map(row=>row.map(csvCell).join(',')).join('\r\n');
   return reply.type('text/csv; charset=utf-8').header('Content-Disposition','attachment; filename="import-errors.csv"').send(csv);
  });
@@ -200,10 +168,9 @@ export function importRoutes(app:FastifyInstance,pool:pg.Pool,route:Register){
   await ctx.db.query('SAVEPOINT applying_import');
   try{
    const before=await obligationState(ctx.db);
-   for(const r of (await ctx.db.query('SELECT * FROM import_rows WHERE batch_id=$1 ORDER BY row_number',[ctx.id])).rows){
-    if(await departmentVersion(ctx.db,kind,r.values)!==r.preview_version || await applyRow(ctx,kind,r.values)!==r.outcome)
-     throw problem(409,'The records changed after preview.');
-   }
+   const preview=(await ctx.db.query('SELECT * FROM import_rows WHERE batch_id=$1 ORDER BY row_number',[ctx.id])).rows;
+   const applied=await applyRows(ctx,kind,preview.map(r=>({rowNumber:r.row_number,values:r.values})));
+   if(applied.some((r,i)=>r.outcome!==preview[i].outcome||r.previewVersion!==preview[i].preview_version))throw problem(409,'The records changed after preview.');
    await ctx.db.query('SELECT reconcile_obligations()');
    const after=await obligationState(ctx.db);
    const annual=changes(before.annual,after.annual),subject=changes(before.subject,after.subject);

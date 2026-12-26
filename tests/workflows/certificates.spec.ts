@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import type {Browser,Page} from '@playwright/test';
 import {test,expect} from '@playwright/test';
 import {z} from 'zod';
+import pg from 'pg';
 
 const certificate=z.object({
  application:z.uuid(),year:z.uuid(),headState:z.string().optional(),file:z.string().min(1).optional(),synthetic:z.literal(true).optional(),ownerState:z.string().optional(),verificationUrl:z.url(),holder:z.string().min(1),
@@ -14,7 +15,7 @@ const certificate=z.object({
 type Certificate=z.infer<typeof certificate>;
 const inputs=z.object({
  dual:certificate,twoFourWeek:z.tuple([certificate,certificate]),historical:certificate,
- reversalStart:certificate.optional(),reversal:z.object({certificate:z.uuid(),application:z.uuid(),year:z.uuid(),obligations:z.array(z.uuid()).min(1),reason:z.string().min(1),expectedPercent:z.number()}).optional()
+ replacement:certificate.optional(),reversalStart:certificate.optional(),reversal:z.object({certificate:z.uuid(),application:z.uuid(),year:z.uuid(),obligations:z.array(z.uuid()).min(1),reason:z.string().min(1),expectedPercent:z.number()}).optional()
 });
 const file=process.env.AKUS_E2E_CERTIFICATE_CASES;
 
@@ -157,7 +158,7 @@ test('manual rejection reverses affected recognition and preserves the consumed 
   await replacement.close();
   await r.getByLabel('Reason for attaching this document').fill('Exercise timely replacement of synthetic evidence');
   await r.getByRole('button',{name:'Attach PDF for review'}).click();
-  const choice=r.getByLabel('Timely PDF to verify');
+  const choice=r.getByLabel('PDF to verify');
   await expect(choice.getByRole('option',{name:/corrected-fixture/})).toHaveCount(1);
   await choice.selectOption({label:await choice.getByRole('option',{name:/corrected-fixture/}).innerText()});
   for(const key of Object.keys(start.reviewerChecks))await r.getByLabel('Confirmed '+key).check();
@@ -175,3 +176,84 @@ test('manual rejection reverses affected recognition and preserves the consumed 
   for(const version of [1,2])expect((await f.request.get('/api/v1'+path+'/evidence?version='+version)).status()).toBe(200);
  });
 }));
+test('faculty replace a wrong certificate until the deadline, then only the reviewer can',async({browser,baseURL})=>{
+ const c=cases().replacement;test.skip(!c?.synthetic,'Requires the disposable replacement case.');if(!c)return;
+ await people(browser,baseURL,c.ownerState,async(f,r)=>{
+  const pdf=async(page:Page,text:string)=>{const p=await page.context().newPage();await p.setContent('<h1>AKUS synthetic document</h1><p></p>');await p.locator('p').evaluate((n,t)=>{n.textContent=t;},text);const buffer=await p.pdf();await p.close();return {name:text+'.pdf',mimeType:'application/pdf',buffer};};
+  const upload='/applications/'+c.application+'/certificates',exam=new Date(Date.parse(c.actualExam)-86400000).toISOString().slice(0,10);
+  const send=async(page:Page,path:string,options:{data?:unknown,multipart?:Record<string,string|{name:string,mimeType:string,buffer:Buffer}>})=>page.request.post('/api/v1'+path,{headers:{origin:new URL(page.url()).origin,'x-csrf-token':(await data(page,'/auth/session')).csrf,'idempotency-key':crypto.randomUUID()},...options});
+  const submit=async(button:string)=>{const [res]=await Promise.all([f.waitForResponse(x=>x.url().endsWith(upload)&&x.request().method()==='POST'),f.getByRole('button',{name:button}).click()]);expect(res.status(),await res.text()).toBe(200);await expect(f.getByRole('heading',{name:'Certificate review'})).toBeVisible();};
+  const wrong=await pdf(f,'wrong-document'),right=await pdf(f,'right-document');
+  await f.goto('/app/nptel/active-courses/'+c.application+'/certificate-upload?year='+c.year);
+  await f.getByLabel('Certificate PDF').setInputFiles(wrong);
+  await f.getByLabel('Official certificate verification URL').fill(c.verificationUrl);
+  await f.getByLabel('Holder name on certificate').fill(c.holder);
+  await f.getByLabel('Course title on certificate').fill('Another course entirely');
+  await f.getByLabel('Final score (%)').fill('78');
+  await f.getByLabel('Certificate classification').selectOption(c.classification);
+  await f.getByLabel('Actual examination date').fill(exam);
+  await f.getByLabel('Certificate issue date').fill(exam);
+  await submit('Submit for verification');
+  const id=new URL(f.url()).pathname.split('/').at(-1)!,path='/certificates/'+id,first=await data(f,path);
+  await test.step('Replace the pending certificate from its own page',async()=>{
+   await f.getByRole('link',{name:'Replace this certificate'}).click();
+   await expect(f.getByRole('heading',{name:'Replace certificate'})).toBeVisible();
+   await expect(f.getByLabel('Holder name on certificate')).toHaveValue(c.holder);
+   await expect(f.getByLabel('Actual examination date')).toHaveValue(exam);
+   await f.getByLabel('Certificate PDF').setInputFiles(right);
+   await f.getByLabel('Course title on certificate').fill(c.title);
+   await f.getByLabel('What was wrong with the earlier certificate').fill('Uploaded another course by mistake');
+   await submit('Submit replacement for verification');
+   const versions=await data(f,path+'/history');
+   expect(versions.map((v:{version:number,title:string})=>[v.version,v.title])).toEqual([[2,c.title],[1,'Another course entirely']]);
+   expect(await (await f.request.get('/api/v1'+path+'/evidence?version=1')).body()).toEqual(wrong.buffer);
+   expect(await (await f.request.get('/api/v1'+path+'/evidence')).body()).toEqual(right.buffer);
+  });
+  const verify=async(expectedVersion:number)=>send(r,path+'/verify',{data:{expectedVersion,reason:'Synthetic checklist',checks:{...c.reviewerChecks,scoreSharing:c.scoreSharing},mappings:[]}});
+  await r.goto('/drc'+path+'?year='+c.year);
+  expect((await verify(first.version)).status(),'a reviewer page opened before the replacement').toBe(409);
+  await test.step('Resubmit the same document after a rejection',async()=>{
+   await r.reload();await r.getByLabel('Rejection reason').fill('Name could not be read');
+   r.once('dialog',dialog=>dialog.accept());await r.getByRole('button',{name:'Reject certificate'}).click();
+   await expect.poll(async()=>(await data(f,path)).status).toBe('REJECTED');
+   await f.reload();await expect(f.locator('.notice').filter({hasText:'Not accepted by'})).toContainText('Name could not be read');
+   await f.getByRole('link',{name:'Replace this certificate'}).click();
+   await f.getByLabel('Certificate PDF').setInputFiles(right);
+   await f.getByLabel('What was wrong with the earlier certificate').fill('Name is legible in the original');
+   await submit('Submit replacement for verification');
+   const current=await data(f,path);expect(current.status).toBe('PENDING_VERIFICATION');expect(current.evidence_version).toBe(3);
+  });
+  const direct=async(replaces:number)=>send(f,upload,{multipart:{pdf:wrong,metadata:JSON.stringify({verificationUrl:c.verificationUrl,holder:c.holder,title:c.title,score:80,classification:c.classification,actualExam:exam,issuedOn:exam,replaces,reason:'Direct request'})}});
+  await test.step('A verified certificate is closed to faculty',async()=>{
+   expect((await verify((await data(f,path)).version)).status()).toBe(200);
+   await f.reload();await expect(f.getByText('This certificate is verified. Your DRC Head or HoD can correct it.')).toBeVisible();
+   await expect(f.getByRole('link',{name:'Replace this certificate'})).toHaveCount(0);
+   expect((await direct((await data(f,path)).version)).status()).toBe(409);
+   expect((await annual(f,c.year)).percent).toBe(100);
+  });
+  await test.step('After the deadline only the reviewer can replace it',async()=>{
+   expect((await send(r,path+'/reject',{data:{expectedVersion:(await data(r,path)).version,reason:'Wrong document found later'}})).status()).toBe(200);
+   const db=new pg.Client({connectionString:process.env.TEST_DATABASE_URL,options:'-c search_path=akus,pg_catalog'});await db.connect();
+   try{await db.query('UPDATE completion_deadlines SET effective_date=today()-1 WHERE application_id=$1',[c.application]);await db.query("UPDATE certificate_submissions SET submitted_at=submitted_at-interval '1 day' WHERE id=$1",[id]);}finally{await db.end();}
+   await f.reload();await expect(f.getByText('The completion deadline has passed. Your DRC Head or HoD can correct it.')).toBeVisible();
+   await expect(f.getByRole('link',{name:'Replace this certificate'})).toHaveCount(0);
+   expect((await direct((await data(f,path)).version)).status()).toBe(403);
+   expect((await f.request.get('/api/v1'+path+'/correction-files')).status()).toBe(404);
+   await r.goto('/drc'+path+'/correction?year='+c.year);
+   await expect(r.getByText(/The completion deadline has passed, so only the DRC Head or HoD/)).toBeVisible();
+   await r.getByLabel('Replacement certificate PDF').setInputFiles(await pdf(r,'reviewer-replacement'));
+   await r.getByLabel('Reason for attaching this document').fill('Faculty supplied the correct PDF');
+   await r.getByRole('button',{name:'Attach PDF for review'}).click();
+   const choice=r.getByLabel('PDF to verify'),option=choice.getByRole('option',{name:/reviewer-replacement.*received after the deadline/});
+   await expect(option).toHaveCount(1);await choice.selectOption({label:await option.innerText()});
+   for(const key of Object.keys(c.reviewerChecks))await r.getByLabel('Confirmed '+key).check();
+   await r.getByLabel('Score-sharing assessment').selectOption(c.scoreSharing);
+   await r.getByLabel('Correction reason and source').fill('Correct document reviewed after the deadline');
+   const correct=async()=>{const [res]=await Promise.all([r.waitForResponse(x=>x.url().endsWith(path+'/correct')&&x.request().method()==='POST'),r.getByRole('button',{name:'Save corrected evidence and reassess credits'}).click()]);return res;};
+   await r.getByLabel('Certificate issue date').fill(c.issuedOn);expect((await correct()).status(),'issued after the deadline').toBe(422);
+   await r.getByLabel('Certificate issue date').fill(exam);const saved=await correct();expect(saved.status(),await saved.text()).toBe(200);
+   expect((await data(f,path)).status).toBe('VERIFIED');expect((await annual(f,c.year)).percent).toBe(100);
+   expect(await data(f,path+'/history')).toHaveLength(4);
+  });
+ });
+});

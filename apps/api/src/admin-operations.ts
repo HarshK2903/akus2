@@ -6,7 +6,7 @@ export function adminOperations(route:Register){
  route('GET','/audit/resources/:type/:id',async c=>{
   if(!c.actor.roles.some((r:string)=>r==='ADMIN'||r==='PRINCIPAL'))throw problem(403,'Institutional audit oversight required.');
   const type=z.string().min(1).max(64).parse((c.req.params as {type:string}).type);
-  return (await c.db.query('SELECT resource_id,event,actor_role,reason,recorded_at FROM audit_events WHERE resource=$1 AND resource_id=$2 ORDER BY recorded_at DESC',[type,c.id])).rows;
+  return (await c.db.query('SELECT h.id,h.resource_id,h.event,h.actor_role,s.name actor,h.reason,h.recorded_at FROM audit_events h LEFT JOIN staff_members s ON s.id=h.actor_id WHERE h.resource=$1 AND h.resource_id=$2 ORDER BY h.recorded_at DESC',[type,c.id])).rows;
  });
  route('GET','/staff/:id/teaching',async c=>{
   requireAdmin(c.actor);
@@ -22,6 +22,8 @@ export function adminOperations(route:Register){
    (SELECT count(*) FROM departments WHERE NOT archived) departments,
    (SELECT count(*) FROM current_year WHERE status='ACTIVE') active_years,
    (SELECT id FROM current_year) current_year_id,
+   make_date(extract(year FROM today()-interval '6 months')::int,7,1) current_year_start,
+   (SELECT count(*) FROM current_employment e WHERE NOT EXISTS(SELECT FROM current_authority a WHERE a.staff_id=e.staff_id)) staff_without_role,
    (SELECT count(*) FROM current_employment) employed_staff,
    (SELECT count(DISTINCT staff_id) FROM current_authority WHERE role IN ('FACULTY','DRC_HEAD')) faculty,
    (SELECT count(*) FROM canonical_subjects WHERE NOT archived) subjects,

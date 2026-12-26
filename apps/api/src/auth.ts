@@ -22,6 +22,10 @@ export async function identity(db:pg.PoolClient,req:FastifyRequest){
  if(!['HEAD','GET','OPTIONS'].includes(req.method) && (req.headers.origin!==base.origin || req.headers['x-csrf-token']!==user.csrf))throw problem(403,'Refresh the page before submitting this action.');
  return user;
 }
+/** A regular DRC Head or HoD, or a staff member acting for the HoD, oversees their own department. */
+export function oversees(user:{roles:string[],department_id:string|null,review_permissions:Record<string,string>},department=user.department_id){
+ return !!department&&department===user.department_id&&(user.roles.some(r=>['HOD','DRC_HEAD'].includes(r))||Object.keys(user.review_permissions).length>0);
+}
 export function requireAdmin(user:{roles:string[]}){if(!user.roles.includes('ADMIN'))throw problem(403,'Current Admin appointment required.');}
 export async function eligibleRosterMember(db:pg.PoolClient,email:string){
  const {rows:[staff]}=await db.query('SELECT s.id FROM staff_members s JOIN current_employment e ON e.staff_id=s.id WHERE official_email=$1 AND provisioned FOR UPDATE OF s',[email.toLowerCase()]);

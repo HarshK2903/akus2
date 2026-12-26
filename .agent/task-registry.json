@@ -296,11 +296,12 @@
     ],
     "completedTests": [
       "Exact title normalization, supported URL validation, held seat and below-occupancy reduction",
-      "Live official previews, material metadata change and timeout/retry, exact title rules, independent offering capacity and simultaneous final seat."
+      "Live official previews, material metadata change and timeout/retry, exact title rules, independent offering capacity and simultaneous final seat.",
+      "Release 0079, deployed 25 December 2026: a live humanities course is eligible, a stored ineligible one is reassessed on refresh, and SWAYAM stays ineligible."
     ],
     "failedTests": [],
     "blockers": [],
-    "lastCheckpoint": "0052",
+    "lastCheckpoint": "0080",
     "nextAction": "Revalidate the recorded tests when affected implementation or requirements change."
   },
   {
@@ -419,14 +420,15 @@
       "Private PDFs/verification links/checklist/first approval/reject/correction/history."
     ],
     "completedTests": [
-      "Four native certificate workflows and official signature detection. Approved installation scanner:check passed, systemd user daemon and update timer active."
+      "Four native certificate workflows and official signature detection. Approved installation scanner:check passed, systemd user daemon and update timer active.",
+      "Release 0079, deployed 25 December 2026: faculty replacement before the deadline, refusal after it or once verified, and DRC replacement after the deadline."
     ],
     "failedTests": [],
     "blockers": [
       "Genuine document, issuer and authorized account-holder review."
     ],
-    "lastCheckpoint": "0061",
-    "nextAction": "Have the actual applicant submit a genuine document and a current departmental reviewer compare it with the official issuer and record their decision."
+    "lastCheckpoint": "0080",
+    "nextAction": "Have an actual applicant submit and an authorized reviewer verify a genuine certificate."
   },
   {
     "taskId": "T11",
@@ -460,11 +462,12 @@
     ],
     "completedTests": [
       "Annual 0/50/100 and alternative qualifying evidence; 74.99/75 and independent many-subject credits; selective reversal and original-year uniqueness.",
-      "Four scanner-backed certificate workflows and PostgreSQL duration, threshold, retained obligation, alternative credit, promotion and historical audit assertions."
+      "Four scanner-backed certificate workflows and PostgreSQL duration, threshold, retained obligation, alternative credit, promotion and historical audit assertions.",
+      "silver_clock.sql: exact two calendar years, reassignment, two subjects from one certificate, separate annual duty and preservation after separation."
     ],
     "failedTests": [],
     "blockers": [],
-    "lastCheckpoint": "0052",
+    "lastCheckpoint": "0079",
     "nextAction": "Revalidate the recorded tests when affected implementation or requirements change."
   },
   {
