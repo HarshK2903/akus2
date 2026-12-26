@@ -1,4 +1,4 @@
-import {withPages} from './sessions.ts';
+import {agree,choose,confirmed,withPages} from './sessions.ts';
 import fs from 'node:fs';
 import type {Browser,Page} from '@playwright/test';
 import {test,expect} from '@playwright/test';
@@ -43,14 +43,14 @@ async function verify(faculty:Page,reviewer:Page,c:Certificate){
   const base='/applications/'+c.application;
   for(const kind of ['ENROLLMENT','EXAM_REGISTRATION','ACTUAL_EXAM']){
    await faculty.goto('/app/nptel/active-courses/'+c.application+'/enrollment?year='+c.year);
-   await faculty.getByLabel('Event',{exact:true}).selectOption(kind);
+   await faculty.getByLabel('What does it show?').selectOption(kind);
    await faculty.getByLabel('Event date').fill(c.actualExam);
    await faculty.getByLabel('Evidence reference or context').fill('Disposable participation control for '+kind);
    await faculty.getByLabel('Supporting PDF').setInputFiles(document);
    const endpoint=base+(kind==='ENROLLMENT'?'/enrollment-evidence':'/exam-evidence');
    const [response]=await Promise.all([
     faculty.waitForResponse(r=>r.url().endsWith(endpoint)&&r.request().method()==='POST'),
-    faculty.getByRole('button',{name:'Submit participation evidence'}).click()
+    faculty.getByRole('button',{name:'Add document'}).click()
    ]);
    expect(response.status(),await response.text()).toBe(200);
    const {data:record}=await response.json();
@@ -78,7 +78,7 @@ async function verify(faculty:Page,reviewer:Page,c:Certificate){
   const [res]=await Promise.all([faculty.waitForResponse(r=>r.url().endsWith('/applications/'+c.application+'/certificates')&&r.request().method()==='POST'),faculty.getByRole('button',{name:'Submit for verification'}).click()]);
   expect(res.status(),await res.text()).toBe(200);
  });
- await expect(faculty.getByRole('heading',{name:'Certificate review'})).toBeVisible();
+ await expect(faculty.getByRole('heading',{name:'What you submitted'})).toBeVisible();
  const id=new URL(faculty.url()).pathname.split('/').at(-1)!;
  expect((await data(faculty,'/certificates/'+id)).may_review).toBe(false);
  expect((await data(reviewer,'/certificates/'+id)).may_review).toBe(true);
@@ -93,19 +93,19 @@ async function verify(faculty:Page,reviewer:Page,c:Certificate){
   });
   expect(denied.status()).toBe(422);expect((await data(faculty,'/certificates/'+id)).status).toBe('PENDING_VERIFICATION');
  }
- for(const key of Object.keys(c.reviewerChecks))await reviewer.getByLabel('Confirmed '+key).check();
+ for(const key of Object.keys(c.reviewerChecks))await reviewer.getByLabel(confirmed[key]).check();
  await reviewer.getByLabel('Score-sharing assessment').selectOption(c.scoreSharing);
- await reviewer.getByLabel('Verification notes').fill(c.notes);
+ await reviewer.getByLabel('Notes or reason').fill(c.notes);
  await test.step('Authorized reviewer records the first decision',async()=>{
   const [res]=await Promise.all([reviewer.waitForResponse(r=>r.url().endsWith('/certificates/'+id+'/verify')&&r.request().method()==='POST'),reviewer.getByRole('button',{name:'Verify certificate'}).click()]);
   expect(res.status(),await res.text()).toBe(200);
  });
  await expect.poll(async()=>(await data(faculty,'/certificates/'+id)).status).toBe('VERIFIED');
  for(const mapping of c.mappings){
-  await reviewer.getByLabel('Subject obligation').selectOption(mapping.id);
-  await reviewer.getByLabel('Mapping decision').selectOption('map');
+  await reviewer.getByLabel('Teaching subject',{exact:true}).selectOption(mapping.id);
+  await reviewer.getByLabel('Decision',{exact:true}).selectOption('map');
   await reviewer.getByLabel('Academic relevance reason').fill(mapping.reason);
-  await reviewer.getByRole('button',{name:'Record mapping review'}).click();
+  await reviewer.getByRole('button',{name:'Save subject link'}).click();
   await expect.poll(async()=>(await data(faculty,'/me/compliance/subjects/'+mapping.id)).satisfied).toBe(true);
  }
  return id;
@@ -115,7 +115,7 @@ test('single authorized review supplies annual and multiple subject credits',asy
  const c=cases().dual;expect(c.mappings.length).toBeGreaterThan(1);const id=await verify(f,r,c);expect((await annual(f,c.year)).percent).toBe(100);
  await f.goto('/app/nptel/certificates/'+id+'/history');await expect(f.getByRole('heading',{name:'Version 1'})).toBeVisible();
  if(c.headState)await withPages(browser,baseURL,[c.headState],async(head)=>{
-  await head.goto('/hod/certificates/'+id);await expect(head.getByRole('heading',{name:'Certificate review'})).toBeVisible();
+  await head.goto('/hod/certificates/'+id);await expect(head.getByText('Review certificate',{exact:true})).toBeVisible();
   await expect(head.getByRole('button',{name:'Verify certificate'})).toHaveCount(0);
   await head.goto('/hod/certificates/'+id+'/correction');await expect(head.getByLabel('Verified score')).toBeVisible();
  });
@@ -142,8 +142,8 @@ test('manual rejection reverses affected recognition and preserves the consumed 
  const seat=await data(f,'/applications/'+c.application+'/quota');
  expect(seat.state).toBe('CONSUMED');expect((await data(f,'/certificates/'+c.certificate)).status).toBe('VERIFIED');
  for(const id of c.obligations)expect((await data(f,'/me/compliance/subjects/'+id)).satisfied).toBe(true);
- await r.goto('/drc/certificates/'+c.certificate+'?year='+c.year);await r.getByLabel('Rejection reason').fill(c.reason);
- r.once('dialog',dialog=>dialog.accept());await r.getByRole('button',{name:'Reject certificate'}).click();
+ await r.goto('/drc/certificates/'+c.certificate+'?year='+c.year);await r.getByText('Reverse this verification',{exact:true}).click();await r.getByLabel('Rejection reason').fill(c.reason);
+ await r.getByRole('button',{name:'Reject certificate'}).click();await agree(r,'Reject certificate');
  await expect.poll(async()=>(await data(f,'/certificates/'+c.certificate)).status).toBe('VERIFICATION_REVERSED');
  expect((await annual(f,c.year)).percent).toBe(c.expectedPercent);
  for(const id of c.obligations)expect((await data(f,'/me/compliance/subjects/'+id)).satisfied).toBe(false);
@@ -161,12 +161,12 @@ test('manual rejection reverses affected recognition and preserves the consumed 
   const choice=r.getByLabel('PDF to verify');
   await expect(choice.getByRole('option',{name:/corrected-fixture/})).toHaveCount(1);
   await choice.selectOption({label:await choice.getByRole('option',{name:/corrected-fixture/}).innerText()});
-  for(const key of Object.keys(start.reviewerChecks))await r.getByLabel('Confirmed '+key).check();
+  for(const key of Object.keys(start.reviewerChecks))await r.getByLabel(confirmed[key]).check();
   await r.getByLabel('Verified score').fill('74.99');
   await r.getByLabel('Classification',{exact:true}).selectOption('ELITE');
   await r.getByLabel('Score-sharing assessment').selectOption('ISSUE');
   await r.getByLabel('Correction reason and source').fill('Synthetic score correction below the Silver threshold');
-  const [res]=await Promise.all([r.waitForResponse(r=>r.url().endsWith(path+'/correct')&&r.request().method()==='POST'),r.getByRole('button',{name:'Save corrected evidence and reassess credits'}).click()]);
+  const [res]=await Promise.all([r.waitForResponse(r=>r.url().endsWith(path+'/correct')&&r.request().method()==='POST'),r.getByRole('button',{name:'Save corrected certificate'}).click()]);
   expect(res.status(),await res.text()).toBe(200);
   const history=await data(f,path+'/history');
   expect(history).toHaveLength(2);expect(history[1]).toEqual(before[0]);expect(history[0].file_id).not.toBe(before[0].file_id);
@@ -182,7 +182,7 @@ test('faculty replace a wrong certificate until the deadline, then only the revi
   const pdf=async(page:Page,text:string)=>{const p=await page.context().newPage();await p.setContent('<h1>AKUS synthetic document</h1><p></p>');await p.locator('p').evaluate((n,t)=>{n.textContent=t;},text);const buffer=await p.pdf();await p.close();return {name:text+'.pdf',mimeType:'application/pdf',buffer};};
   const upload='/applications/'+c.application+'/certificates',exam=new Date(Date.parse(c.actualExam)-86400000).toISOString().slice(0,10);
   const send=async(page:Page,path:string,options:{data?:unknown,multipart?:Record<string,string|{name:string,mimeType:string,buffer:Buffer}>})=>page.request.post('/api/v1'+path,{headers:{origin:new URL(page.url()).origin,'x-csrf-token':(await data(page,'/auth/session')).csrf,'idempotency-key':crypto.randomUUID()},...options});
-  const submit=async(button:string)=>{const [res]=await Promise.all([f.waitForResponse(x=>x.url().endsWith(upload)&&x.request().method()==='POST'),f.getByRole('button',{name:button}).click()]);expect(res.status(),await res.text()).toBe(200);await expect(f.getByRole('heading',{name:'Certificate review'})).toBeVisible();};
+  const submit=async(button:string)=>{const [res]=await Promise.all([f.waitForResponse(x=>x.url().endsWith(upload)&&x.request().method()==='POST'),f.getByRole('button',{name:button}).click()]);expect(res.status(),await res.text()).toBe(200);await expect(f.getByRole('heading',{name:'What you submitted'})).toBeVisible();};
   const wrong=await pdf(f,'wrong-document'),right=await pdf(f,'right-document');
   await f.goto('/app/nptel/active-courses/'+c.application+'/certificate-upload?year='+c.year);
   await f.getByLabel('Certificate PDF').setInputFiles(wrong);
@@ -197,7 +197,7 @@ test('faculty replace a wrong certificate until the deadline, then only the revi
   const id=new URL(f.url()).pathname.split('/').at(-1)!,path='/certificates/'+id,first=await data(f,path);
   await test.step('Replace the pending certificate from its own page',async()=>{
    await f.getByRole('link',{name:'Replace this certificate'}).click();
-   await expect(f.getByRole('heading',{name:'Replace certificate'})).toBeVisible();
+   await expect(f.getByRole('heading',{name:'Upload the correct certificate'})).toBeVisible();
    await expect(f.getByLabel('Holder name on certificate')).toHaveValue(c.holder);
    await expect(f.getByLabel('Actual examination date')).toHaveValue(exam);
    await f.getByLabel('Certificate PDF').setInputFiles(right);
@@ -213,8 +213,8 @@ test('faculty replace a wrong certificate until the deadline, then only the revi
   await r.goto('/drc'+path+'?year='+c.year);
   expect((await verify(first.version)).status(),'a reviewer page opened before the replacement').toBe(409);
   await test.step('Resubmit the same document after a rejection',async()=>{
-   await r.reload();await r.getByLabel('Rejection reason').fill('Name could not be read');
-   r.once('dialog',dialog=>dialog.accept());await r.getByRole('button',{name:'Reject certificate'}).click();
+   await r.reload();await choose(r,'Something is wrong');await r.getByLabel('Notes or reason').fill('Name could not be read');
+   await r.getByRole('button',{name:'Reject certificate'}).click();await agree(r,'Reject certificate');
    await expect.poll(async()=>(await data(f,path)).status).toBe('REJECTED');
    await f.reload();await expect(f.locator('.notice').filter({hasText:'Not accepted by'})).toContainText('Name could not be read');
    await f.getByRole('link',{name:'Replace this certificate'}).click();
@@ -246,10 +246,10 @@ test('faculty replace a wrong certificate until the deadline, then only the revi
    await r.getByRole('button',{name:'Attach PDF for review'}).click();
    const choice=r.getByLabel('PDF to verify'),option=choice.getByRole('option',{name:/reviewer-replacement.*received after the deadline/});
    await expect(option).toHaveCount(1);await choice.selectOption({label:await option.innerText()});
-   for(const key of Object.keys(c.reviewerChecks))await r.getByLabel('Confirmed '+key).check();
+   for(const key of Object.keys(c.reviewerChecks))await r.getByLabel(confirmed[key]).check();
    await r.getByLabel('Score-sharing assessment').selectOption(c.scoreSharing);
    await r.getByLabel('Correction reason and source').fill('Correct document reviewed after the deadline');
-   const correct=async()=>{const [res]=await Promise.all([r.waitForResponse(x=>x.url().endsWith(path+'/correct')&&x.request().method()==='POST'),r.getByRole('button',{name:'Save corrected evidence and reassess credits'}).click()]);return res;};
+   const correct=async()=>{const [res]=await Promise.all([r.waitForResponse(x=>x.url().endsWith(path+'/correct')&&x.request().method()==='POST'),r.getByRole('button',{name:'Save corrected certificate'}).click()]);return res;};
    await r.getByLabel('Certificate issue date').fill(c.issuedOn);expect((await correct()).status(),'issued after the deadline').toBe(422);
    await r.getByLabel('Certificate issue date').fill(exam);const saved=await correct();expect(saved.status(),await saved.text()).toBe(200);
    expect((await data(f,path)).status).toBe('VERIFIED');expect((await annual(f,c.year)).percent).toBe(100);

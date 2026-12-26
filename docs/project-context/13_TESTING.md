@@ -40,6 +40,7 @@ Standalone `npm run test:e2e`, `test:accounts` and `test:workflows` target the c
 - [Test results](../TEST_RESULTS.md), [acceptance matrix](../TEST_MATRIX.md), [release checklist](../RELEASE_CHECKLIST.md) and [current state](17_CURRENT_STATE.md) distinguish local acceptance, genuine Admin sign-in, official data configuration and remaining human UAT. No acceptance suite was rerun for this documentation change.
 
 - Checkpoint **0081** records the results for the workflow release of 26 December 2026. The browser workflows use port 41973 unless `AKUS_TEST_PORT` is set, so separate checkouts can run at the same time. Run `npm run build` before `--certificates-only`, which uses the compiled API.
+- Checkpoint **0082** records the results for the interface redesign of 26 December 2026. Browser tests use the words on screen: decisions are radio cards chosen with `choose` and confirmations are in-page dialogs answered with `agree`, both in tests/workflows/sessions.ts. On the shared computer run the large groups one after another or with a memory limit, as described in [12](12_TECHNICAL_DEBT.md).
 
 ## Edge-case regression lookup
 

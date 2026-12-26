@@ -24,6 +24,7 @@ Entries below describe recorded symptoms and reproducible checks using the isola
 | Admin suite missing browser-records.json; inventory misses edit/transfer (0076–0078) | Fixture selector omitted --admin; inventory sometimes picked the current Admin, who cannot self-edit or transfer. Include mode and follow an independent visible staff link. | tests/integration/native-http.ts, tests/e2e/pages.spec.ts; require all 48 routes. |
 | Workflow and usability review of release 0080 (0081) | 25 scenarios run as every role failed 67 of 307 checks: reviewers were not told about extensions, certificates, withdrawals or integrity cases, cases stalled when the DRC Head acted as HoD, an acting HoD was refused the departmental reports, one unusual import file was refused outright, and errors said only "Check the submitted fields". Migration 030, `messages.ts` and the rebuilt screens correct them. | tests/integration/complete_workflows.sql, tests/ui/screens.spec.tsx, native-http.ts, the browser workflows |
 | Slow pages against the live database (0081) | Pages chained dependent requests and imports used one round trip per row. Requests now run together, the pool is larger and links prefetch. | apps/web/src/prefetch.ts, read-models.ts, database.ts |
+| Interface was hard to follow (0082) | Menu, page names and process were spread over tabs and long pages. Redesigned on one site map. Defects found while checking it: a list forgot its search when it was the first page opened, a filter label read out its options, the top bar overflowed at 320 pixels, a draft could not be discarded from its own page, and an error for a refused decision vanished after the refresh. | tests/ui/screens.spec.tsx, tests/ui/workspace.spec.tsx, tests/e2e, tests/workflows |
 
 ## Other dated investigations
 
@@ -73,3 +74,5 @@ This list retains recorded failure and blocked-test descriptions even where the 
 - [0077](../checkpoints/0077.json) — The previous run missed /admin/staff/:id/edit and /admin/staff/:id/transfer. The corrected suite is executing.
 
 Open operational limitations and external decisions are tracked in [technical debt](12_TECHNICAL_DEBT.md) and [KNOWN_ISSUES](../KNOWN_ISSUES.md).
+
+File names in rows before 0082 refer to the earlier front-end layout. [The codebase guide](03_CODEBASE_GUIDE.md) lists the current files.

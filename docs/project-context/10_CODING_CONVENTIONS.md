@@ -10,3 +10,14 @@
 - The owner repeatedly requested simple departmental workflows, few dependencies, focused fixes and professional multi-page UI. Avoid redundant approval stages, public mock accounts, fictional institutional seeding, architectural restarts, global security weakening and destructive live resets. Keep common actions manageable from the Admin UI.
 - Resume interruptions by inspecting actual files, Git and previous command results. Isolate the first failure, run the smallest relevant regression, then the affected native acceptance paths. Historical successes are evidence for the recorded revision. Preserve checkpoints after meaningful changes and keep owner reports concise. For subsequent updates follow the verified deploy procedure.
 - Maintain comments and runbooks where technical behavior is otherwise ambiguous. Record explicit owner decisions separately from recommendations. No recovered evidence establishes a personal naming/formatting preference beyond the project’s own style and explicit constraints.
+
+**Interface conventions, from checkpoint 0082.**
+
+- A new page needs a route in app/routes.tsx and a place in app/sitemap.ts. The menu, breadcrumbs, quick find and the page list in Help come from the site map.
+- Every page has one `Page` with one h1. Build it from `Section`, `Split`, `Details`, `Table`, `Form` and `Badge`. Loading, error and empty states come from `Result` and `Empty`.
+- An empty state says what is missing, why, and what to do next.
+- Choices between a few options are radio cards. Consequential actions ask in an in-page dialog through `useConfirm`.
+- Colors, spacing and type sizes come from styles/tokens.css. Status always has words with the color.
+- Text is plain and short. Use the names in the menu: Seats, My requirements, Record corrections, Acting HoD.
+- The content policy allows only files served by AKUS. Do not add a font, script or style from another host, or an inline style element.
+- The web build must stay one script. scripts/verify-web.mjs evaluates it, so do not split it without changing that check.

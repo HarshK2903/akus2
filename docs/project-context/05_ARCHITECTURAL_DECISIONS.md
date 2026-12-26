@@ -40,3 +40,5 @@ The predecessor PROJECT_KNOWLEDGE/history/DECISIONS.md uses D01–D16. The Decem
 | D14–D16 | November’s analysis/preservation activity preceded the production implementation. The owner chose manual checkpoints over automatic hook installation. The multi-page shell, distinct role workspaces and future module landings carried forward, with the actual December route registry defining URLs. |
 
 No record establishes that every library was individually compared in a formal selection process. Use the checked-in manifest and actual import path when the historical rationale is silent.
+
+**Interface redesign, 26 December 2026.** The owner asked for a full redesign. One site map now drives the menu, breadcrumbs, quick find and Help, so a page cannot exist without a place. Screens were divided by subject under features, on a small set of shared components. The visual layout departs from master §22 as recorded in [UI_UX_SPECIFICATION](../UI_UX_SPECIFICATION.md). The single script build, the strict content policy, page addresses and all server rules stayed.

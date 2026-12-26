@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {test,expect,type Page} from '@playwright/test';
+import {choose} from './sessions.ts';
 
 function required(name:string){
  const value=process.env[name];
@@ -25,26 +26,26 @@ test('Admin previews one official department, confirms it and reimports the same
   const file=required('AKUS_E2E_DEPARTMENT_FILE'),code=required('AKUS_E2E_DEPARTMENT_CODE');
   async function upload(opens='Import preview'){
    await page.goto('/admin/imports/new');
-   await page.getByLabel('Official record type').selectOption('departments');
+   await choose(page,'Departments');
    await page.getByLabel('Institutional record file').setInputFiles(file);
-   await page.getByRole('button',{name:'Validate and preview'}).click();
-   await expect(page.getByRole('heading',{name:opens})).toBeVisible();
+   await page.getByRole('button',{name:'Check the file'}).click();
+   await expect(page.getByText(opens,{exact:true})).toBeVisible();
    return new URL(page.url()).pathname.split('/').at(-2)!;
   }
   expect(await departmentCount(page,code),'Use one new authorized department in the isolated database.').toBe(0);
   const id=await upload();
-  await expect(page.getByText('1 row · 1 valid · 0 blocking rows')).toBeVisible();
-  await expect(page.getByText('1 new · 0 updated · 0 unchanged')).toBeVisible();
+  await expect(page.getByText('The row is correct.')).toBeVisible();
+  for(const total of ['1 New','0 Changed','0 No change','0 Needs correction'])await expect(page.getByRole('listitem').filter({hasText:new RegExp('^'+total+'$')})).toBeVisible();
   expect(await departmentCount(page,code)).toBe(0);
-  await page.getByRole('button',{name:'Revalidate rows'}).click();
+  await page.getByRole('button',{name:'Check again'}).click();
   await expect(page.getByText('Rows checked again.',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Confirm and commit batch'}).click();
-  await expect(page.getByRole('heading',{name:'Import results'})).toBeVisible();
+  await page.getByRole('button',{name:'Confirm and save'}).click();
+  await expect(page.getByText('Import results',{exact:true})).toBeVisible();
   expect(await departmentCount(page,code)).toBe(1);
   expect(await upload('Import results')).toBe(id);
   await expect(page.getByText('This file was uploaded before. Its existing record is open.')).toBeVisible();
-  await expect(page.getByText('Saved',{exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Confirm and commit batch'})).toHaveCount(0);
+  await expect(page.getByText('These records are saved.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Confirm and save'})).toHaveCount(0);
   expect(await departmentCount(page,code)).toBe(1);
  }finally{await context.close();}
 });
@@ -63,11 +64,11 @@ test('Principal drills into an authorized faculty report and cannot change an of
   const departmentLink=page.locator('a[href*="/principal/departments/'+department+'?"]');
   await page.getByLabel('Search records').fill(member.department);
   await departmentLink.click();
-  await expect(page.getByRole('heading',{name:'Department oversight'})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1,name:member.department,exact:true})).toBeVisible();
   await page.getByLabel('Search records').fill(member.employee_id);
   await page.locator('a[href*="/principal/faculty/'+staff+'?"]').click();
-  await expect(page.getByRole('heading',{name:'Faculty academic record'})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Annual obligation'})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1,name:member.name,exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Annual completion'})).toBeVisible();
   const session=await page.request.get('/api/v1/auth/session');
   expect(session.status()).toBe(200);
   const {data:actor}=await session.json();

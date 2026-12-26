@@ -1,5 +1,21 @@
 # UI UX SPECIFICATION
 
+**As built, checkpoint 0082.** On 26 December 2026 the owner rejected the earlier interface and asked for a complete redesign with full liberty. The points below replace the matching visual choices in the original text that follows. The page list, access rules, required states, widths and accessibility target are unchanged.
+
+| Original | As built |
+|---|---|
+| Navy header, light sidebar | White top bar, navy sidebar. The sidebar lists every page a person can open, in named groups with waiting counts. |
+| Horizontal NPTEL tabs | Removed. Each page has its own menu entry. Tabs appear only inside one record, such as a course or a staff member. |
+| Home, NPTEL, Technical Talks and so on as top-level entries | Home and My tasks first, then My NPTEL courses, Department office, Special cases, Department records, Institution or Administration, by role. Technical Talks and External Events stay placeholders, listed on the Help page under Coming later. |
+| Page descriptions only | A course shows its seven stages, who acts at each, and one next step. Applications and imports are numbered steps. |
+| Browser confirmation boxes | In-page dialogs that name the consequence. |
+| Header search | Ctrl K finds pages, courses and people. |
+| Help and rules | How AKUS works shows the whole process, a guide for each role, common questions, the terms and every page. |
+
+Colors, type and spacing are defined in `apps/web/src/styles/tokens.css`. Inter is served by AKUS.
+
+## Original specification
+
 Professional calm academic institutional application, not generic AI/vibe-coded demo, excessive gradients, giant single-page forms, oversized cards or decorative metrics. Light surfaces, deep navy header, subtle varied contextual palettes. Reference screenshot bundled if available; use as structural inspiration, not pixel-perfect requirement. Shared 64px desktop header: top-left hamburger, AKUS brand, AY selector right, notification bell and account menu. Left sliding collapsible sidebar 260–280px with name/designation/department/avatar or initials and role-aware navigation: Home, NPTEL, Technical Talks, External Events, Notifications, Settings, Help & Support; reviewer/department/admin workspaces clearly separate from personal. Close sidebar to expand content. On mobile drawer overlay traps focus/restores focus, no background keyboard focus. Breadcrumbs, page title, horizontal NPTEL route navigation Overview | Explore | Applications | Compliance | History. Major clicks navigate to distinct addressable pages with browser history and deep links, do not consolidate into giant dashboard. Short confirmations/preferences may use dialogs; complex workflows dedicated pages.
 
 Tokens: header #162C47, canvas #F7F9FC, white surface #FFFFFF, sidebar #EDF2F8, subtle #F3F6FA, selected #D8E5F7, action #1D4ED8 hover #1E40AF, strong #111827, body #243247, secondary #536176, border #DCE3EC, focus #2563EB. Approved #065F46 on #ECFDF5; pending #92400E on #FFFBEB; rejected #991B1B on #FEF2F2; info #1E40AF on #EFF6FF; disabled accessible muted on #F1F4F8. Blue apps, green compliance, lavender activity, amber deadlines, slate history. Status not color alone. Inter or licensed/system sans; H1 28–32, section 20–24, subsection 16–18, body 14–16, table metadata 12–14, captions 12–13px. Base spacing 4px; desktop padding 24–32, mobile 16, content gaps 16–24, rows 44–48, controls ~40 and touch 44, cards 8–12 radius, buttons 6–8. Restrained borders/shadows, not cards everywhere. Functional transitions 150–250ms reduced-motion respected.

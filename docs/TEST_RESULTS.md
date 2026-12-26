@@ -399,3 +399,37 @@ One click journey found a quota page that briefly showed the earlier capacity af
 The first full run failed two assertions: the contention script expected an earlier message, and a certificate test matched the wrong element. Both tests were corrected.
 
 akus-freshclam.service still fails its self-test as recorded at 0080.
+
+0082 · The complete native suite on the final source exited 0, run as two parts: 33 Chromium tests (15 session and page, 12 workflow, 1 rollover, 5 certificate), contention races, clean npm ci, HTTP, live NPTEL and SWAYAM retrieval, scanner and separate restore. Logs .local/release-0082/logs/native-*.log.
+
+Unit 11/11, UI components 34/34, 11 SQL suites on 30 migrations with static query analysis, lint, typecheck, build and web DOM checks passed. The compiled service denied 158 unsigned methods.
+
+229 role pages opened at 1440 and 390 pixels on the final layout: no overflow, console error or failed request. Axe reported zero findings on them at both widths. An earlier build of the redesign passed the same page walk at 1024 and 768.
+
+83 screens of an almost empty institution opened without an error. 37 interaction checks passed: keyboard, quick find, back, unsaved changes, field errors, menu, drawer and 320 pixel width.
+
+Release patch .local/release-0082/release-0082.patch SHA-256 7d48f5fa17e7a39942d19f0ded96fcb409f229923714e6612e6894affd053bda applies to 7b67565.
+
+An earlier run failed one workflow by timeout when parallel checks used up the memory of the shared computer. The same workflow passed before it and in the final run.
+
+That shortage stopped the live scanner at 21:07:46 IST on 26 December. It restarted itself and was ready about 20 seconds later. The application kept running. Later runs used a memory limit.
+
+akus-freshclam.service still fails its self-test as recorded at 0080.
+
+After checkpoint 0082 the exact final build opened the same 229 pages at 1440, 1024, 768 and 390 pixels. No overflow, console error, failed request or axe finding. Logs .local/release-0082/logs/f*.txt.
+
+0083 · Rehearsal on the restored live copy: migration committed, readiness ready, 176 pages opened as every recorded staff member with no error. Log .local/release-0082/deploy/rehearsal.log.
+
+Row counts before and after the live migration match except one audit event, the ledger entry and one retained Faculty appointment, as designed. Scheduled clean-up then removed completed work items older than seven days.
+
+Live checks: readiness ready, page, script, styles and fonts byte-identical to the build, unsigned session 401, Google sign-in redirect, sign-in page at 1440 and 390 pixels, scanner clean control, no error in the service log. No signed-in session was used on the live system.
+
+Backups backups/akus-1798300481333 and backups/akus-1798300637289 both passed a restore drill.
+
+akus-freshclam.service still fails its self-test as recorded at 0080.
+
+0084 · akus-freshclam.service succeeded: daily signatures 28202 to 28222. The scanner reloaded 3,628,216 signatures while running. The scanner check accepted a clean PDF, rejected the ClamAV test PDF and removed it.
+
+No private setting value is present in any tracked or new file. The cleaned history contains no database address or password.
+
+The first repaired update downloaded correctly, but the running scanner kept its old signatures because it lacked the same setting. It was corrected and the reload repeated.

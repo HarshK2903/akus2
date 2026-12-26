@@ -6,8 +6,11 @@ import {MemoryRouter} from 'react-router';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {WorkspaceRoutes} from '../../apps/web/src/main.tsx';
-import {Details,Table,Form,Workspace,type Session} from '../../apps/web/src/ui.tsx';
+import {WorkspaceRoutes} from '../../apps/web/src/app/routes.tsx';
+import {Form} from '../../apps/web/src/components/Form.tsx';
+import {Details} from '../../apps/web/src/components/Page.tsx';
+import {Table} from '../../apps/web/src/components/Table.tsx';
+import {Workspace,type Session} from '../../apps/web/src/lib/workspace.ts';
 
 afterEach(cleanup);
 it('preserves official identifiers in detail, table and search while labeling review states',()=>{
@@ -93,13 +96,13 @@ it('gives a newly bootstrapped Admin actionable setup with zero faculty and no y
  const user:Session={id,name:'Admin',employee_id:'A',official_email:'',designation:'Administrator',department:null,department_id:null,roles:['ADMIN'],review_permissions:{},csrf:''};
  client.setQueryData(['/admin/setup'],{departments:'0',active_years:'0',current_year_id:null,employed_staff:'1',faculty:'0',subjects:'0',teaching:'0',drc_appointments:'0',hod_appointments:'0',quota_policies:'0'});
  render(<MemoryRouter initialEntries={['/app/home']}><Workspace.Provider value={{user,year:'',years:[]}}><QueryClientProvider client={client}><WorkspaceRoutes defaultNptel/></QueryClientProvider></Workspace.Provider></MemoryRouter>);
- expect(screen.getByRole('heading',{name:'Institutional administration'})).toBeTruthy();
+ expect(screen.getByRole('heading',{level:1,name:'Administration'})).toBeTruthy();
  expect(screen.getByRole('link',{name:'Add department'}).getAttribute('href')).toBe('/admin/departments/new');
- expect(screen.getByRole('link',{name:/0 Faculty and DRC members/i})).toBeTruthy();
- fireEvent.click(screen.getByRole('link',{name:'Open setup checklist'}));
+ expect(screen.getByRole('link',{name:/0 Faculty and DRC members/})).toBeTruthy();
+ fireEvent.click(screen.getByRole('link',{name:'Open setup guide'}));
  expect(screen.getByText('No active year')).toBeTruthy();
  expect(screen.getByRole('link',{name:'Add academic year'}).getAttribute('href')).toBe('/admin/academic-years/new');
- expect(screen.getByText('0 current faculty / DRC')).toBeTruthy();
+ expect(screen.getByText('0 faculty members')).toBeTruthy();
  client.clear();
 });
 
@@ -109,6 +112,8 @@ it('offers certificate replacement only to its owner before the deadline and bef
  const page=(row:object)=>{
   client.setQueryData(['/certificates/'+id],{id,application_id:year,application_status:'APPROVED',staff_id:id,status:'PENDING_VERIFICATION',completion_days:0,version:1,evidence_version:1,...row});
   client.setQueryData(['/certificates/'+id+'/history'],[]);
+  // The certificate is shown inside the pages of its course.
+  client.setQueryData(['/applications/'+year],{id:year,title:'Course',status:'APPROVED',staff_id:id,certificate_id:id});
   return renderToStaticMarkup(<MemoryRouter initialEntries={['/app/nptel/certificates/'+id]}><Workspace.Provider value={{user,year,years:[]}}><QueryClientProvider client={client}><WorkspaceRoutes/></QueryClientProvider></Workspace.Provider></MemoryRouter>);
  };
  try{

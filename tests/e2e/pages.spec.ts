@@ -44,7 +44,7 @@ for(const [name,role,base] of workspaces)test.describe(name+' page inventory',()
     if(template==='/principal/overview'){
      // The department directory may list an empty department first. The faculty
      // directory links to visible people across all departments in the selected year.
-     await page.getByRole('navigation',{name:'Principal oversight'}).getByRole('link',{name:'Faculty',exact:true}).click();
+     await page.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('link',{name:'Faculty',exact:true}).click();
      await expect(page.locator('main h1')).toHaveText('Faculty');
      const member=page.locator('main table a[href^="/principal/faculty/"]').first();
      await expect(member).toBeVisible();
@@ -58,8 +58,8 @@ for(const [name,role,base] of workspaces)test.describe(name+' page inventory',()
      expect(response.status()).toBe(200);
      const {data:staff}=await response.json();
      expect(staff.id).toBe(id);
-     await expect(page.locator('main dd').filter({hasText:staff.employee_id}).first()).toHaveText(staff.employee_id);
-     await expect(page.getByRole('heading',{name:'Annual obligation',exact:true})).toBeVisible();
+     await expect(page.locator('main')).toContainText(staff.employee_id);
+     await expect(page.getByRole('heading',{name:'Annual completion',exact:true})).toBeVisible();
      await expect(page.getByRole('heading',{name:'Teaching subjects',exact:true})).toBeVisible();
     }
     for(const href of await page.locator('main a[href^="/"]').evaluateAll(links=>links.map(a=>(a as HTMLAnchorElement).pathname))){

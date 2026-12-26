@@ -18,7 +18,7 @@ flowchart LR
  R --> F
 ```
 
-**Assembly.** The root npm workspace includes apps/api, apps/web and packages/policy. Web entry.tsx mounts the query client and router. main.tsx selects public recovery, shared shell or a role workspace. ui.tsx owns transport, paging, versioned mutation feedback and cache invalidation. Fastify’s buildApp registers cookies, rate limiting for named routes, multipart limits, request IDs, headers, errors, auth, domain modules and built assets. Vite’s local proxy reproduces same-origin access in development. The installed user service runs the compiled API with its private configuration. [Module guide](03_CODEBASE_GUIDE.md)
+**Assembly.** The root npm workspace includes apps/api, apps/web and packages/policy. Web entry.tsx mounts the query client and router. app/App.tsx selects the public pages or the signed-in shell. app/routes.tsx lists every address, and app/sitemap.ts is the one source for the menu, breadcrumbs, quick find and the page list in Help. lib/workspace.ts and components/action.tsx own reads and mutations. Screens live in features, shared parts in components and the design in styles. Fastify’s buildApp registers cookies, rate limiting for named routes, multipart limits, request IDs, headers, errors, auth, domain modules and built assets. Vite’s local proxy reproduces same-origin access in development. The installed user service runs the compiled API with its private configuration. [Module guide](03_CODEBASE_GUIDE.md)
 
 ```mermaid
 sequenceDiagram

@@ -130,11 +130,11 @@ curl -fsS http://127.0.0.1:3000/health/live
 curl -fsS http://127.0.0.1:3000/health/ready
 ```
 
-Expect `{"status":"live"}` and `{"status":"ready"}`. The Admin opens `http://localhost:3000` on this host and signs in using the institutional Google account when prompted. An Admin-only account opens **Institutional administration**. Select **Open setup checklist** for record counts and the next setup action. Service readiness separately verifies the migration ledger.
+Expect `{"status":"live"}` and `{"status":"ready"}`. The Admin opens `http://localhost:3000` on this host and signs in using the institutional Google account when prompted. An Admin account opens **Administration**. **Setup guide** shows record counts and the next setup action. Service readiness separately verifies the migration ledger.
 
 ### Onboard in institutional order
 
-Use **All administration pages** to return to any register. From each register choose **Add**, or search for the existing record and open **View**. Enter official records yourself. The checklist counts the people holding effective Faculty or DRC appointments separately from the bootstrap Admin. Departmental coverage and teaching counts use the institutional calendar.
+The menu on the left opens every list. In each list choose **Add**, or search for the existing record and select its row. Enter official records yourself. The checklist counts the people holding effective Faculty or DRC appointments separately from the bootstrap Admin. Departmental coverage and teaching counts use the institutional calendar.
 
 | Who | Page | Record and check |
 |---|---|---|

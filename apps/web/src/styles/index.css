@@ -1,0 +1,9 @@
+/* The interface is styled in this order. Later files build on earlier ones. */
+@import './tokens.css';
+@import './base.css';
+@import './shell.css';
+@import './components.css';
+@import './records.css';
+@import './pages.css';
+@import './public.css';
+@tailwind utilities;

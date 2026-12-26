@@ -1,11 +1,11 @@
 # Codebase guide
 
-Start a request at apps/web/src/entry.tsx → main.tsx → the domain screen → ui.tsx request/useData/useAction. Follow the URL in [the API catalog](08_API_DOCUMENTATION.md) to the TS handler and into the named SQL function or table in [the database dictionary](07_DATABASE.md). Most domain code is functions and SQL rather than classes. DB functions are called by browser-visible actions, so typechecking the frontend alone cannot validate a policy change.
+Start a request at apps/web/src/entry.tsx → app/App.tsx → app/routes.tsx → the screen in features → `useData` in lib/workspace.ts or `useAction` in components/action.tsx. Follow the URL in [the API catalog](08_API_DOCUMENTATION.md) to the TS handler and into the named SQL function or table in [the database dictionary](07_DATABASE.md). Most domain code is functions and SQL rather than classes. DB functions are called by browser-visible actions, so typechecking the frontend alone cannot validate a policy change.
 
 | Directory | Responsibility |
 |---|---|
 | apps/api/src | HTTP process, institutional/academic handlers, authentication, provider and private storage |
-| apps/web/src | React pages, shared layout and forms |
+| apps/web/src | React application: `app` is the frame and routes, `features` the screens, `components` the shared parts, `lib` data and wording, `styles` the design |
 | packages/policy/src | Deterministic helpers shared on the server/test paths |
 | database/migrations | 30 ordered SQL migrations; runner-owned migration_history |
 | scripts | Native operations, checkpointing and verification |
@@ -49,25 +49,60 @@ Symbol names link to the declaring file. Local imports indicate direct code conn
 - [apps/web/package.json](../../apps/web/package.json) — Workspace dependency manifest and package identity.
 - [apps/web/postcss.config.mjs](../../apps/web/postcss.config.mjs) — PostCSS pipeline configuration.
 - [apps/web/public/akus-mark.png](../../apps/web/public/akus-mark.png) — Build-shipped institutional browser icon.
-- [apps/web/src/academic-details.tsx](../../apps/web/src/academic-details.tsx) — Teaching context, detailed compliance and academic history drilldowns. Symbols: `CourseDetail`, `PersonalObligation`, `Enrollment`, `EvidenceHistory`, `PriorOutcome`, `DepartmentHistory`, `DepartmentCompliance`, `QuotaRecord`, `TeachingContext`. Local imports: `../../../packages/policy/src/policy.ts`, `./ui.tsx`, `./participation.tsx`.
-- [apps/web/src/admin-records.tsx](../../apps/web/src/admin-records.tsx) — Staff histories, appointments, service reconciliation, calendar configuration, provider history and notifications. Symbols: `StaffHistory`, `Appointment`, `ProviderRecords`, `Reconciliation`, `AdminNotifications`, `YearConfiguration`, `InstitutionSettings`. Local imports: `./ui.tsx`.
-- [apps/web/src/admin-setup.tsx](../../apps/web/src/admin-setup.tsx) — Setup progress and action links based on authenticated institutional counts. Symbols: `setupSteps`, `AdminOverview`, `SetupChecklist`. Local imports: `./ui.tsx`.
-- [apps/web/src/admin.tsx](../../apps/web/src/admin.tsx) — Admin route tree, grouped navigation, edit/create catalogs, transfers, records and registers. Symbols: `Catalog`, `Entry`, `RecordDetail`, `Transfer`, `System`, `AdminNavigation`, `Administration`. Local imports: `./admin-records.tsx`, `./shared.tsx`, `./cases.tsx`, `./administration-actions.tsx`, `./admin-setup.tsx`, `./ui.tsx`.
-- [apps/web/src/administration-actions.tsx](../../apps/web/src/administration-actions.tsx) — Forms for imports, employment/authority changes, staff and teaching corrections. Symbols: `Imports`, `NewImport`, `ImportDetail`, `Authorities`, `Employment`, `EditStaff`, `TeachingRevision`. Local imports: `./ui.tsx`.
-- [apps/web/src/application-workflow.tsx](../../apps/web/src/application-workflow.tsx) — Course-to-draft submission and scope-aware application actions, versioned decisions and participation timeline. Symbols: `Eligibility`, `ApplicationStep`, `ApplicationRecord`, `PersonalCourses`, `PriorAttempts`. Local imports: `./ui.tsx`.
-- [apps/web/src/cases.tsx](../../apps/web/src/cases.tsx) — Case queues, reasoned decisions and official history for requests and reviews. Symbols: `CaseQueue`, `CaseDecision`, `CertificateCorrection`. Local imports: `./ui.tsx`.
-- [apps/web/src/dashboard.tsx](../../apps/web/src/dashboard.tsx) — Role home pages: what needs attention, progress and next steps.
-- [apps/web/src/format.tsx](../../apps/web/src/format.tsx) — Shared wording for dates, statuses, roles and codes. Browser tests import `when` from here.
-- [apps/web/src/prefetch.ts](../../apps/web/src/prefetch.ts) — Requests the records a page will need when its link is hovered, focused or opened.
-- [apps/web/src/entry.tsx](../../apps/web/src/entry.tsx) — Mount the React tree with the query client and browser router. Local imports: `./main.tsx`.
-- [apps/web/src/main.tsx](../../apps/web/src/main.tsx) — Public recovery/login pages, session-aware shell, role navigation, academic year, responsive drawer and route dispatch. Symbols: `Public`, `AccountMenu`, `Breadcrumb`, `Shell`, `WorkspaceRoutes`, `Home`, `Notifications`, `Office`, `App`. Local imports: `./shared.tsx`, `./oversight.tsx`, `./ui.tsx`, `./nptel.tsx`, `./admin.tsx`, `./settings.tsx`, `./style.css`.
-- [apps/web/src/nptel.tsx](../../apps/web/src/nptel.tsx) — Personal and departmental academic route tree, offerings, review queues and related lists. Symbols: `listTitle`, `List`, `FacultySummary`, `Overview`, `ImportCourse`, `Offering`, `Draft`, `Application`, `Extension`, `Upload`, `Certificate`, `Compliance`, `Quotas`, `Academic`. Local imports: `../../../packages/policy/src/policy.ts`, `./academic-details.tsx`, `./application-workflow.tsx`, `./oversight.tsx`, `./cases.tsx`, `./participation.tsx`, `./ui.tsx`, `./settings.tsx`.
-- [apps/web/src/oversight.tsx](../../apps/web/src/oversight.tsx) — Principal institutional navigation, drilldowns, filterable reports and exports. Symbols: `List`, `FacultyDetails`, `Department`, `Detail`, `Principal`, `DepartmentFaculty`. Local imports: `./ui.tsx`, `./settings.tsx`.
-- [apps/web/src/participation.tsx](../../apps/web/src/participation.tsx) — External evidence and certificate forms, verification, review/correction and extension controls. Symbols: `Participation`, `Mappings`, `OfferingQuota`, `ParticipationDocuments`, `Schedule`. Local imports: `../../../packages/policy/src/policy.ts`, `./ui.tsx`.
-- [apps/web/src/settings.tsx](../../apps/web/src/settings.tsx) — Role-aware personal settings, official correction requests, personal skills and preferences. Symbols: `Profile`, `Requests`, `RequestDetail`, `NewRequest`, `Settings`, `Report`, `Preferences`. Local imports: `./ui.tsx`.
-- [apps/web/src/shared.tsx](../../apps/web/src/shared.tsx) — Notifications, tasks, search, Google binding details, help and service operations. Symbols: `Tasks`, `NotificationDetail`, `HelpPolicies`, `IdentityLinks`, `IdentityDetail`, `Operations`, `Search`. Local imports: `./ui.tsx`.
-- [apps/web/src/style.css](../../apps/web/src/style.css) — Institutional color tokens, responsive shell, form and table layout, focus, status and reduced motion.
-- [apps/web/src/ui.tsx](../../apps/web/src/ui.tsx) — Shared fetch/envelopes, pagination, form feedback, pending/retry state and accessible tables. Symbols: `adminOnly`, `HttpError`, `request`, `Workspace`, `useWorkspace`, `useData`, `Message`, `Result`, `Page`, `yearPath`, `WLink`, `display`, `Details`, `Table`, `useAction`, `Form`.
+- [apps/web/src/entry.tsx](../../apps/web/src/entry.tsx) — Mounts React with the query client, the router and the confirmation dialog.
+- [apps/web/src/lib/api.ts](../../apps/web/src/lib/api.ts) — Fetch, response envelopes, retries and the error type.
+- [apps/web/src/lib/workspace.ts](../../apps/web/src/lib/workspace.ts) — Session, academic year, permissions helpers, `useData`, year-aware addresses and the unsaved-changes flag.
+- [apps/web/src/lib/format.ts](../../apps/web/src/lib/format.ts) — Shared wording for dates, statuses, roles and codes. Browser tests import `when` from here.
+- [apps/web/src/lib/prefetch.ts](../../apps/web/src/lib/prefetch.ts) — Requests the records a page will need when its link is hovered, focused or opened.
+- [apps/web/src/lib/journey.ts](../../apps/web/src/lib/journey.ts) — The seven stages of a course, the next step for its owner, and what a course length counts for.
+- [apps/web/src/components/action.tsx](../../apps/web/src/components/action.tsx) — `useAction`: one mutation with pending state, field errors, version conflicts and a saved message.
+- [apps/web/src/components/Dialog.tsx](../../apps/web/src/components/Dialog.tsx) — In-page confirmation dialogs.
+- [apps/web/src/components/Feedback.tsx](../../apps/web/src/components/Feedback.tsx) — Loading, error, notice and empty states.
+- [apps/web/src/components/Form.tsx](../../apps/web/src/components/Form.tsx) — Fields, choice cards, field errors, focus on the first error and leave-page protection.
+- [apps/web/src/components/Journey.tsx](../../apps/web/src/components/Journey.tsx) — Course progress, wizards, next-step cards and timelines.
+- [apps/web/src/components/Nav.tsx](../../apps/web/src/components/Nav.tsx) — Links that keep the academic year and load ahead, counts and tabs.
+- [apps/web/src/components/Page.tsx](../../apps/web/src/components/Page.tsx) — Page heading, sections, two-column layout and record details.
+- [apps/web/src/components/Pick.tsx](../../apps/web/src/components/Pick.tsx) — A labeled filter above a list or in the top bar.
+- [apps/web/src/components/Status.tsx](../../apps/web/src/components/Status.tsx) — Status badges, meters, rings, avatars and icons.
+- [apps/web/src/components/Table.tsx](../../apps/web/src/components/Table.tsx) — Record lists: search, filters, sorting, pages, phone layout. The list view is kept when you go back.
+- [apps/web/src/app/App.tsx](../../apps/web/src/app/App.tsx) — Chooses between the public pages and the signed-in workspace.
+- [apps/web/src/app/Missing.tsx](../../apps/web/src/app/Missing.tsx) — Address not found, inside the workspace.
+- [apps/web/src/app/Public.tsx](../../apps/web/src/app/Public.tsx) — Sign-in and recovery pages.
+- [apps/web/src/app/QuickFind.tsx](../../apps/web/src/app/QuickFind.tsx) — Ctrl K search for pages, courses and people.
+- [apps/web/src/app/Shell.tsx](../../apps/web/src/app/Shell.tsx) — Top bar, account menu, sidebar, phone drawer, breadcrumbs, messages and focus after navigation.
+- [apps/web/src/app/Sidebar.tsx](../../apps/web/src/app/Sidebar.tsx) — Menu for the roles a person holds, with waiting counts.
+- [apps/web/src/app/routes.tsx](../../apps/web/src/app/routes.tsx) — Every signed-in address and who may open it.
+- [apps/web/src/app/sitemap.ts](../../apps/web/src/app/sitemap.ts) — The site map. The menu, breadcrumbs, quick find and the help page all read it.
+- [apps/web/src/features/home.tsx](../../apps/web/src/features/home.tsx) — Role home pages and My tasks.
+- [apps/web/src/features/metrics.tsx](../../apps/web/src/features/metrics.tsx) — Figures shown on overviews.
+- [apps/web/src/features/process.tsx](../../apps/web/src/features/process.tsx) — The whole process in nine stages and who does each.
+- [apps/web/src/features/help.tsx](../../apps/web/src/features/help.tsx) — How AKUS works, guides for each role, questions, and the rules.
+- [apps/web/src/features/courses.tsx](../../apps/web/src/features/courses.tsx) — Find a course, course and session records, eligibility, and the three application steps.
+- [apps/web/src/features/my-nptel.tsx](../../apps/web/src/features/my-nptel.tsx) — My courses, applications, active courses, certificates, extensions and past years.
+- [apps/web/src/features/my-course.tsx](../../apps/web/src/features/my-course.tsx) — One course: overview, dates and exam, documents, certificate, seat and history.
+- [apps/web/src/features/withdraw.tsx](../../apps/web/src/features/withdraw.tsx) — Leave a course or discard a draft.
+- [apps/web/src/features/certificate-form.tsx](../../apps/web/src/features/certificate-form.tsx) — Certificate details and PDF, for upload and replacement.
+- [apps/web/src/features/certificates.tsx](../../apps/web/src/features/certificates.tsx) — Certificate record, verification, subject links and correction.
+- [apps/web/src/features/extensions.tsx](../../apps/web/src/features/extensions.tsx) — Request and decide more time.
+- [apps/web/src/features/requirements.tsx](../../apps/web/src/features/requirements.tsx) — Annual requirement, subject Silver and prior attempts.
+- [apps/web/src/features/office.tsx](../../apps/web/src/features/office.tsx) — Department office of the DRC Head and HoD: overview, queues, decisions and records.
+- [apps/web/src/features/people.tsx](../../apps/web/src/features/people.tsx) — Faculty lists and one person's progress.
+- [apps/web/src/features/seats.tsx](../../apps/web/src/features/seats.tsx) — Default seats, seats by course and the seat ledger.
+- [apps/web/src/features/cases.tsx](../../apps/web/src/features/cases.tsx) — Special case queues and their decisions.
+- [apps/web/src/features/next-case.tsx](../../apps/web/src/features/next-case.tsx) — Opens the next waiting case after a decision.
+- [apps/web/src/features/reports.tsx](../../apps/web/src/features/reports.tsx) — Completion report and past reports.
+- [apps/web/src/features/principal.tsx](../../apps/web/src/features/principal.tsx) — Institution overview, departments, risks and audit for the Principal.
+- [apps/web/src/features/notices.tsx](../../apps/web/src/features/notices.tsx) — Notifications and search results.
+- [apps/web/src/features/settings.tsx](../../apps/web/src/features/settings.tsx) — Profile, preferences and correction requests.
+- [apps/web/src/features/admin/routes.tsx](../../apps/web/src/features/admin/routes.tsx) — Admin addresses.
+- [apps/web/src/features/admin/overview.tsx](../../apps/web/src/features/admin/overview.tsx) — Administration overview and the seven-step setup guide.
+- [apps/web/src/features/admin/registers.tsx](../../apps/web/src/features/admin/registers.tsx) — Departments, years, staff, subjects and teaching: lists, new entries and records.
+- [apps/web/src/features/admin/staff.tsx](../../apps/web/src/features/admin/staff.tsx) — One staff record: roles, teaching, employment, departments, Google account and changes.
+- [apps/web/src/features/admin/authority.tsx](../../apps/web/src/features/admin/authority.tsx) — Role appointments and acting HoD.
+- [apps/web/src/features/admin/imports.tsx](../../apps/web/src/features/admin/imports.tsx) — Upload, check and save official files.
+- [apps/web/src/features/admin/system.tsx](../../apps/web/src/features/admin/system.tsx) — System health, scheduled work, course records, audit history and institution settings.
+- [apps/web/src/styles](../../apps/web/src/styles/index.css) — `tokens`, `base`, `shell`, `components`, `records`, `pages` and `public`, loaded in that order by `index.css`. Colors and sizes are defined once in [tokens.css](../../apps/web/src/styles/tokens.css).
+- [apps/web/src/fonts](../../apps/web/src/fonts/OFL.txt) — Inter, served by AKUS itself, with its open font license.
 - [apps/web/vite.config.ts](../../apps/web/vite.config.ts) — Web bundling, local development server and API/auth proxy.
 - [eslint.config.mjs](../../eslint.config.mjs) — Repository lint rules.
 - [package-lock.json](../../package-lock.json) — Pinned workspace resolution, integrity and dependency graph.
@@ -95,19 +130,21 @@ Symbol names link to the declaring file. Local imports indicate direct code conn
 
 ## Common change paths
 
-- Quota or review transition: application-workflow.tsx and nptel.tsx → academic.ts or lifecycle.ts → database/migrations/003_workflows.sql and later redefinitions. Run academic_workflow.sql, contention and the affected mutation workflow.
-- Certificate intake: participation.tsx → evidence.ts → private-file.ts → immutable evidence_files. review.ts and correction-files.ts handle authorized changes. Credits flow to annual_progress and subject_progress and the Principal read models.
-- Staff provisioning: admin.tsx or administration-actions.tsx → institution.ts/addStaff or imports.ts → staff_members, employment_periods, department_assignments and role_appointments. Reassess through SQL triggers and reporting views.
-- Notification: transition SQL → notifications and durable work → notification_deliveries → recipient_notifications → shared.tsx. A persisted event and a delivered inbox row are distinct observations.
+- Quota or review transition: features/courses.tsx, features/office.tsx and features/seats.tsx → academic.ts or lifecycle.ts → database/migrations/003_workflows.sql and later redefinitions. Run academic_workflow.sql, contention and the affected mutation workflow.
+- Certificate intake: features/certificate-form.tsx and features/certificates.tsx → evidence.ts → private-file.ts → immutable evidence_files. review.ts and correction-files.ts handle authorized changes. Credits flow to annual_progress and subject_progress and the Principal read models.
+- Staff provisioning: features/admin/registers.tsx, staff.tsx or imports.tsx → institution.ts/addStaff or imports.ts → staff_members, employment_periods, department_assignments and role_appointments. Reassess through SQL triggers and reporting views.
+- Notification: transition SQL → notifications and durable work → notification_deliveries → recipient_notifications → features/notices.tsx. A persisted event and a delivered inbox row are distinct observations.
+- A page, its menu entry, its breadcrumb and its line in Help: app/sitemap.ts and app/routes.tsx. Add both, or the page has no place in the menu.
+- Wording of the process, stages or role guides: lib/journey.ts, features/process.tsx and features/help.tsx.
 - Release: package.json/build → compiled API and web dist → activated user service. Use ADMIN_GUIDE and OPERATIONS_RUNBOOK for the installed host.
 ## Workspace entry paths
 
 | Path family | First place to look |
 |---|---|
-| /, /login, /access-denied, /not-provisioned, /404 | main.tsx publicPages/Public, Shell and App; Fastify document fallback in server.ts |
-| /app/home, /app/tasks, /app/notifications and /app/settings | main.tsx/WorkspaceRoutes selects the shell and role landing. shared.tsx and settings.tsx implement common views and preferences; ui.tsx/adminOnly controls the Admin-only branch. |
-| /app/nptel | nptel.tsx dispatches the NPTEL workspace; application-workflow.tsx, participation.tsx, academic-details.tsx and cases.tsx handle the record-specific screens. |
-| /drc, /hod, /principal | oversight.tsx and related detail/case components. Departmental queues, quotas and decisions differ from the Principal’s institution-wide read/report views. |
-| /admin/overview, /admin/setup/checklist and /admin/* | admin.tsx dispatches. admin-setup.tsx uses institutional counts, admin-records.tsx resolves record pages, and administration-actions.tsx owns many forms and the four downloadable template types. |
+| /, /login, /access-denied, /not-provisioned, /404 | app/Public.tsx and app/App.tsx; Fastify document fallback in server.ts |
+| /app/home, /app/tasks, /app/notifications, /app/settings and /app/help | features/home.tsx, notices.tsx, settings.tsx and help.tsx. lib/workspace.ts/adminOnly identifies an Admin without a personal workspace. |
+| /app/nptel | features/my-nptel.tsx, courses.tsx, my-course.tsx, certificates.tsx, extensions.tsx and requirements.tsx. |
+| /drc, /hod, /principal | features/office.tsx serves both department roles, with seats.tsx, cases.tsx, people.tsx and reports.tsx. features/principal.tsx is read-only across the institution. |
+| /admin/overview, /admin/setup/checklist and /admin/* | features/admin/routes.tsx dispatches to overview, registers, staff, authority, imports and system. |
 
 The expected page templates live in master §23. tests/e2e/pages.spec.ts reads that inventory and follows real links to resolve dynamic records. [Tested navigation and fixture gaps](13_TESTING.md) records the observed coverage by role.

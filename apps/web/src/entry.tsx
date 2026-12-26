@@ -2,9 +2,9 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter} from 'react-router';
 import {QueryCache,QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {App} from './main.tsx';
-import {HttpError} from './ui.tsx';
-import {worthRetrying} from './prefetch.ts';
+import {App} from './app/App.tsx';
+import {HttpError} from './lib/api.ts';
+import {worthRetrying} from './lib/prefetch.ts';
 
 const client:QueryClient=new QueryClient({
  // An ended session is noticed by whichever page asks first, then the workspace returns to sign-in.

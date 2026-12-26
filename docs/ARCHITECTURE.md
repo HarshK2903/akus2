@@ -5,7 +5,7 @@ React → typed HTTP client → Fastify authentication/authorization → applica
 Recommended repository:
 ```
 AGENTS.md README.md package.json package-lock.json tsconfig.base.json eslint.config.js .env.example .gitignore .node-version
-apps/web/src/{app/{router,providers,layouts,guards},features/{auth,home,faculty,nptel,drc,hod,principal,admin,compliance,certificates,extensions,notifications,settings,technical-talks,external-events},components/{ui,navigation,forms,tables,charts,feedback,evidence},lib/{api,dates,validation,permissions},hooks,styles,main.tsx}
+apps/web/src/{entry.tsx,app/{App,Shell,Sidebar,QuickFind,Public,routes,sitemap},features/{home,help,courses,my-nptel,my-course,certificates,extensions,requirements,office,seats,cases,people,reports,principal,notices,settings,admin/},components/,lib/{api,workspace,format,prefetch,journey},styles/,fonts/}
 apps/api/src/{app.ts,server.ts,config,plugins,middleware,modules/{auth,identity,employment,departments,academic-years,teaching,authority,imports,courses,quotas,applications,participation,certificates,deadlines,extensions,compliance,reports,notifications,corrections,audit},infrastructure/{database,evidence-storage,google,swayam,scheduler,logging,security},shared}
 packages/{contracts,domain-types,configuration}
 database/{migrations,reference-data,queries,test-fixtures}

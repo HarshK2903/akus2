@@ -1,4 +1,4 @@
-import {withPages} from './sessions.ts';
+import {agree,choose,withPages} from './sessions.ts';
 import fs from 'node:fs';
 import {test,expect,type Page,type Browser} from '@playwright/test';
 import {z} from 'zod';
@@ -22,16 +22,16 @@ test('timely extension is authorized once and an expired application cannot requ
  await owner.getByLabel('Requested completion date').fill(c.requestedDate);
  await owner.getByLabel('Reason',{exact:true}).fill('Documented delay in this isolated case');
  await owner.getByRole('button',{name:'Submit request'}).click();
- await expect(owner.getByRole('heading',{name:'Extension decision'})).toBeVisible();
+ await expect(owner.getByText('Waiting for a decision.')).toBeVisible();
  const id=new URL(owner.url()).pathname.split('/').at(-1)!;
  expect((await records(owner,'/extensions/'+id)).may_review).toBe(false);
  expect((await records(hod,'/extensions/'+id)).may_review).toBe(true);
  await drc.goto('/drc/extensions/'+id);
- await expect(drc.getByRole('button',{name:'Record extension decision'})).toBeVisible();
- await hod.goto('/hod/extensions/'+id);await hod.getByLabel('Decision',{exact:true}).selectOption('APPROVE');
+ await expect(drc.getByRole('button',{name:'Approve new deadline'})).toBeVisible();
+ await hod.goto('/hod/extensions/'+id);await choose(hod,'Approve');
  await hod.getByLabel('Authorized completion date').fill(c.requestedDate);
  await hod.getByLabel('Reason',{exact:true}).fill('Authorized isolated extension');
- await hod.getByRole('button',{name:'Record extension decision'}).click();
+ await hod.getByRole('button',{name:'Approve new deadline'}).click();
  await expect.poll(async()=>(await records(owner,'/extensions/'+id)).status).toBe('APPROVED');
  expect((await records(owner,'/applications/'+c.timelyApplication)).effective_date).toBe(c.requestedDate);
  expect((await records(owner,'/applications/'+c.timelyApplication+'/deadline-history')).filter((e:{event:string})=>e.event==='APPROVED')).toHaveLength(1);
@@ -50,18 +50,16 @@ test('timely extension is authorized once and an expired application cannot requ
   await owner.goto('/app/nptel'+app);
   await owner.getByText('Withdraw application',{exact:true}).click();
   await owner.getByLabel('Withdrawal reason').fill('Faculty withdrew before documented fixture commencement');
-  owner.once('dialog',dialog=>dialog.accept());
-  await owner.getByRole('button',{name:'Confirm withdrawal'}).click();
+  await owner.getByRole('button',{name:'Confirm withdrawal'}).click();await agree(owner,'Withdraw');
   await expect.poll(async()=>(await records(owner,app)).status).toBe('WITHDRAWN');
   const review=(await records(hod,'/withdrawal-reviews')).find((row:{application_id:string})=>row.application_id===c.timelyApplication);
   expect(review.status).toBe('PENDING');
   expect((await records(owner,app+'/quota')).state).toBe('CONFIRMED');
   await hod.goto('/hod/withdrawals/'+review.id);
-  await hod.getByLabel('Decision',{exact:true}).selectOption('RELEASE');
+  await choose(hod,'Release the seat');
   await hod.getByLabel('Confirmed course commencement').fill(c.tomorrow);
   await hod.getByLabel('Decision reason and evidence reference').fill('Isolated chronology confirms withdrawal before commencement');
-  hod.once('dialog',dialog=>dialog.accept());
-  await hod.getByRole('button',{name:'Record decision'}).click();
+  await hod.getByRole('button',{name:'Record decision'}).click();await agree(hod,'Record decision');
   await expect.poll(async()=>(await records(owner,app+'/quota')).state).toBe('RELEASED');
   expect((await records(owner,app+'/quota')).id).toBe(seat.id);
  });
@@ -70,7 +68,7 @@ test('DRC recommendation survives delegated HoD final approval with both histori
  const c=input(),route='/applications/'+c.actingApplication;
  async function decide(office:string,reason:string){
   await reviewer.goto('/'+office+route);
-  await reviewer.getByLabel('Decision',{exact:true}).selectOption('APPROVE');
+  await choose(reviewer,'Approve');
   await reviewer.getByLabel('Academic decision reason').fill(reason);
   const timeline='**/api/v1'+route+'/timeline*';
   let release=()=>{},refreshStarted=false;
@@ -83,11 +81,11 @@ test('DRC recommendation survives delegated HoD final approval with both histori
   try{
    const [response]=await Promise.all([
     reviewer.waitForResponse(r=>r.url().endsWith(route+'/decisions')&&r.request().method()==='POST'),
-    reviewer.getByRole('button',{name:'Record decision'}).click()
+    reviewer.getByRole('button',{name:office==='hod'?'Approve application':'Approve and send to HoD'}).click()
    ]);
    expect(response.status(),await response.text()).toBe(200);
    if(office==='hod')await expect.poll(()=>refreshStarted).toBe(true);
-   await expect(reviewer.getByText('Decision recorded.',{exact:true})).toBeVisible();
+   await expect(reviewer.getByText(office==='hod'?'Application approved.':'Recommended. The HoD decides next.',{exact:true})).toBeVisible();
   }finally{
    release();
    if(office==='hod')await reviewer.unrouteAll({behavior:'wait'});
@@ -99,9 +97,9 @@ test('DRC recommendation survives delegated HoD final approval with both histori
  await admin.getByLabel('Delegating HoD appointment').selectOption(c.hodAppointment);
  await admin.getByLabel('Acting HoD',{exact:true}).selectOption(c.drc);
  await admin.getByLabel('Effective from').fill(c.today);
- await admin.getByLabel('Exclusive end date').fill(c.tomorrow);
+ await admin.getByLabel('Ends before').fill(c.tomorrow);
  await admin.getByLabel('Authorization reference and reason').fill('Isolated time-limited application authority');
- await admin.getByLabel('Decide applications, withdrawals and prior outcomes').check();
+ await admin.getByLabel('Decide applications, withdrawals and prior attempts').check();
  const [creation]=await Promise.all([
   admin.waitForResponse(r=>r.url().endsWith('/api/v1/delegations')&&r.request().method()==='POST'),
   admin.getByRole('button',{name:'Record authority'}).click()
@@ -116,11 +114,11 @@ test('DRC recommendation survives delegated HoD final approval with both histori
   expect(events.filter((e:{event:string,actor_role:string})=>e.event==='APPROVE').map((e:{actor_role:string})=>e.actor_role).sort()).toEqual(['DRC_HEAD','HOD']);
   expect((await records(reviewer,route+'/quota')).state).toBe('CONFIRMED');
   await admin.goto('/admin/delegations/'+grant.id);
-  await admin.getByLabel('Revocation reason and source').fill('End isolated acceptance appointment');
-  admin.once('dialog',dialog=>dialog.accept());
-  await admin.getByRole('button',{name:'Revoke authority'}).click();
+  await admin.getByText('End this authority',{exact:true}).click();
+  await admin.getByLabel('Reason and official source').fill('End isolated acceptance appointment');
+  await admin.getByRole('button',{name:'End authority'}).click();await agree(admin,'End authority');
   await expect(admin.getByText('Authority ended.',{exact:true})).toBeVisible();
-  await expect(admin.getByRole('button',{name:'Revoke authority'})).toHaveCount(0);
+  await expect(admin.getByText('End this authority',{exact:true})).toHaveCount(0);
   expect((await records(admin,'/delegations/'+grant.id)).revoked_at).toBeTruthy();
   revokedInPortal=true;
  }finally{if(!revokedInPortal){

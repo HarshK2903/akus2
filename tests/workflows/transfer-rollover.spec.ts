@@ -1,5 +1,5 @@
-import {withPages} from './sessions.ts';
-import {when} from '../../apps/web/src/format.tsx';
+import {agree,choose,withPages} from './sessions.ts';
+import {when} from '../../apps/web/src/lib/format.ts';
 import fs from 'node:fs';
 import {test,expect,type Page} from '@playwright/test';
 import {z} from 'zod';
@@ -24,9 +24,9 @@ test('transferred pending application is decided by the destination and releases
   await admin.getByRole('button',{name:'Record transfer'}).click();
   await expect.poll(async()=>(await read(owner,route)).responsible_department_id).toBe(c.destination);
   await head.goto('/hod/applications/'+c.application);
-  await head.getByLabel('Decision',{exact:true}).selectOption('REJECT');
+  await choose(head,'Reject');
   await head.getByLabel('Academic decision reason').fill(c.source);
-  head.once('dialog',d=>d.accept());await head.getByRole('button',{name:'Record decision'}).click();
+  await head.getByRole('button',{name:'Reject application'}).click();await agree(head,'Reject application');
   await expect.poll(async()=>(await read(owner,route)).status).toBe('REJECTED');
   const released=await read(owner,route+'/quota'),history=await read(owner,route+'/timeline');
   expect(released.quota_id).toBe(seat.quota_id);expect(released.id).toBe(seat.id);expect(released.state).toBe('RELEASED');
@@ -34,10 +34,10 @@ test('transferred pending application is decided by the destination and releases
   if(c.separateAfterTransfer){
    await admin.goto('/admin/staff/'+c.staff+'/employment');
    await expect(admin.getByRole('button',{name:'Add employment period'})).toHaveCount(0);
+   await admin.getByText('Record that this person has left',{exact:true}).click();
    await admin.getByLabel('Effective separation date').fill(c.date);
    await admin.getByLabel('Official reference and reason').fill(c.source);
-   admin.once('dialog',dialog=>dialog.accept());
-   await admin.getByRole('button',{name:'Record separation'}).click();
+   await admin.getByRole('button',{name:'Record separation'}).click();await agree(admin,'Record separation');
    await expect(admin.getByRole('button',{name:'Add employment period'})).toBeVisible();
    await expect(admin.getByRole('button',{name:'Record separation'})).toHaveCount(0);
    expect((await owner.request.get('/api/v1/auth/session')).status()).toBe(401);
@@ -52,9 +52,9 @@ test('transferred pending application is decided by the destination and releases
     expect(item.status).toBe('PENDING');
     const original=await read(head,'/applications/'+c.separationApplication+'/quota');
     await head.goto('/hod/separation-cases/'+item.id);
-    await head.getByLabel('Decision',{exact:true}).selectOption('RETAIN');
+    await choose(head,'Keep the seat as used');
     await head.getByLabel('Decision reason and evidence reference').fill('Unknown commencement chronology, retain originating seat');
-    head.once('dialog',d=>d.accept());await head.getByRole('button',{name:'Record decision'}).click();
+    await head.getByRole('button',{name:'Record decision'}).click();await agree(head,'Record decision');
     await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
     const after=await read(head,'/applications/'+c.separationApplication+'/quota');
     expect(after.id).toBe(original.id);expect(after.state).toBe('CONSUMED');
@@ -83,15 +83,15 @@ test('effective year activation preserves buffered participation and establishes
   const old=await read(owner,'/me/compliance/annual/'+c.oldYear);
   await admin.goto('/admin/academic-years/'+c.nextYear);
   await admin.getByLabel('Activation reason').fill(c.reference);
-  await admin.getByRole('button',{name:'Authorize activation on or after July 1'}).click();
+  await admin.getByRole('button',{name:'Authorize this year'}).click();
   await expect.poll(async()=>(await read(admin,'/academic-years/'+c.nextYear)).status).toBe('ACTIVE');
   if(c.pending){
    const target='/applications/'+c.pending,held=await read(owner,target+'/quota');
    expect(held.state).toBe('HELD');
    await admin.goto('/hod'+target+'?year='+c.nextYear);
-   await admin.getByLabel('Decision',{exact:true}).selectOption('APPROVE');
+   await choose(admin,'Approve');
    await admin.getByLabel('Academic decision reason').fill('Eligible outstanding participation within original buffer');
-   await admin.getByRole('button',{name:'Record decision'}).click();
+   await admin.getByRole('button',{name:'Approve application'}).click();
    await expect.poll(async()=>(await read(owner,target)).status).toBe('APPROVED');
    expect((await read(owner,target)).academic_year_id).toBe(c.oldYear);
    const confirmed=await read(owner,target+'/quota');expect(confirmed.id).toBe(held.id);expect(confirmed.state).toBe('CONFIRMED');
@@ -110,7 +110,7 @@ test('effective year activation preserves buffered participation and establishes
   await owner.getByLabel('Requested completion date').fill(later.toISOString().slice(0,10));
   await owner.getByLabel('Reason',{exact:true}).fill('Provider certificate issuance delay in the prior academic year');
   await owner.getByRole('button',{name:'Submit request'}).click();
-  await expect(owner.getByRole('heading',{name:'Extension decision'})).toBeVisible();
+  await expect(owner.getByText('Waiting for a decision.')).toBeVisible();
   const extension=await read(owner,'/extensions/'+new URL(owner.url()).pathname.split('/').at(-1));
   expect(extension.application_id).toBe(c.oldApplication);expect(extension.previous_date).toBe(prior.effective_date);
   expect((await read(owner,route)).academic_year_id).toBe(c.oldYear);

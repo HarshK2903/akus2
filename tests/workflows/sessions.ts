@@ -1,5 +1,12 @@
 import {test,type Browser,type BrowserContext,type Page} from '@playwright/test';
 
+/** Chooses one of the decision cards by its first words. */
+export async function choose(page:Page,option:string){await page.getByRole('radio',{name:new RegExp('^'+option)}).check();}
+/** Answers the question that opens inside the page before a lasting change. */
+export async function agree(page:Page,action:string){await page.getByRole('dialog').getByRole('button',{name:action,exact:true}).click();}
+/** The six points a reviewer confirms, by the key AKUS stores. */
+export const confirmed:Record<string,string>={authenticity:'The certificate is on the official page',name:'The name matches',course:'The course matches',score:'The score matches',classification:'The type matches',timeliness:'The dates are in time'};
+
 export async function withPages(browser:Browser,baseURL:string|undefined,states:(string|undefined)[],work:(...pages:Page[])=>Promise<void>){
  const contexts:BrowserContext[]=[];
  const failures:unknown[]=[];

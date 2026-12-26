@@ -1,5 +1,5 @@
-import {withPages} from './sessions.ts';
-import {when} from '../../apps/web/src/format.tsx';
+import {agree,choose,withPages} from './sessions.ts';
+import {when} from '../../apps/web/src/lib/format.ts';
 import fs from 'node:fs';
 import {test,expect,type Page} from '@playwright/test';
 import {z} from 'zod';
@@ -9,8 +9,9 @@ const config=z.object({
 });
 const file=process.env.AKUS_E2E_PROVISIONING_CASE;
 test.skip(!file,'Supply a new authorized isolated staff record and its teaching allocation.');
+const names:Record<string,string>={departments:'department',subjects:'subject',staff:'staff member','academic-years':'academic year','teaching-assignments':'teaching assignment'};
 async function saved(page:Page,resource:string){
- await page.getByRole('button',{name:'Save official record'}).click();
+ await page.getByRole('button',{name:'Save '+names[resource],exact:true}).click();
  await expect(page).toHaveURL(new RegExp('/admin/'+resource+'/[0-9a-f-]{36}(?:\\?|$)'));
  return new URL(page.url()).pathname.split('/').at(-1)!;
 }
@@ -24,10 +25,10 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
   await p.goto('/admin/staff/new');
   for(const [label,value] of Object.entries({'Official employee ID':input.employeeId,'Official name':input.staffName,'Official cmrit.ac.in email':input.email,Designation:input.designation,'Joining date':input.joiningDate,'Official record reference':input.source}))await p.getByLabel(label,{exact:true}).fill(value);
   await p.getByLabel('Department',{exact:true}).selectOption(department);
-  await p.getByLabel('Authorized appointment').selectOption('FACULTY');
+  await p.getByLabel('First role').selectOption('FACULTY');
   const staff=await saved(p,'staff');
   await p.goto('/admin/subjects/new');await p.getByLabel('Subject code').fill(input.subjectCode);
-  await p.getByLabel('Canonical subject name').fill(input.subjectName);
+  await p.getByLabel('Official subject name').fill(input.subjectName);
   const subject=await saved(p,'subjects');
   await test.step('Correct a sourced employment date',async()=>{
    await p.goto('/admin/staff/'+staff+'/employment');
@@ -36,18 +37,18 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
    const newDate=corrected.toISOString().slice(0,10);
    await p.getByLabel('Corrected joining date').fill(newDate);
    await p.getByLabel('Official source and reason for the date correction').fill('Isolated roster date correction');
-   await p.getByRole('button',{name:'Save corrected employment dates'}).click();
+   await p.getByRole('button',{name:'Save corrected dates'}).click();
    await expect(p.getByText('Correct dates for the period beginning '+when(newDate))).toBeVisible();
    const history=await p.request.get('/api/v1/staff/'+staff+'/employment');
    expect((await history.json()).data[0].joining_date).toBe(newDate);
   });
   await p.goto('/admin/teaching-assignments/new');
-  await p.getByLabel('Staff member').selectOption(staff);await p.getByLabel('Canonical subject',{exact:true}).selectOption(subject);
-  await p.getByLabel('Academic year starting').selectOption(input.year);await p.getByLabel('First effective teaching date').fill(input.joiningDate);
+  await p.getByLabel('Staff member').selectOption(staff);await p.getByLabel('Subject',{exact:true}).selectOption(subject);
+  await p.getByRole('main').getByLabel('Academic year',{exact:true}).selectOption(input.year);await p.getByLabel('First effective teaching date').fill(input.joiningDate);
   await p.getByLabel('Official allocation reference').fill(input.source);const allocation=await saved(p,'teaching-assignments');
   await q.goto('/principal/faculty/'+staff+'?year='+input.year);
-  await expect(q.getByRole('heading',{name:'Annual obligation'})).toBeVisible();
-  await expect(q.getByRole('cell',{name:input.subjectName,exact:true})).toBeVisible();
+  await expect(q.getByRole('heading',{name:'Annual completion'})).toBeVisible();
+  await expect(q.getByText(input.subjectName,{exact:true})).toBeVisible();
   const response=await q.request.get('/api/v1/oversight/faculty/'+staff+'?year='+input.year);
   expect(response.status()).toBe(200);const {data}=await response.json();
   expect(data.department_id).toBe(department);expect(data.annual).toHaveLength(1);expect(data.annual[0].percent).toBe(0);
@@ -55,20 +56,22 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
   await test.step('Admin landing and setup navigation use official records',async()=>{
    await p.goto('/app/home');
    await expect(p).toHaveURL(/\/admin\/overview(?:\?|$)/);
-   await expect(p.getByRole('heading',{name:'Institutional administration'})).toBeVisible();
-   await expect(p.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('link',{name:'NPTEL',exact:true})).toHaveCount(0);
-   await p.getByRole('link',{name:'Open setup checklist'}).click();
-   await expect(p.getByRole('heading',{name:'Institutional setup readiness'})).toBeVisible();
+   await expect(p.getByRole('heading',{level:1,name:'Administration'})).toBeVisible();
+   await expect(p.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('link',{name:'Find a course',exact:true})).toHaveCount(0);
+   await p.getByRole('link',{name:'Open setup guide'}).click();
+   await expect(p.getByRole('heading',{level:1,name:'Setup guide'})).toBeVisible();
    await expect(p.getByRole('link',{name:'Add teaching assignment',exact:true})).toBeVisible();
    await p.goto('/app/settings/preferences');
-   await expect(p.getByLabel('Home opens')).toHaveCount(0);
+   await expect(p.getByRole('radiogroup',{name:'Page that opens after sign-in'})).toHaveCount(0);
   });
   await test.step('Correct and end an official teaching allocation',async()=>{
    await p.goto('/admin/teaching-assignments/'+allocation);
-   await expect(p.getByText(input.staffName,{exact:true})).toBeVisible();
+   await expect(p.getByText(input.staffName+' · '+input.employeeId,{exact:true})).toBeVisible();
+   await p.getByText('Correct a mistake in this assignment',{exact:true}).click();
    await p.getByLabel('Correction reason and official source').fill('Isolated revised allocation reference');
-   await p.getByRole('button',{name:'Reassess corrected allocation'}).click();
+   await p.getByRole('button',{name:'Save corrected assignment'}).click();
    await expect(p.getByText('Isolated revised allocation reference',{exact:true})).toBeVisible();
+   await p.getByText('Record that teaching has ended',{exact:true}).click();
    await p.getByLabel('Teaching end date').fill(input.joiningDate);
    await p.getByLabel('Official source',{exact:true}).fill('Isolated allocation closure');
    await p.getByRole('button',{name:'Record end of teaching'}).click();
@@ -77,8 +80,8 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
   await test.step('Appoint and revoke a departmental reviewer',async()=>{
    await p.goto('/admin/appointments/new');
    await p.getByLabel('Staff member',{exact:true}).selectOption(staff);
-   await p.getByLabel('Appointment',{exact:true}).selectOption('DRC_HEAD');
-   await p.getByLabel('Department (departmental roles only)').selectOption(department);
+   await p.getByLabel('Role',{exact:true}).selectOption('DRC_HEAD');
+   await p.getByLabel('Department',{exact:true}).selectOption(department);
    await p.getByLabel('Effective from').fill(input.joiningDate);
    await p.getByLabel('Authorization reference and reason').fill(input.source);
    const created=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/appointments'));
@@ -86,29 +89,29 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
    const response=await created;expect(response.status()).toBe(201);
    const {data:appointment}=await response.json();
    await p.goto('/admin/appointments/'+appointment.id);
-   await expect(p.getByText(input.staffName,{exact:true})).toBeVisible();
-   await p.getByLabel('Revocation reason and source').fill('Isolated end of appointment');
-   p.once('dialog',dialog=>dialog.accept());
-   await p.getByRole('button',{name:'Revoke authority'}).click();
-   await expect(p.getByRole('button',{name:'Revoke authority'})).toHaveCount(0);
+   await expect(p.getByRole('heading',{level:1,name:input.staffName,exact:true})).toBeVisible();
+   await p.getByText('End this authority',{exact:true}).click();
+   await p.getByLabel('Reason and official source').fill('Isolated end of appointment');
+   await p.getByRole('button',{name:'End authority'}).click();await agree(p,'End authority');
+   await expect(p.getByText('End this authority',{exact:true})).toHaveCount(0);
   });
   await test.step('Prepare a future July year and authorize its configured buffer',async()=>{
    const years=await p.request.get('/api/v1/academic-years');
    const next=1+Math.max(...(await years.json()).data.map((y:{start_date:string})=>Number(y.start_date.slice(0,4))));
    await p.goto('/admin/academic-years/new');
    await p.getByLabel('Start date (July 1)').fill(next+'-07-01');
-   await p.getByLabel('Authorized completion buffer in calendar months').fill('1');
+   await p.getByLabel('Extra calendar months to finish').fill('1');
    await p.getByLabel('Authorization reference').fill('Isolated calendar');
    const yearId=await saved(p,'academic-years');
-   await p.getByRole('link',{name:'Year configuration'}).click();
-   await p.getByLabel('Authorized buffer in calendar months').fill('2');
+   await p.getByRole('link',{name:'Change the extra months'}).click();
+   await p.getByLabel('Extra calendar months to finish').fill('2');
    await p.getByLabel('Authorization reference').fill('Isolated calendar amendment');
    await p.getByRole('button',{name:'Save year configuration'}).click();
    await expect(p.locator('dd').filter({hasText:/^2$/})).toBeVisible();
    await p.goto('/admin/academic-years/'+yearId);
    await p.getByLabel('Activation reason').fill('Isolated authorization for a future July start');
-   await p.getByRole('button',{name:'Authorize activation on or after July 1'}).click();
-   await expect(p.getByRole('button',{name:'Authorize activation on or after July 1'})).toHaveCount(0);
+   await p.getByRole('button',{name:'Authorize this year'}).click();
+   await expect(p.getByRole('button',{name:'Authorize this year'})).toHaveCount(0);
    await expect(p.getByText('Planned',{exact:true})).toBeVisible();
   });
  });
@@ -132,11 +135,10 @@ test('official correction reaches each appointed reviewer and the applicant inbo
    const notice=(await inbox.json()).data.find((r:{path:string})=>r.path==='/'+office+'/profile-requests/'+id);
    expect(notice).toBeDefined();
    await page.goto('/app/notifications/'+notice.id);
-   await page.getByRole('link',{name:'Open related record'}).click();
-   await page.getByLabel('Decision',{exact:true}).selectOption('APPROVE');
+   await page.getByRole('link',{name:'Open the record'}).click();
+   await choose(page,office==='hod'?'Recommend the correction':'Apply the correction');
    await page.getByLabel('Decision reason and evidence reference').fill(input.source);
-   page.once('dialog',d=>d.accept());
-   await page.getByRole('button',{name:'Record decision'}).click();
+   await page.getByRole('button',{name:'Record decision'}).click();await agree(page,'Record decision');
    await expect(page.getByText('Decision recorded.',{exact:true})).toBeVisible();
   }
   await owner.goto('/app/settings/requests/'+id);
@@ -158,7 +160,7 @@ test('faculty links a prior outcome to its approved participation and HoD resolv
  await withPages(browser,baseURL,['FACULTY','HOD'].map(role=>process.env['AKUS_E2E_'+role+'_STATE']),async(owner,head)=>{
   const app=(await (await owner.request.get('/api/v1/applications/'+expiredApplication)).json()).data;
   await owner.goto('/app/nptel/prior-attempts');
-  await owner.getByLabel('Canonical course').selectOption(app.canonical_id);
+  await owner.getByLabel('Which course did you take?').selectOption(app.canonical_id);
   await owner.getByLabel('Previous AKUS participation, if recorded').selectOption(app.id);
   await owner.getByLabel('Previous outcome').fill('Isolated prior participation ended without certification');
   await owner.getByLabel('Official evidence reference').fill('Disposable acceptance record');
@@ -167,9 +169,9 @@ test('faculty links a prior outcome to its approved participation and HoD resolv
   const response=await created;expect(response.status()).toBe(201);const {data:prior}=await response.json();expect(prior.application_id).toBe(app.id);
   await owner.goto('/app/nptel/prior-attempts/'+prior.id);await expect(owner.getByText('Awaiting decision',{exact:true})).toBeVisible();
   await head.goto('/hod/prior-outcomes/'+prior.id);
-  await head.getByLabel('Decision',{exact:true}).selectOption('VERIFIED_UNCERTIFIED');
+  await choose(head,'Ended without a certificate');
   await head.getByLabel('Decision reason and evidence reference').fill('Reviewed disposable prior participation');
-  head.once('dialog',d=>d.accept());await head.getByRole('button',{name:'Record decision'}).click();
+  await head.getByRole('button',{name:'Record decision'}).click();await agree(head,'Record decision');
   await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
   expect((await (await owner.request.get('/api/v1/applications/'+app.id)).json()).data.attempt_closed).toBe(true);
  });
@@ -181,9 +183,9 @@ test('HoD resolves a historical integrity case and releases only its originating
   const seat=async()=>(await (await head.request.get('/api/v1/applications/'+c.application+'/quota')).json()).data;
   const held=await seat();expect(held.state).toBe('HELD');
   await head.goto('/hod/integrity/'+c.integrity);
-  await head.getByLabel('Decision',{exact:true}).selectOption('INVALIDATE');
+  await choose(head,'Cancel the newer application');
   await head.getByLabel('Decision reason and evidence reference').fill('Isolated duplicate participation reviewed');
-  head.once('dialog',d=>d.accept());await head.getByRole('button',{name:'Record decision'}).click();
+  await head.getByRole('button',{name:'Record decision'}).click();await agree(head,'Record decision');
   await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
   const released=await seat();expect(released.id).toBe(held.id);expect(released.state).toBe('RELEASED');
  });

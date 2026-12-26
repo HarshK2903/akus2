@@ -1,0 +1,16 @@
+.public{min-height:100vh;display:grid;grid-template-columns:minmax(320px,44%) minmax(0,1fr)}
+.public-side{display:flex;flex-direction:column;gap:clamp(40px,11vh,120px);background:var(--navy);color:var(--navy-text);padding:36px clamp(28px,5vw,72px)}
+.public-side .brand img{width:40px;height:40px}
+.public-side>div{margin-block:auto}
+.public-lead{font-size:clamp(24px,2.4vw,32px);font-weight:660;line-height:1.25;letter-spacing:-.02em;color:#fff;max-width:20ch;margin-bottom:34px;text-wrap:balance}
+.public-path li{position:relative;display:flex;gap:16px;padding-bottom:24px}
+.public-path li>svg{box-sizing:content-box;padding:9px;border-radius:50%;background:var(--navy-raised);color:#fff}
+.public-path li:not(:last-child)::after{content:'';position:absolute;left:18px;top:42px;bottom:4px;width:2px;background:var(--navy-line)}
+.public-path strong,.public-path span{display:block}.public-path strong{color:#fff}.public-path div{padding-top:1px}
+.public>main{display:grid;place-items:center;padding:32px 24px}
+.public-card{width:100%;max-width:400px;display:grid;gap:18px}
+.public-card h1{font-size:28px}
+.button.google{min-height:48px;font-size:15.5px;border-color:var(--line-strong)}.public-card .button.primary{min-height:46px}
+.public-help{display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.public-help li{position:relative;padding-left:18px}.public-help li::before{content:'';position:absolute;left:3px;top:8px;width:6px;height:6px;border-radius:50%;background:#8ba0b8}
+@media (max-width:860px){.public{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.public-side{padding:16px 20px;gap:0}.public-side>div{display:none}.public>main{place-items:start center;padding:44px 20px}}

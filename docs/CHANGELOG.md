@@ -14,4 +14,6 @@
 
 0079–0080 · Faculty certificate replacement until the deadline and eligibility for every NPTEL subject area. Deployed on 25 December 2026.
 
-0081 · Corrected review routing, reviewer tasks and notices, acting HoD access, imports, error wording and record details. Rebuilt the screens around role home pages, progress steps and named records, and shortened page loading. Migration 030. Not deployed.
+0081 · Corrected review routing, reviewer tasks and notices, acting HoD access, imports, error wording and record details. Rebuilt the screens around role home pages, progress steps and named records, and shortened page loading. Migration 030. Deployed on 26 December 2026.
+
+0082 · Redesigned the whole interface: site map menu, role home pages with next steps, seven-stage course progress, numbered application and import steps, decision pages, quick find, help for each role, and phone layout. Front-end source divided into app, features, components, lib and styles. No server, database or rule change. Deployed on 26 December 2026.

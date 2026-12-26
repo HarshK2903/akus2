@@ -16,3 +16,6 @@ test-results/
 *.dump
 
 .local/ 
+
+# Raw conversation exports stay private.
+/docs/codex-history/
