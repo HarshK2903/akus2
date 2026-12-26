@@ -9,3 +9,7 @@ A faculty member's latest official department assignment during a reporting year
 The initial frontend build used read-only, locally installed packages copied or resolved in a temporary verification workspace. This permitted frontend typechecking and bundling without changing another project. Subsequent native releases installed the tracked lockfile cleanly, then compiled and ran the assembled application.
 
 An uncertain or enrolled pre-commencement voluntary withdrawal remains counted pending HoD chronology review. A post-commencement withdrawal retains the seat. Separation is handled by its own effective-date rules.
+
+Owner decisions of 25 December 2026. The subject Silver deadline is exactly two calendar years from the first official effective teaching assignment, not 30 June. Faculty may replace an incorrect certificate until the completion deadline; afterwards only the DRC Head or HoD may. Every NPTEL subject area is eligible, not only the five named ones. Verified certificates remain with reviewers, and a late replacement cannot make a late exam or issue date count.
+
+Workflow corrections of 26 December 2026, under the owner's instruction to correct flows that do not match the specification. The HoD decides an application when the department's only DRC Head is acting as HoD or is the applicant. A DRC Head keeps the Faculty role. A declared enrollment can be corrected but not erased. Duplicate teaching allocations are refused. None of these adds an approval stage or changes a deadline, quota or credit rule.

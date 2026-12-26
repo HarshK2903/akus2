@@ -62,7 +62,7 @@ race_decision extension 'extension changed'
 test "$(psql -XAtq -c "SELECT count(*) FROM audit_events WHERE resource='extension' AND event='APPROVED'")" = 1
 test "$(psql -XAtq -c 'SELECT count(*) FROM extension_requests x JOIN completion_deadlines d USING(application_id) WHERE x.requested_date=d.effective_date AND d.version=2')" = 1
 echo 'PASS two departmental reviewers produced one extension and one deadline change.'
-race_decision certificate 'Certificate review has already changed'
+race_decision certificate 'This certificate is already verified'
 test "$(psql -XAtq -c "SELECT count(*) FROM audit_events WHERE resource='certificate' AND event='VERIFIED'")" = 1
 test "$(psql -XAtq -c 'SELECT count(*) FROM annual_compliance_credits WHERE active')" = 1
 test "$(psql -XAtq -c "SELECT count(*) FROM quota_reservations WHERE state='CONSUMED'")" = 1

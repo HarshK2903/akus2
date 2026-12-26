@@ -1,11 +1,12 @@
 import {ArrowRight, BookOpen, Building2, CalendarDays, ClipboardList, FileSpreadsheet, Users} from 'lucide-react';
 import {Page, Result, WLink, useData, type Row} from './ui.tsx';
+import {when} from './format.tsx';
 
 function setupSteps(r:Row) {
  const departments=Number(r.departments);
  return [
   {name:'Departments', status:departments+' active', recorded:departments>0, help:'Use the official department code and name from the institutional directory.', path:'/admin/departments/new', action:'Add department'},
-  {name:'Academic year', status:Number(r.active_years)?'Active':r.current_year_id?'Awaiting activation':'No active year', recorded:Number(r.active_years)>0, help:'Enter the July 1 start and approved completion buffer. Open the year record to authorize activation.', path:r.current_year_id?'/admin/academic-years/'+r.current_year_id:'/admin/academic-years/new', action:r.current_year_id?'Review current year':'Add academic year'},
+  {name:'Academic year', status:Number(r.active_years)?'Active':r.current_year_id?'Awaiting activation':'No active year', recorded:Number(r.active_years)>0, help:Number(r.active_years)?'The current year is open for applications.':r.current_year_id?'The current year is recorded. Open it and authorize its activation.':(r.current_year_start?'The current academic year began on '+when(r.current_year_start)+' and is not recorded. Nobody can apply until it is added and activated. ':'')+'Enter the July 1 start and approved completion buffer. Open the year record to authorize activation.', path:r.current_year_id?'/admin/academic-years/'+r.current_year_id:'/admin/academic-years/new', action:r.current_year_id?'Review current year':'Add academic year'},
   {name:'Faculty roster', status:r.faculty+' current faculty / DRC', recorded:Number(r.faculty)>0, help:'Provision official employee IDs, institutional emails, joining dates and initial appointments in their departments.', path:'/admin/staff/new', action:'Add staff member'},
   {name:'Teaching subjects', status:r.subjects+' registered', recorded:Number(r.subjects)>0, help:'Use one subject code for each official subject. Teaching allocations refer to these records.', path:'/admin/subjects/new', action:'Add subject'},
   {name:'Teaching assignments', status:r.teaching+' allocations this year', recorded:Number(r.teaching)>0, help:'Link a staff member, subject and academic year using the first effective teaching date and official allocation reference.', path:'/admin/teaching-assignments/new', action:'Add teaching assignment'},
@@ -21,6 +22,7 @@ export function AdminOverview() {
    const steps=setupSteps(r),next=steps.find(step=>!step.recorded);
    const completed=steps.filter(step=>step.recorded).length;
    return <>
+    {Number(r.staff_without_role)>0&&<p className="notice pending"><strong>{r.staff_without_role} current staff {Number(r.staff_without_role)===1?'member has':'members have'} no role.</strong> They cannot use any workspace until an appointment is recorded. <WLink to="/admin/appointments/new">Record an appointment</WLink></p>}
     <div className="admin-summary">{[
      {Icon:Building2,value:r.departments,label:'Active departments',path:'/admin/departments'},
      {Icon:Users,value:r.faculty,label:'Faculty and DRC members',path:'/admin/staff'},

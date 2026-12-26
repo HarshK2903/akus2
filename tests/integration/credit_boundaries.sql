@@ -98,7 +98,7 @@ BEGIN
  INSERT INTO certificate_correction_files(certificate_id,file_id,actor_id,reason,received_at)
  VALUES(c.id,timely_file,head_id,'Timely correction document',(cutoff::timestamp AT TIME ZONE 'Asia/Kolkata'));
  INSERT INTO evidence_files(staff_id,storage_key,original_name,size,sha256,scan_status) VALUES(a.staff_id,gen_random_uuid(),'late.pdf',10,repeat('b',64),'CLEAN') RETURNING id INTO late_file;
- INSERT INTO certificate_correction_files(certificate_id,file_id,actor_id,reason) VALUES(c.id,late_file,head_id,'Isolated late record');
+ INSERT INTO certificate_correction_files(certificate_id,file_id,actor_id,reason) VALUES(c.id,late_file,a.staff_id,'Owner file received after the deadline');
  INSERT INTO evidence_files(staff_id,storage_key,original_name,size,sha256,scan_status,uploaded_at)
  VALUES(head_id,gen_random_uuid(),'other.pdf',10,repeat('c',64),'CLEAN',(cutoff::timestamp AT TIME ZONE 'Asia/Kolkata')) RETURNING id INTO other_file;
  IF EXISTS(SELECT FROM timely_certificate_files WHERE certificate_id=c.id AND file_id IN (other_file,late_file)) THEN RAISE EXCEPTION 'Wrong owner or late evidence exposed'; END IF;

@@ -111,6 +111,12 @@ BEGIN
  SELECT id INTO m FROM subject_obligations WHERE staff_id=faculty;
  SELECT id INTO old_emp FROM current_employment WHERE staff_id=faculty;
  SELECT start_date INTO d FROM subject_obligations WHERE id=m;
+ BEGIN
+  INSERT INTO teaching_assignments(staff_id,employment_id,department_id,subject_id,academic_year_id,start_date,source)
+  SELECT faculty,old_emp,dep,subject_id,yr.id,today(),'Entered twice' FROM subject_obligations WHERE id=m;
+  RAISE EXCEPTION USING ERRCODE='XX000',MESSAGE='Duplicate teaching accepted';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'This teaching assignment is already recorded%' THEN RAISE; END IF; END;
+ UPDATE teaching_assignments SET end_date=today()-1 WHERE staff_id=faculty;
  INSERT INTO teaching_assignments(staff_id,employment_id,department_id,subject_id,academic_year_id,start_date,source)
  SELECT faculty,old_emp,dep,subject_id,yr.id,today(),'Repeated teaching' FROM subject_obligations WHERE id=m;
  PERFORM reconcile_obligations();

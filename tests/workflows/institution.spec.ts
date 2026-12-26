@@ -1,4 +1,5 @@
 import {withPages} from './sessions.ts';
+import {when} from '../../apps/web/src/format.tsx';
 import fs from 'node:fs';
 import {test,expect,type Page} from '@playwright/test';
 import {z} from 'zod';
@@ -30,13 +31,13 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
   const subject=await saved(p,'subjects');
   await test.step('Correct a sourced employment date',async()=>{
    await p.goto('/admin/staff/'+staff+'/employment');
-   await p.getByText('Correct dates for the period beginning '+input.joiningDate).click();
+   await p.getByText('Correct dates for the period beginning '+when(input.joiningDate)).click();
    const corrected=new Date(input.joiningDate+'T12:00:00Z');corrected.setUTCDate(corrected.getUTCDate()-1);
    const newDate=corrected.toISOString().slice(0,10);
    await p.getByLabel('Corrected joining date').fill(newDate);
    await p.getByLabel('Official source and reason for the date correction').fill('Isolated roster date correction');
    await p.getByRole('button',{name:'Save corrected employment dates'}).click();
-   await expect(p.getByText('Correct dates for the period beginning '+newDate)).toBeVisible();
+   await expect(p.getByText('Correct dates for the period beginning '+when(newDate))).toBeVisible();
    const history=await p.request.get('/api/v1/staff/'+staff+'/employment');
    expect((await history.json()).data[0].joining_date).toBe(newDate);
   });
@@ -108,7 +109,7 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
    await p.getByLabel('Activation reason').fill('Isolated authorization for a future July start');
    await p.getByRole('button',{name:'Authorize activation on or after July 1'}).click();
    await expect(p.getByRole('button',{name:'Authorize activation on or after July 1'})).toHaveCount(0);
-   await expect(p.getByText('PLANNED',{exact:true})).toBeVisible();
+   await expect(p.getByText('Planned',{exact:true})).toBeVisible();
   });
  });
 });
@@ -136,10 +137,10 @@ test('official correction reaches each appointed reviewer and the applicant inbo
    await page.getByLabel('Decision reason and evidence reference').fill(input.source);
    page.once('dialog',d=>d.accept());
    await page.getByRole('button',{name:'Record decision'}).click();
-   await expect(page.getByText('Saved.',{exact:true})).toBeVisible();
+   await expect(page.getByText('Decision recorded.',{exact:true})).toBeVisible();
   }
   await owner.goto('/app/settings/requests/'+id);
-  await expect(owner.getByText('APPLIED',{exact:true})).toBeVisible();
+  await expect(owner.getByText('Applied',{exact:true})).toBeVisible();
   const session=await owner.request.get('/api/v1/auth/session');
   expect((await session.json()).data.designation).toBe('Corrected faculty designation');
   await owner.goto('/app/notifications');
@@ -164,12 +165,12 @@ test('faculty links a prior outcome to its approved participation and HoD resolv
   const created=owner.waitForResponse(r=>r.url().endsWith('/prior-outcome-reviews')&&r.request().method()==='POST');
   await owner.getByRole('button',{name:'Request review'}).click();
   const response=await created;expect(response.status()).toBe(201);const {data:prior}=await response.json();expect(prior.application_id).toBe(app.id);
-  await owner.goto('/app/nptel/prior-attempts/'+prior.id);await expect(owner.getByText('PENDING',{exact:true})).toBeVisible();
+  await owner.goto('/app/nptel/prior-attempts/'+prior.id);await expect(owner.getByText('Awaiting decision',{exact:true})).toBeVisible();
   await head.goto('/hod/prior-outcomes/'+prior.id);
   await head.getByLabel('Decision',{exact:true}).selectOption('VERIFIED_UNCERTIFIED');
   await head.getByLabel('Decision reason and evidence reference').fill('Reviewed disposable prior participation');
   head.once('dialog',d=>d.accept());await head.getByRole('button',{name:'Record decision'}).click();
-  await expect(head.getByText('Saved.',{exact:true})).toBeVisible();
+  await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
   expect((await (await owner.request.get('/api/v1/applications/'+app.id)).json()).data.attempt_closed).toBe(true);
  });
 });
@@ -183,7 +184,7 @@ test('HoD resolves a historical integrity case and releases only its originating
   await head.getByLabel('Decision',{exact:true}).selectOption('INVALIDATE');
   await head.getByLabel('Decision reason and evidence reference').fill('Isolated duplicate participation reviewed');
   head.once('dialog',d=>d.accept());await head.getByRole('button',{name:'Record decision'}).click();
-  await expect(head.getByText('Saved.',{exact:true})).toBeVisible();
+  await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
   const released=await seat();expect(released.id).toBe(held.id);expect(released.state).toBe('RELEASED');
  });
 });

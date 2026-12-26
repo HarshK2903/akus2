@@ -6,7 +6,7 @@ import type {FastifyInstance} from 'fastify';
 import {z} from 'zod';
 import {identity,problem} from './auth.ts';
 import {transaction} from './database.ts';
-import {visibleApplication} from './academic.ts';
+import {permittedRecords,visibleApplication} from './academic.ts';
 import {stagePdf} from './private-file.ts';
 import {uuid,date,version,reason,type Register} from './routes.ts';
 const root=path.resolve(process.env.EVIDENCE_STORAGE_PATH||'private-evidence');
@@ -20,7 +20,7 @@ export function participationDocuments(app:FastifyInstance,pool:pg.Pool,route:Re
     const {rowCount}=await db.query("SELECT FROM nptel_applications WHERE id=$1 AND staff_id=$2 AND NOT attempt_closed AND status IN ('DRAFT','PENDING_DRC_REVIEW','PENDING_HOD_REVIEW','APPROVED')",[id,actor.id]);if(!rowCount)throw problem(404,'Open application unavailable.');
     return actor;
    };
-   await transaction(pool,authorize);
+   await transaction(pool,authorize,{readOnly:true});
    let bytes:Buffer|undefined,metadata:unknown,filename='';
    for await(const part of req.parts()){
     if(part.type==='file'&&part.fieldname==='pdf'&&!bytes){bytes=await part.toBuffer();filename=path.basename(part.filename).replace(/[\x00-\x1f\x7f]/g,'').slice(0,200);}
@@ -42,14 +42,14 @@ export function participationDocuments(app:FastifyInstance,pool:pg.Pool,route:Re
    }finally{await discardUnreferenced(pool,f.key,f.file);}
   });
  }
- route('GET','/applications/:id/participation-documents',async c=>{const a=await visibleApplication(c);if(a.historical)throw problem(403,'Current participation evidence unavailable.');return (await c.db.query('SELECT id,kind,actual_date,note,recorded_at FROM participation_evidence WHERE application_id=$1 ORDER BY recorded_at DESC',[c.id])).rows;});
+ route('GET','/applications/:id/participation-documents',async c=>{return permittedRecords(c,'Current participation evidence unavailable.','SELECT id,kind,actual_date,note,recorded_at FROM participation_evidence WHERE application_id=$1 ORDER BY recorded_at DESC');});
  app.get('/api/v1/participation-evidence/:id/download',async(req,reply)=>{
   const id=uuid.parse((req.params as {id:string}).id);
   const f=await transaction(pool,async db=>{
    const actor=await identity(db,req);
    const {rows:[file]}=await db.query("SELECT e.storage_key,p.application_id FROM participation_evidence p JOIN evidence_files e ON e.id=p.file_id AND e.scan_status='CLEAN' WHERE p.id=$1",[id]);
    if(!file || (await visibleApplication({actor,db,req,id:file.application_id,query:{}})).historical)throw problem(404,'Evidence unavailable.');return file;
-  });
+  },{readOnly:true});
   return reply.header('Content-Disposition','attachment; filename="participation.pdf"').type('application/pdf').send(createReadStream(path.join(root,uuid.parse(f.storage_key))));
  });
 }

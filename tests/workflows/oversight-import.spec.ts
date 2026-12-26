@@ -23,12 +23,12 @@ test('Admin previews one official department, confirms it and reimports the same
  try{
   const page=await context.newPage();
   const file=required('AKUS_E2E_DEPARTMENT_FILE'),code=required('AKUS_E2E_DEPARTMENT_CODE');
-  async function upload(){
+  async function upload(opens='Import preview'){
    await page.goto('/admin/imports/new');
    await page.getByLabel('Official record type').selectOption('departments');
    await page.getByLabel('Institutional record file').setInputFiles(file);
    await page.getByRole('button',{name:'Validate and preview'}).click();
-   await expect(page.getByRole('heading',{name:'Import preview'})).toBeVisible();
+   await expect(page.getByRole('heading',{name:opens})).toBeVisible();
    return new URL(page.url()).pathname.split('/').at(-2)!;
   }
   expect(await departmentCount(page,code),'Use one new authorized department in the isolated database.').toBe(0);
@@ -37,12 +37,13 @@ test('Admin previews one official department, confirms it and reimports the same
   await expect(page.getByText('1 new · 0 updated · 0 unchanged')).toBeVisible();
   expect(await departmentCount(page,code)).toBe(0);
   await page.getByRole('button',{name:'Revalidate rows'}).click();
-  await expect(page.getByText('Saved.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Rows checked again.',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Confirm and commit batch'}).click();
   await expect(page.getByRole('heading',{name:'Import results'})).toBeVisible();
   expect(await departmentCount(page,code)).toBe(1);
-  expect(await upload()).toBe(id);
-  await expect(page.getByText('COMMITTED',{exact:true})).toBeVisible();
+  expect(await upload('Import results')).toBe(id);
+  await expect(page.getByText('This file was uploaded before. Its existing record is open.')).toBeVisible();
+  await expect(page.getByText('Saved',{exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Confirm and commit batch'})).toHaveCount(0);
   expect(await departmentCount(page,code)).toBe(1);
  }finally{await context.close();}

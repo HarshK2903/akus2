@@ -87,7 +87,7 @@ test('DRC recommendation survives delegated HoD final approval with both histori
    ]);
    expect(response.status(),await response.text()).toBe(200);
    if(office==='hod')await expect.poll(()=>refreshStarted).toBe(true);
-   await expect(reviewer.getByText('Saved.',{exact:true})).toBeVisible();
+   await expect(reviewer.getByText('Decision recorded.',{exact:true})).toBeVisible();
   }finally{
    release();
    if(office==='hod')await reviewer.unrouteAll({behavior:'wait'});
@@ -101,7 +101,7 @@ test('DRC recommendation survives delegated HoD final approval with both histori
  await admin.getByLabel('Effective from').fill(c.today);
  await admin.getByLabel('Exclusive end date').fill(c.tomorrow);
  await admin.getByLabel('Authorization reference and reason').fill('Isolated time-limited application authority');
- await admin.getByLabel('APPLICATION authority').check();
+ await admin.getByLabel('Decide applications, withdrawals and prior outcomes').check();
  const [creation]=await Promise.all([
   admin.waitForResponse(r=>r.url().endsWith('/api/v1/delegations')&&r.request().method()==='POST'),
   admin.getByRole('button',{name:'Record authority'}).click()
@@ -110,7 +110,7 @@ test('DRC recommendation survives delegated HoD final approval with both histori
  const {data:grant}=await creation.json();
  let revokedInPortal=false;
  try{
-  await expect(admin.getByText('Saved.',{exact:true})).toBeVisible();
+  await expect(admin.getByText('Authority recorded.',{exact:true})).toBeVisible();
   await decide('hod','Final approval in the Acting HoD capacity');
   const events=await records(reviewer,route+'/timeline');
   expect(events.filter((e:{event:string,actor_role:string})=>e.event==='APPROVE').map((e:{actor_role:string})=>e.actor_role).sort()).toEqual(['DRC_HEAD','HOD']);
@@ -119,7 +119,7 @@ test('DRC recommendation survives delegated HoD final approval with both histori
   await admin.getByLabel('Revocation reason and source').fill('End isolated acceptance appointment');
   admin.once('dialog',dialog=>dialog.accept());
   await admin.getByRole('button',{name:'Revoke authority'}).click();
-  await expect(admin.getByText('Saved.',{exact:true})).toBeVisible();
+  await expect(admin.getByText('Authority ended.',{exact:true})).toBeVisible();
   await expect(admin.getByRole('button',{name:'Revoke authority'})).toHaveCount(0);
   expect((await records(admin,'/delegations/'+grant.id)).revoked_at).toBeTruthy();
   revokedInPortal=true;

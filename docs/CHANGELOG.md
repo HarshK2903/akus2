@@ -11,3 +11,7 @@
 0021–0022 · Added isolated import and Principal acceptance scripts, plus effective-dated employee-ID correction and permanent-identity regression coverage.
 
 0023 · Linked department, teaching and employment requests to recorded official changes. Added per-case verification evidence and outstanding acceptance checks for the 85 edge cases.
+
+0079–0080 · Faculty certificate replacement until the deadline and eligibility for every NPTEL subject area. Deployed on 25 December 2026.
+
+0081 · Corrected review routing, reviewer tasks and notices, acting HoD access, imports, error wording and record details. Rebuilt the screens around role home pages, progress steps and named records, and shortened page loading. Migration 030. Not deployed.

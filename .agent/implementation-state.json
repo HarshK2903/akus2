@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0078",
-  "phase": "Admin software and local deployment accepted for institutional setup",
+  "checkpoint": "0081",
+  "phase": "Whole-system workflow and usability correction verified in isolation, not deployed",
   "release": "NO-GO",
-  "nextAction": "Owner opens Administration → Open setup checklist and enters official departments, calendar, roster, subjects, allocations and appointments. Appointed HoDs enter quotas. Role holders complete institutional UAT and record the release decision."
+  "nextAction": "With owner approval: back up and test-restore the live database, install and build release 0081, apply migration 030, set DATABASE_POOL_MAX=10 in the private environment, restart AKUS and check readiness. The Admin adds and activates the academic year starting 1 July 2026 and the HoD sets the quota. Commit without docs/codex-history only when asked."
 }

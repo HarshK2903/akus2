@@ -5,7 +5,8 @@ import {identity,problem} from './auth.ts';
 import {transaction} from './database.ts';
 import {courseAddress,normalizeTitle} from '../../../packages/policy/src/policy.ts';
 const text=(value:unknown)=>typeof value==='string' && value.trim()?value.trim():null;
-function eligibleProvider(host:string,category:string|null){return host==='onlinecourses.nptel.ac.in' && !!category && /engineering|\bengg\b|computer science|mathematics|physics|chemistry/i.test(category.replaceAll('_',' '));}
+// Owner decision, 25 December 2026: every NPTEL subject area qualifies. Reviewers judge academic relevance on each application.
+const eligibleProvider=(host:string)=>host==='onlinecourses.nptel.ac.in';
 const record=z.record(z.string(),z.unknown());
 const localDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
 function calendar(value:unknown){
@@ -22,6 +23,7 @@ async function fetchMetadata(endpoint:string){
  for(let attempt=0;attempt<=retries;attempt++){
   try{
    const r=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(timeout),headers:{accept:'application/json'}});
+   if(r.status===404)throw problem(422,'The provider has no course at this address. Check the preview link.');
    if(!r.ok || !r.body)throw Error('Provider unavailable');
    const reader=r.body.getReader(),chunks:Uint8Array[]=[];let received=0;
    try{
@@ -43,7 +45,10 @@ async function fetchMetadata(endpoint:string){
      description:plainText(data.about??data.description),instructors:Array.isArray(data.instructors)?data.instructors.map(text).filter(Boolean).join(', '):text(data.explorer_instructor_name)||text(data.instructor_name)||text(data.instructor),institution:text(data.instructor_institute??data.institution),
      syllabus:plainText(data.course_layout??data.syllabus),criteria:plainText(data.course_certificate??data.certification_criteria),enrollmentCloses:calendar(data.enrollment_end_date),registrationCloses:calendar(data.exam_registration_end_date),
      start:calendar(data.start_date),end:calendar(data.end_date),exam:calendar(data.exam_date),raw};
-  }catch(err){if(attempt>=retries || (err as {statusCode?:number}).statusCode)throw problem(502,'Course metadata is unavailable. Existing records are preserved. Retry the official preview later.');}
+  }catch(err){
+   if((err as {statusCode?:number}).statusCode)throw err;
+   if(attempt>=retries)throw problem(502,(err as Error).name==='TimeoutError'?'The course provider did not respond in time. Nothing was changed. Try again later.':'The course provider is unavailable or returned an unreadable preview. Nothing was changed. Try again later.');
+  }
  }
  throw problem(502,'Course provider unavailable.');
 }
@@ -52,13 +57,13 @@ export function providerRoutes(app:FastifyInstance,pool:pg.Pool){
   const body=z.strictObject({courseUrl:z.url().max(2048)}).parse(req.body);
   let address;try{address=courseAddress(body.courseUrl);}catch{throw problem(422,'Use a supported NPTEL or SWAYAM course preview URL.');}
   const {id,host,url,endpoint}=address;
-  const existing=await transaction(pool,async db=>{await identity(db,req);return (await db.query('SELECT * FROM course_offerings WHERE provider=$1 AND external_id=$2',[host,id])).rows[0];});
+  const existing=await transaction(pool,async db=>{await identity(db,req);return (await db.query('SELECT * FROM course_offerings WHERE provider=$1 AND external_id=$2',[host,id])).rows[0];},{readOnly:true});
   if(existing)return {data:existing};
   const meta=await fetchMetadata(endpoint);
   return transaction(pool,async db=>{
     const actor=await identity(db,req);
     const {rows:[course]}=await db.query('INSERT INTO canonical_courses(normalized_title,title) VALUES($1,$2) ON CONFLICT(normalized_title,identity_reference) DO UPDATE SET normalized_title=excluded.normalized_title RETURNING id',[normalizeTitle(meta.title),meta.title]);
-    const eligible=eligibleProvider(host,meta.category);
+    const eligible=eligibleProvider(host);
     const inserted=await db.query(`INSERT INTO course_offerings(canonical_id,provider,external_id,url,weeks,start_date,end_date,scheduled_exam,eligible)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(provider,external_id) DO NOTHING RETURNING *`,[course.id,host,id,url,meta.durationWeeks,meta.start,meta.end,meta.exam,eligible]);
     if(!inserted.rowCount)return {data:(await db.query('SELECT * FROM course_offerings WHERE provider=$1 AND external_id=$2',[host,id])).rows[0]};
@@ -70,7 +75,7 @@ export function providerRoutes(app:FastifyInstance,pool:pg.Pool){
  });
  app.post('/api/v1/offerings/:id/refresh',async req=>{
   const id=z.uuid().parse((req.params as {id:string}).id),body=z.strictObject({expectedVersion:z.number().int().positive()}).parse(req.body);
-  const before=await transaction(pool,async db=>{await identity(db,req);return (await db.query('SELECT * FROM course_offerings WHERE id=$1',[id])).rows[0];});
+  const before=await transaction(pool,async db=>{await identity(db,req);return (await db.query('SELECT * FROM course_offerings WHERE id=$1',[id])).rows[0];},{readOnly:true});
   if(!before)throw problem(404,'Offering unavailable.');
   const source=courseAddress(before.url),metadata=await fetchMetadata(source.endpoint);
   return transaction(pool,async db=>{
@@ -83,8 +88,14 @@ async function saveMetadata(db:pg.PoolClient,id:string,expectedVersion:number,so
    const {rows:[current]}=await db.query('SELECT o.*,c.normalized_title FROM course_offerings o JOIN canonical_courses c ON c.id=o.canonical_id WHERE o.id=$1 FOR UPDATE OF o',[id]);
    if(current.metadata_version!==expectedVersion)throw problem(409,'Course metadata has changed. Refresh the offering.');
    const {rows:[same]}=await db.query("SELECT (payload-'raw')=($3::jsonb-'raw') AS identical FROM course_metadata_versions WHERE offering_id=$1 AND version=$2",[id,current.metadata_version,JSON.stringify(metadata)]);
-   if(same?.identical)return current;
-   const ambiguous=normalizeTitle(metadata.title)!==current.normalized_title,eligible=!ambiguous&&eligibleProvider(source.host,metadata.category);
+   const ambiguous=normalizeTitle(metadata.title)!==current.normalized_title,eligible=!ambiguous&&eligibleProvider(source.host);
+   if(same?.identical){
+    if(current.eligible===eligible)return current;
+    // Reassess an offering stored under an earlier eligibility rule without inventing a new provider version.
+    const {rows:[reviewed]}=await db.query('UPDATE course_offerings SET eligible=$2 WHERE id=$1 RETURNING *',[id,eligible]);
+    await db.query("SELECT record_event($1,NULL,NULL,$2,'offering',$3,'ELIGIBILITY_REASSESSED',$4,$5,'Current eligibility rule applied to unchanged provider metadata.',$6)",[actor?.id??null,actor?.department_id??null,id,JSON.stringify(current),JSON.stringify(reviewed),request]);
+    return reviewed;
+   }
    const {rows:[row]}=await db.query('UPDATE course_offerings SET weeks=$2,start_date=$3,end_date=$4,scheduled_exam=$5,eligible=$6,metadata_version=metadata_version+1 WHERE id=$1 RETURNING *',[id,metadata.durationWeeks,metadata.start,metadata.end,metadata.exam,eligible]);
    await db.query('INSERT INTO course_metadata_versions(offering_id,version,source,payload) VALUES($1,$2,$3,$4)',[id,row.metadata_version,source.endpoint,JSON.stringify(metadata)]);
    await db.query("SELECT record_event($1,NULL,NULL,$2,'offering',$3,'REFRESHED',$4,$5,$6,$7)",[actor?.id??null,actor?.department_id??null,id,JSON.stringify(current),JSON.stringify(row),ambiguous?'Provider title changed; canonical identity needs review.':'Provider metadata changed.',request]);

@@ -16,6 +16,8 @@ Use official codes and dates from the outset. In a register, **Search records** 
 | 6 | **Appointments → New appointment** | Choose the staff member, appointment, effective date, exclusive end date if known, and authorization reference. Choose DRC_HEAD or HOD and the matching department for departmental leadership. Choose PRINCIPAL and leave the department selector blank for institution-wide oversight. Each holder needs official employment covering the term. Open the appointment to check the person, scope and dates. |
 | 7 | **Setup checklist → Departmental quotas** | Confirm that each department has its appointed HoD. The HoD signs into **Department office → Quotas** and sets its default for the active year. The Admin checklist shows departmental coverage. |
 
+The academic year must cover today before faculty can apply. For work from July 2026 to June 2027, add the year that starts on 1 July 2026 and activate it, then ask the HoD to set the quota. A later year stays planned until its own 1 July.
+
 ## Import a roster or other official records
 
 1. Choose **Import official records**, select the record type and click **Download CSV template**. The four types are departments, roster, teaching and appointments. Use **Add subject** for the official subject register. [Open Imports](http://localhost:3000/admin/imports/new)
@@ -55,6 +57,8 @@ systemctl --user status akus.service akus-clamd.service --no-pager
 | Check readiness | `curl -fsS http://127.0.0.1:3000/health/ready` |
 | Inspect recent service messages | `journalctl --user -u akus.service -n 50 --no-pager` |
 | Check the migration ledger, read only | `npm run db:status` |
+
+If the start command answers **Unit akus.service not found**, the New Volume drive was mounted after you signed in. Run `systemctl --user daemon-reload` and start again.
 
 A ready service returns `{"status":"ready"}`. Open Administration and confirm your existing account and setup counts. The installed scanner and signature updater continue to serve the operator account. Wider network access requires the institution’s approved HTTPS deployment.
 
@@ -96,5 +100,7 @@ For an API or interface update using the **same lockfile and migration files**, 
 ```
 
 Open the existing signed-in browser at **Home** and check that it opens Administration. If a later update changes dependencies or migrations, use a maintenance window. First back up and verify a restore. Stop the service, retain the prior installed source, dependencies and both compiled directories, and install the approved release source and locked dependencies together in the installed checkout. Preserve the private environment, evidence, backups and host tools. Run `npm ci`, `npm run build` and `npm run db:status`. For reviewed pending forward migrations run `npm run db:migrate`, then `npm run db:status` again. Start the service and check readiness and the Admin landing. A schema-incompatible rollback requires the verified database **and** matching evidence at the recovery point.
+
+For the workflow release recorded at checkpoint 0081, also set `DATABASE_POOL_MAX=10` in the private environment during that window, and apply migration 030 with `npm run db:migrate` before starting the service. Readiness reports `migration-required` until the migration is applied.
 
 Official institutional acceptance follows entry of the authorized records, reconciliation of the totals and genuine account-holder checks for Faculty, DRC Head, HoD and Principal. The Admin can begin entering records now.

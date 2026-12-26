@@ -11,6 +11,8 @@ The approved installation is open for Admin setup. Wider institutional acceptanc
 | Backup and recovery | Live AKUS schema dump restored to isolated PostgreSQL 17.12 with all 28 checksums. The initial installation held zero evidence files. | Include new evidence and privately held operational credentials in the institution’s ongoing recovery arrangements. |
 | Institutional UAT | All five roles and 14 master journeys have native automated coverage. | Real account holders reconcile outcomes and reports, including accessible use in their supported browsers, and record their acceptance. |
 
+Release 0081 is verified but not deployed. See [current state](project-context/17_CURRENT_STATE.md).
+
 The earlier deployment journal recorded two unmatched GETs without their paths. The current build serves the four tested Admin and Home document entry points by GET and HEAD and serves its browser icon. The exact URLs of those historical 404s cannot be reconstructed from the retained journal.
 
 The AKUS user service, scanner daemon and signature timer are enabled. User lingering is disabled and the workspace volume is mounted under /media. Sign in as the operator and mount the volume before starting the services. A cold boot was not performed.
