@@ -1,14 +1,13 @@
 {
-  "id": "0084",
-  "timestamp": "2026-12-26T16:03:03.267Z",
-  "phase": "Published history cleaned, scanner updates repaired, release committed",
+  "id": "0085",
+  "timestamp": "2026-12-26T19:58:18.465Z",
+  "phase": "Interface redesign merged into main for publication",
   "task": "T16",
-  "branch": "interface-redesign",
-  "commit": "7b67565",
-  "workingTree": "Releases 0082 and 0083 with their documents are committed on interface-redesign, on top of 7b67565. The installed source and build are unchanged.",
+  "branch": "main",
+  "commit": "d84cfcc",
+  "workingTree": "interface-redesign (d84cfcc) plus this record is main. The installed source, build and services are unchanged.",
   "completed": [
-    "At the owner's request, removed one private export from the last published commit and replaced main on the remote. The commit is otherwise identical and its new id is 7b67565. docs/codex-history is ignored from now on and the local file is kept.",
-    "Repaired automatic signature updates. The updater and scanner units set CVD_CERTS_DIR, and clamd.conf sets ConcurrentDatabaseReload no because the computer has no swap."
+    "At the owner's request, merged interface-redesign into main by fast-forward for publication to the remote. The owner keeps the remote public."
   ],
   "incomplete": [
     "T04 Identity and sessions",
@@ -19,20 +18,18 @@
   ],
   "migrationStatus": "Live PostgreSQL 17.2: 30/30 applied. None pending.",
   "tests": [
-    "akus-freshclam.service succeeded: daily signatures 28202 to 28222. The scanner reloaded 3,628,216 signatures while running. The scanner check accepted a clean PDF, rejected the ClamAV test PDF and removed it.",
-    "No private setting value is present in any tracked or new file. The cleaned history contains no database address or password."
+    "Every version of every file reachable from interface-redesign, 526 in 6 commits, was scanned before publication. It contains no database password or address, no Google client value, no recognisable key or token and no export file. Email addresses are made-up test accounts and one package author."
   ],
-  "failures": [
-    "The first repaired update downloaded correctly, but the running scanner kept its old signatures because it lacked the same setting. It was corrected and the reload repeated."
-  ],
+  "failures": [],
   "blockers": [
     "Institutional record entry and real account-holder acceptance remain with the institution."
   ],
-  "decisions": [],
-  "nextAction": "The owner signs in and uses the new interface for each role. Handle any reported defect at its exact page and role. Merge interface-redesign into main and publish only when asked.",
+  "decisions": [
+    "The remote repository stays public (owner, December 27, 2026)."
+  ],
+  "nextAction": "The owner signs in and uses the new interface for each role. Handle any reported defect at its exact page and role. Commit, publish or deploy further changes only when asked.",
   "inspect": [
-    "docs/project-context/17_CURRENT_STATE.md",
-    "docs/project-context/12_TECHNICAL_DEBT.md"
+    "docs/project-context/17_CURRENT_STATE.md"
   ],
   "migrationsOnDisk": [
     {
@@ -156,7 +153,7 @@
       "sha256": "cf2e5f98466c1ece0a7a605f86bfd2a381ee09e82d1b8f5b15d5ed23f2da4fbe"
     }
   ],
-  "previousCheckpoint": "0083",
+  "previousCheckpoint": "0084",
   "taskUpdates": {},
   "readiness": {
     "software": "GO for tested Admin workflows",

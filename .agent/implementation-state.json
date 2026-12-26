@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0084",
-  "phase": "Published history cleaned, scanner updates repaired, release committed",
+  "checkpoint": "0085",
+  "phase": "Interface redesign merged into main for publication",
   "release": "NO-GO",
-  "nextAction": "The owner signs in and uses the new interface for each role. Handle any reported defect at its exact page and role. Merge interface-redesign into main and publish only when asked."
+  "nextAction": "The owner signs in and uses the new interface for each role. Handle any reported defect at its exact page and role. Commit, publish or deploy further changes only when asked."
 }

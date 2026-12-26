@@ -14,7 +14,7 @@
 
 **Release 0082 before its deployment.** Checkpoint 0082. On commit `7b67565` (release 0081) the front-end source under apps/web/src and the browser and component tests were replaced, uncommitted. The API, database, dependencies and rules are unchanged. The running service still uses the 0080 build. Deploy 0081 and 0082 together, following the maintenance-window steps in the operator guide. The previous front-end source is in Git at `7b67565`. [Checkpoint 0082](../checkpoints/0082.json) · [What changed on screen](../UI_UX_SPECIFICATION.md)
 
-**Private files and Git.** On December 26 a private export was removed from the published history at the owner's request, and `docs/codex-history` is now ignored. The last published commit therefore has a new id, `7b67565`, with otherwise identical content. A clone made earlier must be fetched again.
+**Private files and Git.** On December 26 a private export was removed from the published history at the owner's request, and `docs/codex-history` is now ignored. The last published commit therefore has a new id, `7b67565`, with otherwise identical content. A clone made earlier must be fetched again. On December 27 the owner approved merging `interface-redesign` into `main` and publishing it to the remote, which stays public. Everything committed is therefore public: keep private values, exports and records out of every commit.
 
 **Live calendar.** On the evening of December 26 the academic year 2026–27 is active and 2027–28 is planned. The owner has started entering official records.
 

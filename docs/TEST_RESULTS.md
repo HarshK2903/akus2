@@ -433,3 +433,5 @@ akus-freshclam.service still fails its self-test as recorded at 0080.
 No private setting value is present in any tracked or new file. The cleaned history contains no database address or password.
 
 The first repaired update downloaded correctly, but the running scanner kept its old signatures because it lacked the same setting. It was corrected and the reload repeated.
+
+0085 · Every version of every file reachable from interface-redesign, 526 in 6 commits, was scanned before publication. It contains no database password or address, no Google client value, no recognisable key or token and no export file. Email addresses are made-up test accounts and one package author.
