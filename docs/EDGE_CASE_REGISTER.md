@@ -17,7 +17,7 @@ The verification column identifies exercised assertions or the outstanding verif
 | EC-011 | Joined after old year | Hide ineligible year | native-http.ts verified the historical year preceding the employee’s joining date was absent from the authorized list. | T06 |
 | EC-012 | HoD leave | Time-boxed delegate, no own case | academic_workflow.sql checks delegated scope and self-decision refusal. | T08 |
 | EC-013 | Temporary no authority | Pending, held seats, Admin warning | reviewer_cases.sql removed the incumbent during an actual pending application. The seat and review task remained, Admin received one warning and the replacement received the case. | T08 |
-| EC-014 | DRC becomes Acting HoD | Reassign pending, preserve role history | authority-deadlines.spec.ts passed both DRC recommendation and Acting HoD final approval with role history. | T08 |
+| EC-014 | DRC becomes Acting HoD | Reassign pending, preserve role history | authority-deadlines.spec.ts: the DRC Head approved, then rejected the same case as Acting HoD. Both roles stayed in the history. | T08 |
 | EC-015 | Exempt roles | No new mandatory NPTEL duties | academic_workflow.sql checks the eligibility denominator. | T11 |
 | EC-016 | Last-seat race | Exactly one succeeds | The owner host exercised two PostgreSQL processes and recorded one held seat and one open review task. | T07 |
 | EC-017 | Repeated submit | One application/reservation | native-http.ts sent two concurrent submissions with the same key and verified one hold and one transition. | T08 |
@@ -42,12 +42,12 @@ The verification column identifies exercised assertions or the outstanding verif
 | EC-036 | Another person's cert | Block and review evidence | certificates.spec.ts submitted an unconfirmed holder check and observed HTTP 422 and pending evidence. credit_boundaries.sql denied another applicant’s file. A human must verify real holder identity. | T10 |
 | EC-037 | Score sharing not fulfilled | Record issue, no fake confirmation | credit_boundaries.sql asserted that the actual ISSUE assessment persists in the decision audit. | T09 |
 | EC-038 | Provider metadata changes | Version, reassess material changes | native-http.ts observed a material provider change producing a new version, a stable retrieval producing none and a failed upstream refresh preserving the history. | T07 |
-| EC-039 | Transfer pending approval | Destination reviews | transfer-rollover.spec.ts passed the authorized destination HoD decision and historical DRC recommendation. | T08 |
+| EC-039 | Transfer pending approval | Destination reviews | transfer-rollover.spec.ts passed the destination HoD's decision without a DRC Head there. The submission history stayed. | T08 |
 | EC-040 | Separation during course | Chronology-specific closure/quota | academic_workflow.sql and reviewer_cases.sql exercise separation chronology. | T03 |
 | EC-041 | Rejoin | Same identity, new employment | academic_workflow.sql checks a distinct rejoin period. | T03 |
 | EC-042 | Official email changes | Preserve identity/history | native-http.ts changed the official email, verified revocation of the old session and continued the same permanent staff and application identities. | T04 |
 | EC-043 | Admin+HoD | No academic escalation | academic_workflow.sql denied an Admin-only decision and recorded HoD authority for a dual-appointed reviewer. | T08 |
-| EC-044 | Stale page | Conflict/refresh | application.spec.ts exercised two stale reviewer tabs. The current HoD received a conflict and refresh message. The former stage reviewer received a scope denial. | T14 |
+| EC-044 | Stale page | Conflict/refresh | application.spec.ts: the HoD's page was open while the DRC Head approved. The HoD's second approval got a conflict and refresh message, and only one approval was recorded. | T14 |
 | EC-045 | Server offline deadline | Reconcile on startup and request | scheduler.sql exercises restartable reconciliation after a real SQL failure. | T13 |
 | EC-046 | Manual certificate reversal | Recalculate, retain quota | certificates.spec.ts reversed verified recognition, cleared annual and subject credits and retained the consumed originating seat. | T10 |
 | EC-047 | Wrong uploaded cert | Authorized correction with versions | certificates.spec.ts uploaded a replacement, corrected the score, downloaded both versions and verified selective recognition. Faculty replaced a pending and a rejected certificate before the deadline; afterwards only the DRC could. | T10 |
@@ -82,7 +82,7 @@ The verification column identifies exercised assertions or the outstanding verif
 | EC-076 | Pending extension at expiry | No auto extension | academic_workflow.sql expired an undecided extension, retained the original deadline and verified the reservation stayed consumed. | T09 |
 | EC-077 | Promoted before own certificate review | Preserve, non-self reviewer | employment_corrections.sql refused a newly appointed HoD’s attempt to verify their own pre-promotion evidence. The departmental certificate journey independently verifies a non-self reviewer. | T08 |
 | EC-078 | Promoted after missed deadline | Deficiency retained | employment_corrections.sql retained the historical zero-percent annual obligation and overdue unsatisfied Silver subject after promotion. | T11 |
-| EC-079 | Transfer pending | Destination review | transfer-rollover.spec.ts passed the signed-in destination review and retained recommendation history. | T08 |
+| EC-079 | Transfer pending | Destination review | transfer-rollover.spec.ts passed the signed-in destination review and kept the earlier history. | T08 |
 | EC-080 | Destination rejects | Release origin pool | transfer-rollover.spec.ts verified the rejected case released the same reservation and origin quota. | T08 |
 | EC-081 | Multiple transfers | No duplicate seats | native-http.ts tracked the same application across two transfers, counted two department snapshots and verified one originating reservation. transfer-rollover.spec.ts then exercised the destination decision. | T08 |
 | EC-082 | HoD returns to Faculty mid-AY | Full obligation if not already established | employment_corrections.sql ended the HoD appointment, appointed Faculty and reconciled twice. Exactly one full current-year obligation and the earlier duty remained. | T11 |

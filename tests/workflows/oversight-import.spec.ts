@@ -68,7 +68,7 @@ test('Principal drills into an authorized faculty report and cannot change an of
   await page.getByLabel('Search records').fill(member.employee_id);
   await page.locator('a[href*="/principal/faculty/'+staff+'?"]').click();
   await expect(page.getByRole('heading',{level:1,name:member.name,exact:true})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Annual completion'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Yearly requirement'})).toBeVisible();
   const session=await page.request.get('/api/v1/auth/session');
   expect(session.status()).toBe(200);
   const {data:actor}=await session.json();

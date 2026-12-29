@@ -4,6 +4,7 @@ import {CaseQueue} from '../cases.tsx';
 import {Notifications} from '../notices.tsx';
 import {Authorities,AuthorityRecord,NewAuthority} from './authority.tsx';
 import {ImportRecord,Imports,NewImport} from './imports.tsx';
+import {StaffDirectory} from './directory.tsx';
 import {AdminOverview,SetupGuide} from './overview.tsx';
 import {NamedRecord,RegisterEntry,RegisterList,TeachingRecord,YearRecord,type Register} from './registers.tsx';
 import {EditStaff,Employment,GoogleAccounts,StaffChanges,StaffGoogle,StaffHistory,StaffRecord,Transfer} from './staff.tsx';
@@ -11,7 +12,7 @@ import {AuditHistory,CourseSources,InstitutionSettings,Jobs,Operations,Reconcili
 
 export function Administration(){
   return <Routes><Route index element={<Navigate replace to="overview"/>}/><Route path="overview" element={<AdminOverview/>}/><Route path="setup/checklist" element={<SetupGuide/>}/>
-    {(['departments','subjects','academic-years','staff','teaching-assignments'] as Register[]).flatMap(kind=>[<Route key={kind} path={kind} element={<RegisterList key={kind} kind={kind}/>}/>,<Route key={kind+'/new'} path={kind+'/new'} element={<RegisterEntry key={kind} kind={kind}/>}/>])}
+    {(['departments','subjects','academic-years','staff','teaching-assignments'] as Register[]).flatMap(kind=>[<Route key={kind} path={kind} element={kind==='staff'?<StaffDirectory/>:<RegisterList key={kind} kind={kind}/>}/>,<Route key={kind+'/new'} path={kind+'/new'} element={<RegisterEntry key={kind} kind={kind}/>}/>])}
     {(['departments','subjects'] as const).map(kind=><Route key={kind} path={kind+'/:id'} element={<NamedRecord key={kind} kind={kind}/>}/>)}<Route path="departments/:id/edit" element={<NamedRecord kind="departments"/>}/>
     <Route path="academic-years/:id" element={<YearRecord/>}/><Route path="academic-years/:id/configuration" element={<YearRecord configure/>}/><Route path="teaching-assignments/:id" element={<TeachingRecord/>}/>
     <Route path="staff/:id" element={<StaffRecord/>}/><Route path="staff/:id/edit" element={<EditStaff/>}/><Route path="staff/:id/transfer" element={<Transfer/>}/><Route path="staff/:id/employment" element={<Employment/>}/><Route path="staff/:id/provisioning" element={<StaffGoogle/>}/><Route path="staff/:id/audit" element={<StaffChanges/>}/>

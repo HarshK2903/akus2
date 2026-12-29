@@ -36,6 +36,7 @@ for(const [name,role,base] of workspaces)test.describe(name+' page inventory',()
      expect(session.status()).toBe(200);
      const {data:actor}=await session.json();
      // An Admin's own record intentionally has no direct edit or transfer actions.
+     await page.goto('/admin/staff?view=everyone',{waitUntil:'networkidle'});
      const links=await page.locator('main table a[href^="/admin/staff/"]').evaluateAll(items=>items.map(a=>(a as HTMLAnchorElement).pathname));
      const otherStaff=links.find(href=>href!=='/admin/staff/'+actor.id);
      expect(otherStaff,'A visible independent staff record is required to verify Admin actions').toBeTruthy();
@@ -59,7 +60,7 @@ for(const [name,role,base] of workspaces)test.describe(name+' page inventory',()
      const {data:staff}=await response.json();
      expect(staff.id).toBe(id);
      await expect(page.locator('main')).toContainText(staff.employee_id);
-     await expect(page.getByRole('heading',{name:'Annual completion',exact:true})).toBeVisible();
+     await expect(page.getByRole('heading',{name:'Yearly requirement',exact:true})).toBeVisible();
      await expect(page.getByRole('heading',{name:'Teaching subjects',exact:true})).toBeVisible();
     }
     for(const href of await page.locator('main a[href^="/"]').evaluateAll(links=>links.map(a=>(a as HTMLAnchorElement).pathname))){

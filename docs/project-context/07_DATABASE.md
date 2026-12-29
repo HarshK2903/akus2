@@ -42,6 +42,7 @@ Apply forward SQL with scripts/database.ts. It locks and checks the recorded ord
 | [028_institutional_notices.sql](../../database/migrations/028_institutional_notices.sql) | notify_profile_reviewer, on_profile_review, route_profile_notice, on_transfer_snapshot, notify_application_transfer, reconcile_due_work, run_reconciliation | a6418fda9c8be5b84a8401da7f4a6cabeeebe75eecd0aafd9a47b2680cc3ecfa |
 | [029_certificate_replacement.sql](../../database/migrations/029_certificate_replacement.sql) | certificate_review_files, validate_certificate_file_change, replace_certificate | 8075e7e200d7ce7d1c567b5e68a226b10e6e5aba249c0a27d9c652210a8e5068 |
 | [030_complete_workflows.sql](../../database/migrations/030_complete_workflows.sql) | course_title, spoken_date, due_phrase, keep_declared_enrollment, prevent_duplicate_teaching, reassess_obligations, retain_faculty_role, drc_unavailable, route_unreviewable_applications, waiting_reviews, notify_course_history, office_name, notify_authority_change, apply_import_row, apply_import_rows, discard_expired_records; idempotency_records.created_at; redefined review, reminder and reconciliation functions | cf2e5f98466c1ece0a7a605f86bfd2a381ee09e82d1b8f5b15d5ed23f2da4fbe |
+| [031_one_acceptance.sql](../../database/migrations/031_one_acceptance.sql) | leads_drc, route_unreviewable_applications, submit_application, decide_application, resolve_withdrawal, resolve_integrity, suspend_repeat_recognition, decide_profile_change, keep_declared_enrollment, waiting_reviews, notify_profile_reviewer, last_decision, inform_other_reviewer; drops drc_unavailable | ae26084969d5a3ec5b9413528b72afa443d93fc6d6fd18cf8f703607cc5fa06d |
 
 ## Tables, column types, constraints and access paths
 
@@ -1055,19 +1056,33 @@ Views are scoped in API queries. Use the most recent defining migration for the 
 
 Follow submit_application and the locked quota row for final-seat contention. Follow review_permissions, reviewer and case_access for current authority. Start annual reporting at annual_progress, and subject reporting at subject_progress. Read transfer_snapshots for originating-department historical access. For request replay see routes.ts. For storage-key/hash reconciliation see scripts/recovery.ts.
 
-## Migration 030, not yet deployed
+## Migration 030
 
-Recorded on 26 December 2026. The live ledger has 29 entries until the owner approves deployment.
+Deployed on 26 December 2026.
 
 | Object | Effect |
 |---|---|
-| `keep_declared_enrollment` | A declared enrollment date can be corrected but not cleared, so an enrolled withdrawal still goes to the HoD. |
+| `keep_declared_enrollment` | A declared enrollment date can be corrected but not cleared, so the seat of an enrolled withdrawal is still reviewed. |
 | `prevent_duplicate_teaching` | Refuses a second allocation of the same person, subject, department and year over the same dates. |
 | `retain_faculty_role` | A DRC Head also holds a Faculty appointment, so ending the office never leaves the person without a role. |
 | `reassess_obligations` | Removes an obligation whose only basis was a mistaken appointment. Established duties remain. |
-| `drc_unavailable`, `route_unreviewable_applications` | Sends a case to the HoD when the department's only DRC Head is acting as HoD or is the applicant. The move is audited. |
+| `drc_unavailable`, `route_unreviewable_applications` | Sent a case to the HoD when the department's only DRC Head was acting as HoD or was the applicant. The move is audited. Changed by 031. |
 | `waiting_reviews` | View of every open academic case with the office that must act. My tasks and reviewer notices read it. |
 | `notify_course_history`, `notify_authority_change` | Notices for suspended courses, prior outcomes, appointments and delegations. |
 | `apply_import_row`, `apply_import_rows` | Validate and store a whole import in one call with a result per row. |
 | `discard_expired_records` | Removes replay records and completed background jobs after 7 days, and sessions 30 days after they expire. |
 | `idempotency_records.created_at` | Supports that retention. |
+
+## Migration 031, not yet deployed
+
+Recorded on 30 December 2026. The live ledger has 30 entries until the owner approves deployment. No table or column changes. Status codes stay: `PENDING_DRC_REVIEW` waits for the DRC Head or the HoD, `PENDING_HOD_REVIEW` for the HoD alone.
+
+| Object | Effect |
+|---|---|
+| `decide_application` | One approval by the DRC Head or the HoD completes the decision and confirms the seat. Either can reject an approved application. |
+| `resolve_withdrawal` | Either decides the seat. The decision can be changed later. A released seat is taken back only while one is free. |
+| `resolve_integrity`, `suspend_repeat_recognition`, `decide_profile_change` | Open to both reviewers. Admin still applies a correction. |
+| `leads_drc`, `route_unreviewable_applications` | An application goes to the HoD alone only while its applicant is the DRC Head of the department. `drc_unavailable` is removed. |
+| `waiting_reviews`, `notify_profile_reviewer` | Every waiting case is a task and a notice for both. |
+| `last_decision` | The latest decision on a record: who, in which office, when and why. |
+| `inform_other_reviewer` | Trigger on `audit_events`. Tells the other reviewer who decided and what, and closes their open notice about the case. |

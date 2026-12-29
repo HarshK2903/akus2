@@ -153,7 +153,7 @@ if "$browser"; then
  export AKUS_NATIVE_OFFERING AKUS_E2E_REPORT_YEAR AKUS_E2E_REPORT_STAFF AKUS_E2E_REPORT_DEPARTMENT
  general_cases=(--grep-invert 'effective year activation|certificates.spec')
  if "$admin_only"; then
-  general_cases+=(--grep 'Admin imports a roster workbook|Admin provisions|official correction reaches|Admin previews|transferred pending application|DRC recommendation survives delegated' --output=test-results/admin-workflows)
+  general_cases+=(--grep 'Admin imports a roster workbook|Admin provisions|official correction reaches|Admin previews|transferred pending application|reversed as acting HoD' --output=test-results/admin-workflows)
  elif "$core_only" && [[ -n ${AKUS_CORE_GREP:-} ]]; then
   general_cases+=(--grep "$AKUS_CORE_GREP" --output=test-results/focused-workflows)
  fi

@@ -89,8 +89,9 @@ test('Admin imports a roster workbook, teaching allocation and appointment, and 
   await page.getByRole('button',{name:'Update record'}).click();
   await expect(page.getByRole('heading',{name:'Revised isolated imports department'})).toBeVisible();
   await page.goto('/admin/staff');
-  await page.getByRole('searchbox',{name:'Search records'}).fill(employee);
-  await page.getByRole('row').filter({hasText:employee}).getByRole('link').click();
+  // The directory opens on departments. Searching finds one person anywhere in the college.
+  await page.getByRole('searchbox',{name:'Search everyone'}).fill(employee);
+  await page.locator('main a[href*="/admin/staff/"]').filter({hasText:employee}).click();
   await page.getByRole('link',{name:'Correct this record'}).click();
   await page.getByLabel('Designation',{exact:true}).fill('Revised isolated designation');
   await page.getByLabel('Reason and official source').fill(source);

@@ -26,7 +26,7 @@ export function oversightRoutes(route:Register){
    FROM reporting_staff_years sy JOIN staff_members s ON s.id=sy.staff_id JOIN departments d ON d.id=sy.department_id
    WHERE sy.staff_id=$1 AND sy.academic_year_id=$2 AND ($3::uuid IS NULL OR sy.department_id=$3)`,[c.id,year,dep]),
    c.db.query('SELECT * FROM annual_progress WHERE staff_id=$1 AND academic_year_id=$2',[c.id,year]),
-   c.db.query(`SELECT p.id,s.name,p.start_date,p.deadline,p.satisfied FROM reporting_subject_obligations p JOIN canonical_subjects s ON s.id=p.subject_id WHERE p.staff_id=$1 AND p.academic_year_id=$2 ORDER BY p.deadline`,[c.id,year]),
+   c.db.query(`SELECT p.id,s.name,p.start_date,p.deadline,p.deadline-today() AS remaining_days,p.satisfied FROM reporting_subject_obligations p JOIN canonical_subjects s ON s.id=p.subject_id WHERE p.staff_id=$1 AND p.academic_year_id=$2 ORDER BY p.deadline`,[c.id,year]),
    // The historical roster entry alone does not grant access to later activity after transfer.
    c.db.query(`SELECT a.id,c.title,a.status,a.submitted_at FROM nptel_applications a JOIN canonical_courses c ON c.id=a.canonical_id
    WHERE a.staff_id=$1 AND a.academic_year_id=$2 AND ($3::uuid IS NULL OR a.responsible_department_id=$3) ORDER BY a.created_at DESC`,[c.id,year,dep])]);
@@ -43,7 +43,7 @@ export function oversightRoutes(route:Register){
  });
  route('GET','/reports/subject-compliance',async c=>(await c.db.query(`SELECT p.id,s.name applicant,sub.name subject,p.start_date,p.deadline,p.satisfied,d.name department FROM reporting_subject_obligations p JOIN staff_members s ON s.id=p.staff_id
    JOIN departments d ON d.id=p.department_id JOIN canonical_subjects sub ON sub.id=p.subject_id WHERE p.academic_year_id=$1 AND ($2::uuid IS NULL OR p.department_id=$2) ORDER BY d.name,s.name,p.deadline`,[uuid.parse(c.query.year),scope(c)])).rows);
- route('GET','/reports/risks',async c=>(await c.db.query(`SELECT a.id,s.name applicant,c.title,d.effective_date,
+ route('GET','/reports/risks',async c=>(await c.db.query(`SELECT a.id,s.name applicant,s.employee_id,c.title,d.effective_date,d.effective_date-today() AS completion_days,
    CASE WHEN a.status='INTEGRITY_REVIEW' THEN 'Integrity review' WHEN d.effective_date<today() THEN 'Completion overdue' ELSE 'Completion due within 30 days' END risk
    FROM nptel_applications a JOIN completion_deadlines d ON d.application_id=a.id JOIN canonical_courses c ON c.id=a.canonical_id JOIN staff_members s ON s.id=a.staff_id
    LEFT JOIN certificate_submissions cert ON cert.application_id=a.id WHERE a.academic_year_id=$1 AND ($2::uuid IS NULL OR a.responsible_department_id=$2)

@@ -7,10 +7,21 @@
 | Navy header, light sidebar | White top bar, navy sidebar. The sidebar lists every page a person can open, in named groups with waiting counts. |
 | Horizontal NPTEL tabs | Removed. Each page has its own menu entry. Tabs appear only inside one record, such as a course or a staff member. |
 | Home, NPTEL, Technical Talks and so on as top-level entries | Home and My tasks first, then My NPTEL courses, Department office, Special cases, Department records, Institution or Administration, by role. Technical Talks and External Events stay placeholders, listed on the Help page under Coming later. |
-| Page descriptions only | A course shows its seven stages, who acts at each, and one next step. Applications and imports are numbered steps. |
+| Page descriptions only | A course shows its stages (seven at checkpoint 0082, six since one approval is enough), who acts at each, and one next step. Applications and imports are numbered steps. |
 | Browser confirmation boxes | In-page dialogs that name the consequence. |
 | Header search | Ctrl K finds pages, courses and people. |
 | Help and rules | How AKUS works shows the whole process, a guide for each role, common questions, the terms and every page. |
+
+**Opened records and staff, checkpoint 0086.** On 30 December 2026 the owner said the pages behind the lists were very bad and that staff should be arranged by department.
+
+| Place | As built |
+|---|---|
+| Any opened record | One head: picture, title, status, person, key facts and progress. Then the person's own words, what AKUS already checked, and the decision or its result beside them. History comes last. |
+| On a phone | A **Decide** button at the top goes to the decision. Progress is one row of dots with the current step in words. |
+| A decision | Each answer says what it does. The button carries the chosen answer. The page says that one decision is enough and who is informed. |
+| Certificate | Both documents first, then six points with the certificate and the record side by side. A difference in writing is pointed out. |
+| Staff directory | Departments first, with their HoD and DRC Head or “Not appointed”. A department shows HoD, DRC Head, then faculty by title. Search covers the whole college. |
+| Lists of people | Role appointments, teaching, Google accounts and the Principal's lists have the departments beside them. Forms list people under their department. |
 
 Colors, type and spacing are defined in `apps/web/src/styles/tokens.css`. Inter is served by AKUS.
 
@@ -127,7 +138,7 @@ profile-requests/:id
 reports
 history
 ```
-Final/direct review, departmental default quota, offering limit utilization/revisions/seat ledger, faculty drilldown, course monitoring, single certificate review/correction, extension decisions, prior outcome verification, rare integrity/separation cases, department report and corrections. Existing personal obligations only if retained from eligible role.
+Review, the DRC Head's own applications, departmental default quota, offering limit utilization/revisions/seat ledger, faculty drilldown, course monitoring, single certificate review/correction, extension decisions, prior outcome verification, rare integrity/separation cases, department report and corrections. Existing personal obligations only if retained from eligible role.
 
 Principal `/principal/`:
 ```

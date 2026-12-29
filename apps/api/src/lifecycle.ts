@@ -56,7 +56,7 @@ export function lifecycleRoutes(route:Register){
   if(!row)throw problem(422,'Actual enrollment and examination dates cannot be in the future.');
   await c.db.query("SELECT record_event($1,NULL,NULL,$2,'application',$3,'PARTICIPATION_DECLARED',$4,$5,$6,$7)",[c.actor.id,a.responsible_department_id,a.id,JSON.stringify(prior),JSON.stringify(row),b.reason,c.req.id]);return row;
  });
- route('GET','/withdrawal-reviews',async c=>(await c.db.query("SELECT w.*,course.title,a.staff_id,s.name applicant,s.employee_id FROM withdrawal_reviews w JOIN nptel_applications a ON a.id=w.application_id JOIN staff_members s ON s.id=a.staff_id JOIN canonical_courses course ON course.id=a.canonical_id WHERE EXISTS(SELECT FROM reviewer($1,a.responsible_department_id,ARRAY['HOD']::role_code[],'APPLICATION')) ORDER BY w.status<>'PENDING',w.requested_on DESC,w.id",[c.actor.id])).rows);
+ route('GET','/withdrawal-reviews',async c=>(await c.db.query("SELECT w.*,course.title,a.staff_id,s.name applicant,s.employee_id,last_decision('withdrawal',w.id) decision FROM withdrawal_reviews w JOIN nptel_applications a ON a.id=w.application_id JOIN staff_members s ON s.id=a.staff_id JOIN canonical_courses course ON course.id=a.canonical_id WHERE EXISTS(SELECT FROM reviewer($1,a.responsible_department_id,ARRAY['DRC_HEAD','HOD']::role_code[],'APPLICATION')) ORDER BY w.status<>'PENDING',w.requested_on DESC,w.id",[c.actor.id])).rows);
  route('POST','/withdrawal-reviews/:id/decision',async c=>{
   const b=z.strictObject({release:z.boolean(),commencement:date,expectedVersion:version,reason}).parse(c.req.body);
   return (await c.db.query('SELECT * FROM resolve_withdrawal($1,$2,$3,$4,$5,$6,$7)',[c.actor.id,c.id,b.expectedVersion,b.release,b.commencement,b.reason,c.req.id])).rows[0];

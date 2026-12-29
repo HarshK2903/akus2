@@ -1,25 +1,31 @@
 import React,{useEffect} from 'react';
 import {Value} from './Status.tsx';
 import type {Row} from '../lib/api.ts';
+import type {Tone} from '../lib/journey.ts';
 
+export type Fact={label:string,value:React.ReactNode,note?:React.ReactNode,tone?:Tone};
 /**
  * One page: what it is, what it is for, and its main action.
  * `kicker` names the kind of page when the title is the name of a record.
+ * An opened record also has `icon`, its key `facts`, its `path` through the process and its own `tabs`, held together in one panel.
  */
-export function Page({title,kicker,about,status,action,children}:{
-  title:string,kicker?:string,about?:React.ReactNode,status?:React.ReactNode,action?:React.ReactNode,children:React.ReactNode
+export function Page({title,kicker,about,status,action,icon,facts,path,tabs,children}:{
+  title:string,kicker?:React.ReactNode,about?:React.ReactNode,status?:React.ReactNode,action?:React.ReactNode,
+  icon?:React.ReactNode,facts?:(Fact|false|null|undefined)[]|false|null,path?:React.ReactNode,tabs?:React.ReactNode,children:React.ReactNode
 }){
-  const name=(kicker?kicker+': ':'')+title;
+  const name=(typeof kicker==='string'?kicker+': ':'')+title,shown=(facts||[]).filter(f=>!!f) as Fact[];
   useEffect(()=>{
     const previous=document.title;
     document.title=name+' · AKUS';
     return ()=>{document.title=previous;};
   },[name]);
+  const heading=<><div className="page-name">{kicker&&<p className="kicker">{kicker}</p>}<div className="page-title"><h1>{title}</h1>{status}</div>{about&&<p className="page-about">{about}</p>}</div>
+    {action&&<div className="page-actions">{action}</div>}</>;
   return <>
-    <div className="page-head">
-      <div className="page-name">{kicker&&<p className="kicker">{kicker}</p>}<div className="page-title"><h1>{title}</h1>{status}</div>{about&&<p className="page-about">{about}</p>}</div>
-      {action&&<div className="page-actions">{action}</div>}
-    </div>
+    {icon?<div className="record-head"><div className="record-top"><span className="record-icon">{icon}</span>{heading}</div>
+      {shown.length>0&&<dl className="strip">{shown.map(f=><div key={f.label} className={f.tone}><dt>{f.label}</dt><dd>{f.value}{f.note&&<small>{f.note}</small>}</dd></div>)}</dl>}
+      {path}{tabs}</div>
+      :<div className="page-head">{heading}</div>}
     {children}
   </>;
 }

@@ -2,16 +2,16 @@ import React from 'react';
 import {ArrowRight,Check} from 'lucide-react';
 import type {Row} from '../lib/api.ts';
 import {when,words} from '../lib/format.ts';
-import {stagesOf,type Step} from '../lib/journey.ts';
+import {stagesOf,type Stage,type Step} from '../lib/journey.ts';
 import {ToneIcon,WaitIcon} from './Status.tsx';
 import {WLink} from './Nav.tsx';
 
 const spoken={done:'Completed: ',now:'Current: ',next:'Next: '};
 /** Where a course stands, from application to verified certificate, and who acts at each stage. */
-export function Journey({application}:{application:Row}){
-  const stages=stagesOf(application);
+export function Journey({application}:{application:Row}){return <Path stages={stagesOf(application)} label="Progress of this application"/>;}
+export function Path({stages,label}:{stages:Stage[],label:string}){
   if(!stages.length)return null;
-  return <ol className="journey" aria-label="Progress of this application">{stages.map((s,i)=>
+  return <ol className="journey" aria-label={label}>{stages.map((s,i)=>
     <li key={s.key} className={s.state+(s.problem?' problem':'')} aria-current={s.state==='now'?'step':undefined}>
       <span className="dot" aria-hidden="true">{s.state==='done'?<Check size={16}/>:i+1}</span>
       <span className="stage"><span className="sr">{spoken[s.state]}</span><strong>{s.label}</strong><small>{s.note??s.who}</small></span></li>)}</ol>;

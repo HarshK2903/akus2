@@ -23,19 +23,19 @@ function review(office:'drc'|'hod'):SiteGroup[]{
   return [
     {key:office,title:hod?'Department office':'DRC review',pages:pages(base,[
       ['overview','Overview','Decisions, progress and risks in your department.',LayoutDashboard,'dashboard'],
-      ['applications','Applications',hod?'Give the final decision on course applications.':'Check applications and recommend them to the HoD.',FileText,'approve reject review',waiting],
+      ['applications','Applications','Approve or reject course applications.',FileText,'approve reject review',waiting],
       ['certificates','Certificates','Compare certificates with the official NPTEL page.',Award,'verify silver gold',waiting],
       ['extensions','Extensions','Decide requests for more time.',CalendarClock,'deadline',waiting],
       ...(hod?[['quotas','Seats','Set how many people may take each course.',Armchair,'quota capacity limit'] as Entry]:[])
     ])},
-    ...(hod?[{key:'cases',title:'Special cases',folded:true,pages:pages(base,[
-      ['direct-applications','Direct applications','Applications that skip the DRC step.',FileInput,'drc head own'],
+    {key:office+'-cases',title:'Special cases',folded:hod,pages:pages(base,[
+      ...(hod?[['direct-applications','Direct applications','The DRC Head’s own applications.',FileInput,'drc head own'] as Entry]:[]),
       ['prior-outcomes','Prior attempts','Confirm how an earlier attempt ended before a repeat.',History,'prior outcome failed',waiting],
       ['withdrawals','Withdrawals','Decide the seat after a late withdrawal.',LogOut,'seat release',waiting],
       ['integrity','Repeated courses','Resolve a course that was already certified.',ShieldAlert,'integrity duplicate',waiting],
       ['separation-cases','Staff who left','Decide the seats of staff who have left.',UserMinus,'separation resigned',waiting],
       ['profile-requests','Record corrections','Recommend changes to official staff records.',PenLine,'profile correction',waiting]
-    ])}]:[]),
+    ])},
     {key:office+'-records',title:'Department records',folded:!hod,pages:pages(base,[
       ['faculty','Faculty','Each person’s courses and progress.',Users,'staff people'],
       ['compliance/annual','Annual completion','Who has completed this year’s course.',Target,'compliance progress'],
@@ -84,11 +84,11 @@ const administration:SiteGroup[]=[
     ['imports','Import records','Add many records from one file.',FileInput,'csv excel xlsx upload']
   ])},
   {key:'admin-people',title:'People and roles',pages:pages('/admin/',[
-    ['staff','Staff directory','Add and look up staff records.',Users,'employee faculty roster'],
+    ['staff','Staff directory','Everyone, department by department.',Users,'employee faculty roster'],
     ['appointments','Role appointments','Who is Faculty, DRC Head, HoD, Principal or Admin.',UserCheck,'role authority'],
     ['delegations','Acting HoD','Hand over HoD work for a set period.',UserPlus,'delegation leave'],
     ['identity-links','Google accounts','Which Google account each person uses.',KeyRound,'identity sign in'],
-    ['profile-requests','Record corrections','Apply corrections recommended by the HoD.',PenLine,'official correction','section']
+    ['profile-requests','Record corrections','Apply corrections a department recommended.',PenLine,'official correction','section']
   ])},
   {key:'admin-academic',title:'Academic records',pages:pages('/admin/',[
     ['academic-years','Academic years','Open each year and set its extra months.',CalendarDays,'buffer calendar'],

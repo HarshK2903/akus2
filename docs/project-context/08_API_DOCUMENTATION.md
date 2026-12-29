@@ -32,7 +32,7 @@ Each group links to the implementation. Input notation follows the local Zod hel
 | GET /api/v1/applications/:id/timeline | Path parameters | Audited timeline or transfer snapshot | [L39](../../apps/api/src/academic.ts#L39) |
 | POST /api/v1/applications/drafts | {offeringId:uuid,academicYearId:uuid,purpose:reason,shareScores:z.boolean(),emerging:z.boolean().default(false)} | Saved draft application | [L44](../../apps/api/src/academic.ts#L44) |
 | POST /api/v1/applications/:id/submit | {expectedVersion:version} | Submitted application with origin seat held | [L52](../../apps/api/src/academic.ts#L52) |
-| POST /api/v1/applications/:id/decisions | {decision:z.enum(['APPROVE','REJECT']),reason,expectedVersion:version} | Application after scoped stage decision | [L53](../../apps/api/src/academic.ts#L53) |
+| POST /api/v1/applications/:id/decisions | {decision:z.enum(['APPROVE','REJECT']),reason,expectedVersion:version} | Application after one decision by the DRC Head or HoD. The other is informed | [L53](../../apps/api/src/academic.ts#L53) |
 | POST /api/v1/applications/:id/extensions | {requestedDate:date,reason,expectedVersion:version} | New extension request | [L54](../../apps/api/src/academic.ts#L54) |
 | POST /api/v1/extensions/:id/decision | {decision:z.enum(['APPROVE','REJECT']),authorizedDate:date.nullable(),reason,expectedVersion:version} | Extension decision and deadline change | [L55](../../apps/api/src/academic.ts#L55) |
 | GET /api/v1/certificates | query year, scope | Visible certificate list | [L56](../../apps/api/src/academic.ts#L56) |
@@ -148,8 +148,8 @@ Each group links to the implementation. Input notation follows the local Zod hel
 | GET /api/v1/applications/:id/deadline | Path parameters | Deadline or null | [L48](../../apps/api/src/lifecycle.ts#L48) |
 | GET /api/v1/applications/:id/quota | Path parameters | Origin reservation or null | [L48](../../apps/api/src/lifecycle.ts#L48) |
 | POST /api/v1/applications/:id/participation-update | {enrolledOn:date.nullable(),examRegistered:z.boolean(),actualExam:date.nullable(),expectedVersion:version,reason} | Updated participation | [L51](../../apps/api/src/lifecycle.ts#L51) |
-| GET /api/v1/withdrawal-reviews | — | Withdrawal review list | [L59](../../apps/api/src/lifecycle.ts#L59) |
-| POST /api/v1/withdrawal-reviews/:id/decision | {release:z.boolean(),commencement:date,expectedVersion:version,reason} | Resolved withdrawal review | [L60](../../apps/api/src/lifecycle.ts#L60) |
+| GET /api/v1/withdrawal-reviews | — | Withdrawals, for the DRC Head and HoD, each with its last `decision` | [L59](../../apps/api/src/lifecycle.ts#L59) |
+| POST /api/v1/withdrawal-reviews/:id/decision | {release:z.boolean(),commencement:date,expectedVersion:version,reason} | Seat decision. It can be sent again to change it | [L60](../../apps/api/src/lifecycle.ts#L60) |
 | PATCH /api/v1/offering-quotas/:id | {newLimit:z.number().int().nonnegative(),expectedVersion:version,reason} | Updated offering quota | [L64](../../apps/api/src/lifecycle.ts#L64) |
 
 ### notify
@@ -171,7 +171,7 @@ Each group links to the implementation. Input notation follows the local Zod hel
 | GET /api/v1/me/profile-details | — | Skills, interests, preferences and version | [L52](../../apps/api/src/operations.ts#L52) |
 | PATCH /api/v1/me/profile-details | {interests:z.string().max(2000),skills:z.string().max(2000),expectedVersion:z.number().int().nonnegative()} | Updated profile details | [L53](../../apps/api/src/operations.ts#L53) |
 | POST /api/v1/profile-change-requests | {field:z.enum(['name','employee_id','designation','official_email','department','employment','teaching']),newValue:reason,reason,effectiveDate:z.iso.date().optional(),source:reason.optional()} | New official change request | [L61](../../apps/api/src/operations.ts#L61) |
-| GET /api/v1/profile-change-requests | — | Scoped change requests | [L72](../../apps/api/src/operations.ts#L72) |
+| GET /api/v1/profile-change-requests | — | Own requests, the department's for the DRC Head and HoD, all for Admin | [L72](../../apps/api/src/operations.ts#L72) |
 | GET /api/v1/profile-change-requests/:id | Path parameters | Request detail | [L73](../../apps/api/src/operations.ts#L73) |
 | GET /api/v1/profile-change-requests/:id/official-changes | Path parameters | Sourced official change history | [L77](../../apps/api/src/operations.ts#L77) |
 | POST /api/v1/profile-change-requests/:id/decision | {approve:z.boolean(),reason,expectedVersion:version,appliedEventId:uuid.optional()} | Decided request | [L81](../../apps/api/src/operations.ts#L81) |
@@ -210,31 +210,31 @@ Each group links to the implementation. Input notation follows the local Zod hel
 
 | Method and route | Input | Success payload | Handler |
 |---|---|---|---|
-| GET /api/v1/courses/:id | Path parameters | Canonical course | [L15](../../apps/api/src/read-models.ts#L15) |
-| GET /api/v1/courses/:id/offerings | Path parameters | Provider offerings | [L16](../../apps/api/src/read-models.ts#L16) |
-| GET /api/v1/offerings/:id/metadata-history | Path parameters | Metadata versions | [L17](../../apps/api/src/read-models.ts#L17) |
-| GET /api/v1/offerings/:id/eligibility | query year | Eligibility, occupancy, prior attempt and obligation | [L18](../../apps/api/src/read-models.ts#L18) |
-| GET /api/v1/me/compliance/annual/:id | Path parameters | Staff annual obligation | [L45](../../apps/api/src/read-models.ts#L45) |
-| GET /api/v1/me/compliance/subjects/:id | Path parameters | Staff subject obligation | [L46](../../apps/api/src/read-models.ts#L46) |
+| GET /api/v1/courses/:id | Path parameters | Canonical course | [L14](../../apps/api/src/read-models.ts#L14) |
+| GET /api/v1/courses/:id/offerings | Path parameters | Provider offerings | [L15](../../apps/api/src/read-models.ts#L15) |
+| GET /api/v1/offerings/:id/metadata-history | Path parameters | Metadata versions | [L16](../../apps/api/src/read-models.ts#L16) |
+| GET /api/v1/offerings/:id/eligibility | query year | Eligibility, occupancy, prior attempt and obligation | [L17](../../apps/api/src/read-models.ts#L17) |
+| GET /api/v1/me/compliance/annual/:id | Path parameters | Staff annual obligation | [L44](../../apps/api/src/read-models.ts#L44) |
+| GET /api/v1/me/compliance/subjects/:id | Path parameters | Staff subject obligation | [L45](../../apps/api/src/read-models.ts#L45) |
 | GET /api/v1/departments/:id/compliance/annual | query year | Department annual rows | [L45](../../apps/api/src/read-models.ts#L45) |
 | GET /api/v1/departments/:id/compliance/subjects | query year | Department subject rows | [L46](../../apps/api/src/read-models.ts#L46) |
 | GET /api/v1/institution/compliance/annual | query year | Institutional annual rows | [L45](../../apps/api/src/read-models.ts#L45) |
 | GET /api/v1/institution/compliance/subjects | query year | Institutional subject rows | [L46](../../apps/api/src/read-models.ts#L46) |
-| GET /api/v1/me/summary | — | Unread notices and open task counts for the shell | [L62](../../apps/api/src/read-models.ts#L62) |
-| GET /api/v1/me/tasks | — | Actor’s review tasks | [L61](../../apps/api/src/read-models.ts#L61) |
-| GET /api/v1/applications/:id/teaching-context | Path parameters | Applicant subject context | [L63](../../apps/api/src/read-models.ts#L63) |
-| GET /api/v1/applications/:id/evidence | Path parameters | Application evidence summary | [L66](../../apps/api/src/read-models.ts#L66) |
-| GET /api/v1/applications/:id/deadline-history | Path parameters | Deadline history | [L67](../../apps/api/src/read-models.ts#L67) |
-| GET /api/v1/offering-quotas/:id | Path parameters | Offering quota detail | [L68](../../apps/api/src/read-models.ts#L68) |
+| GET /api/v1/me/summary | — | Unread notices and open task counts for the shell | [L61](../../apps/api/src/read-models.ts#L61) |
+| GET /api/v1/me/tasks | — | Actor’s review tasks | [L60](../../apps/api/src/read-models.ts#L60) |
+| GET /api/v1/applications/:id/teaching-context | Path parameters | Applicant subject context | [L62](../../apps/api/src/read-models.ts#L62) |
+| GET /api/v1/applications/:id/evidence | Path parameters | Application evidence summary | [L65](../../apps/api/src/read-models.ts#L65) |
+| GET /api/v1/applications/:id/deadline-history | Path parameters | Deadline history | [L66](../../apps/api/src/read-models.ts#L66) |
+| GET /api/v1/offering-quotas/:id | Path parameters | Offering quota detail | [L67](../../apps/api/src/read-models.ts#L67) |
 | GET /api/v1/offering-quotas/:id/history | Path parameters | Quota history | [L69](../../apps/api/src/read-models.ts#L69) |
 | GET /api/v1/offering-quotas/:id/reservations | Path parameters | Reservation history | [L69](../../apps/api/src/read-models.ts#L69) |
-| POST /api/v1/offering-quotas/:id/reconcile | {expectedVersion:version,reason} | Reconciled quota | [L75](../../apps/api/src/read-models.ts#L75) |
-| GET /api/v1/department-decisions | query year | Departmental application decisions | [L86](../../apps/api/src/read-models.ts#L86) |
-| POST /api/v1/notifications/read-all | — | Count read | [L90](../../apps/api/src/read-models.ts#L90) |
-| GET /api/v1/notifications/:id | Path parameters | Recipient notification | [L91](../../apps/api/src/read-models.ts#L91) |
-| GET /api/v1/admin/identity-links | — | Roster and Google binding state | [L92](../../apps/api/src/read-models.ts#L92) |
-| GET /api/v1/admin/identity-links/:id | Path parameters | Scoped individual binding details | [L93](../../apps/api/src/read-models.ts#L93) |
-| POST /api/v1/admin/identity-links/:id/reset | {reason:z.string().trim().min(1),expectedVersion:z.number().int().positive()} | Staff ID and new version after binding reset | [L100](../../apps/api/src/read-models.ts#L100) |
+| POST /api/v1/offering-quotas/:id/reconcile | {expectedVersion:version,reason} | Reconciled quota | [L74](../../apps/api/src/read-models.ts#L74) |
+| GET /api/v1/department-decisions | query year | Departmental application decisions | [L85](../../apps/api/src/read-models.ts#L85) |
+| POST /api/v1/notifications/read-all | — | Count read | [L89](../../apps/api/src/read-models.ts#L89) |
+| GET /api/v1/notifications/:id | Path parameters | Recipient notification | [L90](../../apps/api/src/read-models.ts#L90) |
+| GET /api/v1/admin/identity-links | — | Roster and Google binding state | [L91](../../apps/api/src/read-models.ts#L91) |
+| GET /api/v1/admin/identity-links/:id | Path parameters | Scoped individual binding details | [L92](../../apps/api/src/read-models.ts#L92) |
+| POST /api/v1/admin/identity-links/:id/reset | {reason:z.string().trim().min(1),expectedVersion:z.number().int().positive()} | Staff ID and new version after binding reset | [L99](../../apps/api/src/read-models.ts#L99) |
 
 ### review
 
@@ -243,12 +243,12 @@ Each group links to the implementation. Input notation follows the local Zod hel
 | GET /api/v1/certificates/:id/subject-mappings | Path parameters | Reviewed subject mapping rows | [L15](../../apps/api/src/review.ts#L15) |
 | POST /api/v1/certificates/:id/subject-mappings | {obligationId:uuid,active:z.boolean(),reason,expectedVersion:version} | Revised mapping | [L20](../../apps/api/src/review.ts#L20) |
 | POST /api/v1/certificates/:id/correct | {fileId:uuid.optional(),holder:reason,title:reason,score:z.number().min(0).max(100).multipleOf(0.01),classification:z.enum(['PASS','ELITE','ELITE_SILVER','ELITE_GOLD']),verificationUrl:z.url(),actualExam:date,issuedOn:date,reason,expectedVersion:version, checks:z.strictObject({authenticity:z.literal(true),name:z.literal(true),course:z.literal(true),score:z.literal(true),classification:z.literal(true),timeliness:z.literal(true),scoreSharing:z.enum(['CONFIRMED','ISSUE','UNAVAILABLE'])}),mappings:z.array(z.strictObject({obligation_id:uuid,reason}))} | Versioned certificate correction | [L24](../../apps/api/src/review.ts#L24) |
-| GET /api/v1/prior-outcome-reviews | — | Prior outcome claims | [L39](../../apps/api/src/review.ts#L39) |
+| GET /api/v1/prior-outcome-reviews | — | Own claims, and the department's for the DRC Head and HoD | [L39](../../apps/api/src/review.ts#L39) |
 | POST /api/v1/prior-outcome-reviews | {canonicalId:uuid,applicationId:uuid.nullable(),claim:reason,source:reason} | New prior outcome claim | [L40](../../apps/api/src/review.ts#L40) |
 | POST /api/v1/prior-outcome-reviews/:id/decision | {outcome:z.enum(['VERIFIED_FAILURE','VERIFIED_UNCERTIFIED','VERIFIED_CERTIFICATE','REJECTED']),reason,expectedVersion:version,officialVerificationUrl:z.url().optional()} | Decided prior outcome | [L47](../../apps/api/src/review.ts#L47) |
-| GET /api/v1/integrity-reviews | — | Integrity reviews | [L65](../../apps/api/src/review.ts#L65) |
+| GET /api/v1/integrity-reviews | — | Repeated courses, for the DRC Head and HoD | [L65](../../apps/api/src/review.ts#L65) |
 | POST /api/v1/integrity-reviews/:id/decision | {uphold:z.boolean(),reason,expectedVersion:version} | Resolved integrity review | [L66](../../apps/api/src/review.ts#L66) |
-| GET /api/v1/separation-cases | — | Separation cases | [L70](../../apps/api/src/review.ts#L70) |
+| GET /api/v1/separation-cases | — | Seats of people who left, for the DRC Head and HoD | [L70](../../apps/api/src/review.ts#L70) |
 | POST /api/v1/separation-cases/:id/decision | {release:z.boolean(),reason,expectedVersion:version} | Resolved separation case | [L71](../../apps/api/src/review.ts#L71) |
 ## Health, access and field details
 

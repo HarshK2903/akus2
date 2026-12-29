@@ -48,7 +48,6 @@ BEGIN
  IF (SELECT count(*) FROM quota_reservations WHERE application_id=app.id)<>0 THEN RAISE EXCEPTION 'External enrollment reserved a seat'; END IF;
  BEGIN PERFORM record_participation_document(who,app.id,2,source_file,'ACTUAL_EXAM',today(),'Early exam','test'); RAISE EXCEPTION 'Exam recorded before approval'; EXCEPTION WHEN SQLSTATE 'P0422' THEN NULL; END;
  SELECT * INTO app FROM submit_application(who,app.id,2,'submit');
- SELECT * INTO app FROM decide_application(drc,app.id,app.version,'APPROVE','Recommend','test');
  SELECT * INTO app FROM decide_application(h,app.id,app.version,'APPROVE','Approve','test');
  IF NOT EXISTS(SELECT FROM course_participations WHERE application_id=app.id AND enrolled_on=today() AND NOT enrollment_verified) THEN RAISE EXCEPTION 'Approval lost pre-existing enrollment or falsely verified it'; END IF;
  BEGIN PERFORM withdraw_application(who,app.id,app.version,'Pre-start enrolled','test');RAISE EXCEPTION 'Faculty released already enrolled seat'; EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
@@ -81,7 +80,11 @@ BEGIN
  IF NOT EXISTS(SELECT FROM notifications WHERE staff_id=drc AND path='/drc/applications/'||a.id) THEN RAISE EXCEPTION 'Current DRC was not notified'; END IF;
  -- Test a temporary appointment change on this genuinely pending submission.
  BEGIN
+  -- The other reviewer can always decide, so Admin hears about a gap only when nobody is left.
   UPDATE role_appointments SET end_date=today() WHERE staff_id=drc AND role='DRC_HEAD';
+  PERFORM reconcile_review_notices();
+  IF EXISTS(SELECT FROM recipient_notifications WHERE staff_id=admin_id AND event_key='authority-gap:'||a.id||':submitted') THEN RAISE EXCEPTION 'Admin was told of a gap while the HoD could decide'; END IF;
+  UPDATE role_appointments SET end_date=today() WHERE staff_id=h AND role='HOD';
   PERFORM reconcile_review_notices();PERFORM reconcile_review_notices();
   IF (SELECT count(*) FROM recipient_notifications WHERE staff_id=admin_id AND event_key='authority-gap:'||a.id||':submitted')<>1
    OR NOT EXISTS(SELECT FROM quota_reservations WHERE application_id=a.id AND state='HELD')
@@ -94,15 +97,14 @@ BEGIN
    THEN RAISE EXCEPTION 'Replacement reviewer did not receive pending case'; END IF;
   RAISE SQLSTATE 'T0001' USING MESSAGE='Restore original appointments after gap exercise';
  EXCEPTION WHEN SQLSTATE 'T0001' THEN NULL; END;
- SELECT * INTO a FROM decide_application(drc,a.id,a.version,'APPROVE','Relevant','exercise');
- IF NOT EXISTS(SELECT FROM notifications WHERE staff_id=h AND path='/hod/applications/'||a.id) THEN RAISE EXCEPTION 'HoD was not notified after recommendation'; END IF;
+ IF NOT EXISTS(SELECT FROM notifications WHERE staff_id=h AND path='/hod/applications/'||a.id) THEN RAISE EXCEPTION 'HoD was not told about the application'; END IF;
  SELECT * INTO duty FROM current_authority WHERE staff_id=h AND role='HOD';
  SELECT id INTO dq FROM make_delegation(admin_id,duty.id,drc,today(),today()+1,ARRAY['APPLICATION'],'Temporary HoD','delegation');
  UPDATE completion_deadlines SET effective_date=today()-1 WHERE application_id=a.id;
  BEGIN PERFORM decide_application(drc,a.id,a.version,'APPROVE','Expired','exercise');RAISE EXCEPTION 'Expired participation approved'; EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
  UPDATE completion_deadlines SET effective_date=today() WHERE application_id=a.id;
  SELECT * INTO a FROM decide_application(drc,a.id,a.version,'APPROVE','Reviewed as acting HoD','exercise');
- IF a.status<>'APPROVED' OR (SELECT count(DISTINCT actor_role) FROM audit_events WHERE resource_id=a.id AND actor_id=drc AND event='APPROVE')<>2 THEN RAISE EXCEPTION 'Former DRC could not finalize or historic role was lost'; END IF;
+ IF a.status<>'APPROVED' OR (SELECT array_agg(actor_role::text) FROM audit_events WHERE resource_id=a.id AND actor_id=drc AND event='APPROVE')<>ARRAY['HOD'] THEN RAISE EXCEPTION 'Acting HoD could not approve or the acting office was lost'; END IF;
 END $$;
 DO $$
 DECLARE a nptel_applications;

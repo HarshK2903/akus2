@@ -152,8 +152,8 @@ Use real account holders on the approved origin. Record the date, role, expected
 |---|---|
 | Admin | Initial sign-in, binding and designation confirmed. Sign out and back in, reconcile official roster/teaching totals, test that an authorized unprovisioned participant receives the roster-denial page. |
 | Faculty | Confirm the personal year and subjects, retrieve a real provider offering, and submit an authorized application. Confirm the held seat and deadline. Submit actual enrollment/exam evidence and a private certificate with its official issuer link when eligible. |
-| DRC | Record a scoped recommendation with a reason. Confirm a personal application goes directly to the HoD. |
-| HoD | Confirm the final decision and original quota. One authorized departmental reviewer compares the genuine PDF, holder, score and official issuer, records a decision and checks the applicable credits. |
+| DRC | Approve or reject an application with a reason. Confirm the HoD is told and has nothing left to approve, and that a personal application goes to the HoD alone. |
+| HoD | Confirm that an approval by the DRC Head is final and can be rejected afterwards, which releases the original seat. One authorized departmental reviewer compares the genuine PDF, holder, score and official issuer, records a decision and checks the applicable credits. |
 | Principal | Compare department/year totals against official records, drill into an authorized faculty record and verify read-only scope. |
 
 Exercise exceptional or reversing decisions on an authorized isolated acceptance installation. Include the institution's supported browsers, keyboard navigation, zoom/reflow, reduced motion and screen-reader feedback. Confirm a wrong-domain sign-in is denied. The automated account checks can supplement these observations using the five private storage-state paths documented above: set `E2E_BASE_URL` to the actual browser origin and run `npm run test:accounts`.

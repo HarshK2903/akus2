@@ -4,7 +4,7 @@ Feature complete only UI+API+authorization+DB+audit+errors+relevant edge tests w
 
 Playwright E2E required scenarios:
 1. Admin authenticates, creates department/year/staff/teaching/roles, checks obligations.
-2. Faculty imports course, drafts/submits, seat held, DRC recommendation, HoD approval confirms seat.
+2. Faculty imports course, drafts/submits, seat held, one approval by the DRC Head or HoD confirms seat, the other reviewer is informed.
 3. DRC or HoD rejects, seat released and history retained.
 4. DRC own app routes directly HoD, no self-review.
 5. Approved participation, isolated genuine test evidence, single DRC/HoD verification, annual/Silver recalculation.
@@ -27,9 +27,9 @@ Native Chromium executed 15 public, signed-in and page-inventory tests plus 16 m
 | Master journey | Playwright entry point | Required records or execution |
 |---|---|---|
 | 1 | institution.spec.ts | Admin and Principal sessions, new authorized records, eligible provisioned year. The effective year creation/activation boundary is also exercised by the native runner and journey 14. |
-| 2, 3, 4 | application.spec.ts | Ordinary two-stage approval, manual rejection, and direct DRC rejection. The full native run fetched official NPTEL and SWAYAM previews. Faculty and DRC used the preview import form. Focused offline regressions reuse an isolated catalogue entry. |
+| 2, 3, 4 | application.spec.ts | One approval by the DRC Head, notice to the HoD, refused second approval from an open page, later rejection by the HoD, and direct DRC rejection. The full native run fetched official NPTEL and SWAYAM previews. Faculty and DRC used the preview import form. Focused offline regressions reuse an isolated catalogue entry. |
 | 5, 6, 7, 11 | certificates.spec.ts | Disposable scanner and automatically prepared independent cases. Genuine private documents are a separate institutional gate. |
 | 8, 10 | authority-deadlines.spec.ts | Timely and expired records, pending DRC case, time-limited HoD appointment. The native browser harness prepares dedicated records. |
-| 9 | transfer-rollover.spec.ts | Pending HoD case, origin recommendation and distinct destination HoD. The native harness creates these isolated records. |
+| 9 | transfer-rollover.spec.ts | Waiting case and distinct destination HoD, who decides without a DRC Head there. The native harness creates these isolated records. |
 | 12, 13 | oversight-import.spec.ts | Principal drilldown and administrative write denial, single-record import and duplicate prevention. Native HTTP also exercises CSV and XLSX. |
 | 14 | transfer-rollover.spec.ts | Separate isolated database with a planned year ready to activate, eligible faculty and timely outstanding participation from the ending year. |

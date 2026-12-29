@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {ChevronLeft,ChevronRight,Search,X} from 'lucide-react';
 import type {Row} from '../lib/api.ts';
-import {display,plural,statusColumns,words} from '../lib/format.ts';
+import {display,plural} from '../lib/format.ts';
 import {Value} from './Status.tsx';
 import {Empty} from './Feedback.tsx';
 import {WLink} from './Nav.tsx';
@@ -55,7 +55,7 @@ export function Table({rows,columns,link,empty='No records in this view.',brief=
     {!brief&&<div className="toolbar">
       <label className="search"><span className="sr">Search records</span><Search size={18} aria-hidden="true"/><input type="search" placeholder={find} value={text} onChange={e=>change({text:e.target.value,page:0})}/></label>
       {useful.map(key=><Pick key={key} label={filters[key]} value={chosen[key]??''} change={v=>change({chosen:{...chosen,[key]:v},page:0})}><option value="">All</option>
-        {[...new Set(rows.map(row=>facet(row,key)))].sort(collator.compare).map(v=><option key={v} value={v}>{statusColumns.has(key)?words(v):v}</option>)}</Pick>)}
+        {[...new Set(rows.map(row=>facet(row,key)))].sort(collator.compare).map(v=><option key={v} value={v}>{display(v,key)}</option>)}</Pick>)}
       {narrowed&&<button className="quiet" onClick={()=>change({text:'',chosen:{},page:0})}><X size={16} aria-hidden="true"/> Clear</button>}
     </div>}
     <div className="table-scroll" role="region" aria-label="Records" tabIndex={0}><table role="table"><thead role="rowgroup"><tr role="row">{keys.map(key=>

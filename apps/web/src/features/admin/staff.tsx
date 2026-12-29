@@ -1,7 +1,8 @@
 import React from 'react';
-import {useNavigate,useParams} from 'react-router';
+import {useLocation,useNavigate,useParams} from 'react-router';
+import {ArrowLeftRight,CalendarOff,Presentation,UserCheck} from 'lucide-react';
 import type {Row} from '../../lib/api.ts';
-import {when,wordList,words} from '../../lib/format.ts';
+import {dayOf,onDay,when,wordList,words} from '../../lib/format.ts';
 import {useData,useWorkspace,yearPath} from '../../lib/workspace.ts';
 import {useAction} from '../../components/action.tsx';
 import {useConfirm} from '../../components/Dialog.tsx';
@@ -9,23 +10,32 @@ import {Empty,Notice,Result} from '../../components/Feedback.tsx';
 import {Form} from '../../components/Form.tsx';
 import {Timeline} from '../../components/Journey.tsx';
 import {Tabs,WLink} from '../../components/Nav.tsx';
-import {Details,Page,Section} from '../../components/Page.tsx';
-import {Badge} from '../../components/Status.tsx';
-import {Table} from '../../components/Table.tsx';
+import {Page,Section,Split} from '../../components/Page.tsx';
+import {Lines,Opener} from '../../components/Record.tsx';
+import {Avatar,Badge} from '../../components/Status.tsx';
+import {Table,Titled} from '../../components/Table.tsx';
+import {ByDepartment,chosenRows} from '../by-department.tsx';
 
 const roles=['FACULTY','DRC_HEAD','HOD','PRINCIPAL','ADMIN'].map(value=>({value,label:words(value)}));
+/** Breaks after the @ on a narrow screen, never inside a word. */
+const Email=({address}:{address:string})=><>{address.replace(/@.*/,'@')}<wbr/>{address.replace(/.*@/,'')}</>;
 /** One staff record: the same name and tabs on each of its pages. */
-function StaffFrame({children}:{children:(staff:Row)=>React.ReactNode}){
-  const {id}=useParams(),query=useData<Row>('/staff/'+id),base='/admin/staff/'+id,r=query.data;
-  return <Page kicker="Staff record" title={r?.name??'Staff member'} about={r&&[r.employee_id,r.designation,r.department].filter(Boolean).join(' · ')} status={r&&<>{wordList(r.roles).map(role=><span key={role} className="badge info">{role}</span>)}{!r.employed&&<Badge value="ENDED" label="Not currently employed"/>}</>}>
-    <Tabs label="Staff record sections" items={[[base,'Profile'],[base+'/appointments','Roles'],[base+'/teaching','Teaching'],[base+'/employment','Employment'],[base+'/departments','Departments'],[base+'/provisioning','Google account'],[base+'/audit','Changes']]}/><Result query={query}>{staff=><>{children(staff)}</>}</Result></Page>;
+function StaffFrame({children,action}:{children:(staff:Row)=>React.ReactNode,action?:React.ReactNode}){
+  const {id}=useParams(),query=useData<Row>('/staff/'+id),account=useData<Row>('/admin/identity-links/'+id),employment=useData('/staff/'+id+'/employment'),base='/admin/staff/'+id,r=query.data,linked=useLocation().pathname.startsWith('/admin/identity-links');
+  const current=employment.data?.find(p=>p.active)??employment.data?.[0];
+  return <Page kicker={r?.department?<WLink to={'/admin/staff?department='+encodeURIComponent(r.department)}>{r.department}</WLink>:<WLink to="/admin/staff">Staff directory</WLink>} title={r?.name??'Staff member'} action={r&&action} icon={r&&<Avatar name={r.name} large/>} about={r&&[r.designation,r.employee_id].filter(Boolean).join(' · ')} status={r&&<>{wordList(r.roles).map(role=><span key={role} className="badge info">{role}</span>)}{!r.employed&&<Badge value="ENDED" label="Not currently employed"/>}</>}
+    facts={r&&[{label:'Department',value:r.department??'None'},{label:'Official email',value:r.official_email?<Email address={r.official_email}/>:'—'},current&&(current.separation_date?{label:'Left on',value:when(current.separation_date)}:{label:'Joined on',value:when(current.joining_date)}),account.data&&{label:'Google account',value:account.data.bound_at?'Linked':'Not signed in yet',note:account.data.bound_at&&'since '+onDay(account.data.bound_at)}]}
+    tabs={r&&<Tabs label="Staff record sections" items={[[base,'Profile'],[base+'/appointments','Roles'],[base+'/teaching','Teaching'],[base+'/employment','Employment'],[base+'/departments','Departments'],[linked?'/admin/identity-links/'+id:base+'/provisioning','Google account'],[base+'/audit','Changes']]}/>}>
+    <Result query={query}>{staff=><>{children(staff)}</>}</Result></Page>;
 }
 const Independent=({what}:{what:string})=><Notice tone="info" title={'Another Admin must '+what+'.'} action={<WLink to="/app/settings/requests/new">Request a correction</WLink>}>Nobody changes their own official record.</Notice>;
 export function StaffRecord(){
-  const {id}=useParams(),{user}=useWorkspace(),base='/admin/staff/'+id;
-  return <StaffFrame>{r=><>{r.employed&&!r.roles&&<Notice tone="pending" title="This person has no role." action={<WLink className="button primary" to="/admin/appointments/new">Record an appointment</WLink>}>They can sign in but cannot use any workspace.</Notice>}
-    <Section title="Official record" action={user.id!==id&&<WLink className="button" to={base+'/edit'}>Correct this record</WLink>}><Details row={r} fields={{name:'Official name',employee_id:'Employee ID',designation:'Designation',department:'Department',official_email:'Official email',employed:'Currently employed'}}/></Section>
-    {user.id===id?<Independent what="change your record"/>:<Section title="Record a change"><div className="links"><WLink className="link-card" to="/admin/appointments/new"><span><strong>Give a role</strong><small>Faculty, DRC Head, HoD, Principal or Admin.</small></span></WLink><WLink className="link-card" to={base+'/transfer'}><span><strong>Move to another department</strong><small>Their courses and seats stay where they began.</small></span></WLink><WLink className="link-card" to={base+'/employment'}><span><strong>Leaving or rejoining</strong><small>Ends access, or starts a new period.</small></span></WLink><WLink className="link-card" to="/admin/teaching-assignments/new"><span><strong>Add teaching</strong><small>Starts the Silver deadline for a subject.</small></span></WLink></div></Section>}</>}</StaffFrame>;
+  const {id}=useParams(),{user}=useWorkspace(),base='/admin/staff/'+id,own=user.id===id,roles=useData('/staff/'+id+'/appointments'),teaching=useData('/staff/'+id+'/teaching'),today=dayOf(),now=(r:Row)=>r.start_date<=today&&(!r.end_date||r.end_date>today);
+  return <StaffFrame action={!own&&<WLink className="button" to={base+'/edit'}>Correct this record</WLink>}>{r=><>{r.employed&&!r.roles&&<Notice tone="pending" title="This person has no role." action={!own&&<WLink className="button primary" to={'/admin/appointments/new?staff='+id}>Record an appointment</WLink>}>They can sign in but cannot use any workspace.</Notice>}
+    {own&&<Independent what="change your record"/>}
+    <Split side={!own&&<Section title="Record a change"><div className="openers one"><Opener Icon={UserCheck} title="Give a role" text="Faculty, DRC Head, HoD, Principal or Admin." to={'/admin/appointments/new?staff='+id}/><Opener Icon={Presentation} title="Add teaching" text="Starts the Silver deadline for a subject." to={'/admin/teaching-assignments/new?staff='+id}/><Opener Icon={ArrowLeftRight} title="Move to another department" text="Their courses and seats stay where they began." to={base+'/transfer'}/><Opener Icon={CalendarOff} title="Leaving or rejoining" text="Ends access, or starts a new period." to={base+'/employment'}/></div></Section>}>
+      <Section title="Roles now" action={<WLink to={base+'/appointments'}>All roles</WLink>}><Result query={roles}>{rows=>{const held=rows.filter(now);return held.length?<ul className="subject-list">{held.map(x=><li key={x.id}><span><WLink to={'/admin/appointments/'+x.id}>{words(x.role)}</WLink><small>Since {when(x.start_date)}{x.end_date&&' · ends before '+when(x.end_date)}</small></span></li>)}</ul>:<p className="muted">No role is held today.</p>;}}</Result></Section>
+      <Section title="Teaching now" action={<WLink to={base+'/teaching'}>All teaching</WLink>}><Result query={teaching}>{rows=>{const held=rows.filter(now);return held.length?<ul className="subject-list">{held.map(x=><li key={x.id}><span><WLink to={'/admin/teaching-assignments/'+x.id}>{x.name}</WLink><small>Since {when(x.start_date)}</small></span></li>)}</ul>:<p className="muted">No subject is recorded for today.</p>;}}</Result></Section></Split></>}</StaffFrame>;
 }
 export function EditStaff(){
   const {user}=useWorkspace(),{id}=useParams(),action=useAction();
@@ -56,7 +66,7 @@ const sections={
 };
 export type StaffSection=keyof typeof sections;
 export function StaffHistory({section}:{section:StaffSection}){
-  const {id}=useParams(),spec=sections[section],query=useData('/staff/'+id+'/'+spec.path),add=section==='appointments'?['/admin/appointments/new','Give a role']:section==='teaching'?['/admin/teaching-assignments/new','Add teaching']:null;
+  const {id}=useParams(),spec=sections[section],query=useData('/staff/'+id+'/'+spec.path),{user}=useWorkspace(),add=user.id===id?null:section==='appointments'?['/admin/appointments/new?staff='+id,'Give a role']:section==='teaching'?['/admin/teaching-assignments/new?staff='+id,'Add teaching']:section==='departments'?['/admin/staff/'+id+'/transfer','Move to another department']:null;
   return <StaffFrame>{()=><Section title={spec.title} flush action={add&&<WLink className="button" to={add[0]}>{add[1]}</WLink>}><Result query={query}>{rows=><Table brief rows={rows} columns={spec.columns} empty={spec.empty} link={section==='departments'?undefined:r=>'/admin/'+(section==='teaching'?'teaching-assignments':'appointments')+'/'+r.id}/>}</Result></Section>}</StaffFrame>;
 }
 export function StaffChanges(){
@@ -66,13 +76,13 @@ export function StaffChanges(){
 /** The Google account a person signs in with, and how to unlink it. */
 function GoogleLink(){
   const {id}=useParams(),query=useData<Row>('/admin/identity-links/'+id),action=useAction(),confirm=useConfirm(),{user}=useWorkspace();
-  return <><Result query={query}>{s=>s.bound_at?<><Section title="Linked Google account"><Details row={s} fields={{bound_email:'Google account',bound_at:'First sign-in',official_email:'Official email now'}}/></Section>
+  return <><Result query={query}>{s=>s.bound_at?<><Section title="Linked Google account"><Lines items={[['Google account',s.bound_email],['First sign-in',when(s.bound_at)],['Official email now',s.official_email]]}/></Section>
       {id===user.id?<Notice tone="info">Another Admin must review changes to your own Google account.</Notice>:<details className="fold"><summary>Unlink this Google account</summary><p>Do this when the college email changes or the wrong account was linked. The person is signed out and links again at the next sign-in.</p><Form fields={[{key:'reason',label:'Reason and how you checked their identity',type:'textarea'}]} busy={action.busy} danger label="Unlink Google account" submit={async f=>{
         if(await confirm({title:'Unlink the Google account of '+s.name+'?',text:'They are signed out everywhere and must sign in again.',action:'Unlink account',danger:true}))return action.run('/admin/identity-links/'+id+'/reset','POST',{expectedVersion:s.version,reason:f.get('reason')},undefined,'The Google account is unlinked.');}}/></details>}</>
     :<Empty title="No Google account is linked yet.">It links by itself when this person first signs in as {s.official_email}.</Empty>}</Result>{action.feedback}</>;
 }
 export function StaffGoogle(){return <StaffFrame>{()=><GoogleLink/>}</StaffFrame>;}
 export function GoogleAccounts(){
-  const query=useData('/admin/identity-links');
-  return <Page title="Google accounts" about="Each person’s Google account is linked when they first sign in."><Result query={query}>{rows=><Table rows={rows.map(r=>({...r,linked:r.bound_at?'Linked':'Not signed in yet'}))} filters={{linked:'Sign-in'}} columns={{name:'Name',employee_id:'Employee ID',official_email:'Official email',linked:{label:'Sign-in',render:r=><Badge value={r.bound_at?'VERIFIED':'NONE'} label={r.linked}/>},bound_at:'First sign-in'}} link={r=>'/admin/identity-links/'+r.id}/>}</Result></Page>;
+  const query=useData('/admin/identity-links'),staff=useData('/staff'),home=new Map((staff.data??[]).map(r=>[r.id,r.department]));
+  return <Page title="Google accounts" about="Each person’s Google account is linked when they first sign in."><Result query={query}>{links=>{const rows:Row[]=links.map(r=>({...r,department:home.get(r.id)??null,linked:r.bound_at?'Linked':'Not signed in yet'}));return <ByDepartment rows={rows}>{department=><Table rows={chosenRows(rows,department)} filters={{linked:'Sign-in'}} columns={{name:{label:'Name',render:r=><Titled title={r.name} note={r.employee_id}/>,text:r=>r.name+' '+r.employee_id},official_email:'Official email',linked:{label:'Sign-in',render:r=><Badge value={r.bound_at?'VERIFIED':'NONE'} label={r.linked}/>},bound_at:'First sign-in'}} link={r=>'/admin/identity-links/'+r.id}/>}</ByDepartment>;}}</Result></Page>;
 }

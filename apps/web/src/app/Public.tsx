@@ -16,7 +16,7 @@ export const publicPages:Record<string,PublicPage>={
 };
 const path=[
   {Icon:FileText,title:'Apply',text:'Faculty choose an NPTEL course and apply.'},
-  {Icon:ClipboardCheck,title:'Get approval',text:'The DRC Head checks it, then the HoD approves it.'},
+  {Icon:ClipboardCheck,title:'Get approval',text:'The DRC Head or the HoD approves it. One approval is enough.'},
   {Icon:GraduationCap,title:'Take the course',text:'Enroll and sit the exam on the NPTEL website.'},
   {Icon:Award,title:'Upload the certificate',text:'A reviewer verifies it and your requirement is complete.'}
 ];

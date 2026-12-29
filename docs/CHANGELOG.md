@@ -17,3 +17,5 @@
 0081 · Corrected review routing, reviewer tasks and notices, acting HoD access, imports, error wording and record details. Rebuilt the screens around role home pages, progress steps and named records, and shortened page loading. Migration 030. Deployed on 26 December 2026.
 
 0082 · Redesigned the whole interface: site map menu, role home pages with next steps, seven-stage course progress, numbered application and import steps, decision pages, quick find, help for each role, and phone layout. Front-end source divided into app, features, components, lib and styles. No server, database or rule change. Deployed on 26 December 2026.
+
+0086 · One approval by the DRC Head or the HoD completes an application, and either can reject it later. Withdrawals, prior attempts, repeated courses, seats of people who left and record corrections are open to both, and the other reviewer is told about every decision. Staff, roles, teaching and Google accounts are arranged by department. Every opened record was rebuilt. Migration 031. Not deployed yet.

@@ -30,13 +30,12 @@ BEGIN
  INSERT INTO course_participations(application_id,enrolled_on) VALUES(app.id,today()-1) ON CONFLICT(application_id) DO UPDATE SET enrolled_on=excluded.enrolled_on;
  BEGIN UPDATE course_participations SET enrolled_on=NULL WHERE application_id=app.id; RAISE EXCEPTION USING ERRCODE='XX000',MESSAGE='Declared enrollment erased'; EXCEPTION WHEN SQLSTATE 'P0422' THEN NULL; END;
  UPDATE course_participations SET enrolled_on=today()-2 WHERE application_id=app.id;
- -- A delegated DRC Head cannot decide the same case twice, so the application moves to the HoD.
+ -- A DRC Head acting for the HoD still decides as one person. The application keeps its route.
  INSERT INTO authority_delegations(appointment_id,staff_id,start_date,end_date,actions,reason)
   SELECT id,(st->>'DRC_HEAD')::uuid,today(),today()+2,ARRAY['APPLICATION'],'Leave' FROM role_appointments WHERE staff_id=(st->>'HOD')::uuid AND role='HOD';
- IF NOT drc_unavailable(dep,(st->>'FACULTY')::uuid) THEN RAISE EXCEPTION 'Acting HoD still recommends to themselves'; END IF;
  PERFORM route_unreviewable_applications();
  SELECT * INTO app FROM nptel_applications WHERE id=app.id;
- IF app.status<>'PENDING_HOD_REVIEW' OR NOT EXISTS(SELECT FROM audit_events WHERE resource_id=app.id AND event='ROUTED_TO_HOD') THEN RAISE EXCEPTION 'Routing left no history'; END IF;
+ IF app.status<>'PENDING_DRC_REVIEW' OR EXISTS(SELECT FROM audit_events WHERE resource_id=app.id AND event LIKE 'ROUTED%') THEN RAISE EXCEPTION 'Delegation moved the application'; END IF;
  -- A Faculty role recorded by mistake and ended the same day takes its annual obligation with it. Established duties remain.
  INSERT INTO staff_members(employee_id,name,official_email,designation) VALUES('CWF_CLERK','Clerk','cwf-clerk@cmrit.ac.in','Clerk') RETURNING id INTO person;
  INSERT INTO employment_periods(staff_id,joining_date,source) VALUES(person,today(),'Fixture') RETURNING id INTO emp;

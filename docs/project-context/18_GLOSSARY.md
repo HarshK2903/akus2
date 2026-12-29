@@ -3,7 +3,7 @@
 | Term | AKUS meaning |
 |---|---|
 | AKUS / CMRIT | Automated Knowledge Upgrade System at CMR Institute of Technology. Records institutional recognition of faculty academic development. |
-| DRC_HEAD / HOD / PRINCIPAL / ADMIN / FACULTY | Stored role_code values. The DRC Head recommends departmental applications; the HoD decides the final stage. Principal oversees; Admin manages authoritative records. |
+| DRC_HEAD / HOD / PRINCIPAL / ADMIN / FACULTY | Stored role_code values. The DRC Head and the HoD share departmental decisions, and one of them is enough. The DRC Head's own cases go to the HoD. Only the HoD sets seat limits. Principal oversees; Admin manages authoritative records. |
 | Acting HoD | A dated delegation of selected departmental actions. Authorization depends on scope, effective dates and identity at decision time. |
 | Provisioned / linked | An official staff member is authorized to sign in; the external identity binding is created by successful institutional Google login. A roster record may exist before the first binding. |
 | Staff, employment, department assignment, appointment | Permanent identity, service interval, work location and time-bounded authority. They have separate keys/history and distinct effects on obligations and access. |

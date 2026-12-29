@@ -15,14 +15,14 @@ test('transferred pending application is decided by the destination and releases
  await withPages(browser,baseURL,[process.env.AKUS_E2E_ADMIN_STATE,c.ownerState,c.destinationHodState],async(admin,owner,head)=>{
   const route='/applications/'+c.application;
   const prior=await read(owner,route),seat=await read(owner,route+'/quota');
-  expect(prior.status).toBe('PENDING_HOD_REVIEW');expect(seat.state).toBe('HELD');
-  const originalRecommendation=(await read(owner,route+'/timeline')).find((r:{event:string,actor_role:string})=>r.event==='APPROVE'&&r.actor_role==='DRC_HEAD');
-  expect(originalRecommendation).toBeDefined();
+  expect(prior.status).toBe('PENDING_DRC_REVIEW');expect(seat.state).toBe('HELD');
+  const submission=(await read(owner,route+'/timeline')).find((r:{event:string})=>r.event==='SUBMITTED');expect(submission).toBeDefined();
   await admin.goto('/admin/staff/'+c.staff+'/transfer');
   await admin.getByLabel('Destination department').selectOption(c.destination);
   await admin.getByLabel('Effective date').fill(c.date);await admin.getByLabel('Official transfer reference').fill(c.source);
   await admin.getByRole('button',{name:'Record transfer'}).click();
   await expect.poll(async()=>(await read(owner,route)).responsible_department_id).toBe(c.destination);
+  // The destination has no DRC Head yet. Its HoD can decide alone.
   await head.goto('/hod/applications/'+c.application);
   await choose(head,'Reject');
   await head.getByLabel('Academic decision reason').fill(c.source);
@@ -30,7 +30,7 @@ test('transferred pending application is decided by the destination and releases
   await expect.poll(async()=>(await read(owner,route)).status).toBe('REJECTED');
   const released=await read(owner,route+'/quota'),history=await read(owner,route+'/timeline');
   expect(released.quota_id).toBe(seat.quota_id);expect(released.id).toBe(seat.id);expect(released.state).toBe('RELEASED');
-  expect(history).toContainEqual(originalRecommendation);expect(history.some((r:{event:string,department_id:string})=>r.event==='REJECT'&&r.department_id===c.destination)).toBe(true);
+  expect(history).toContainEqual(submission);expect(history.some((r:{event:string,department_id:string})=>r.event==='REJECT'&&r.department_id===c.destination)).toBe(true);
   if(c.separateAfterTransfer){
    await admin.goto('/admin/staff/'+c.staff+'/employment');
    await expect(admin.getByRole('button',{name:'Add employment period'})).toHaveCount(0);
@@ -53,8 +53,8 @@ test('transferred pending application is decided by the destination and releases
     const original=await read(head,'/applications/'+c.separationApplication+'/quota');
     await head.goto('/hod/separation-cases/'+item.id);
     await choose(head,'Keep the seat as used');
-    await head.getByLabel('Decision reason and evidence reference').fill('Unknown commencement chronology, retain originating seat');
-    await head.getByRole('button',{name:'Record decision'}).click();await agree(head,'Record decision');
+    await head.getByLabel('Reason and evidence').fill('Unknown commencement chronology, retain originating seat');
+    await head.getByRole('button',{name:'Keep the seat as used',exact:true}).click();await agree(head,'Record decision');
     await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
     const after=await read(head,'/applications/'+c.separationApplication+'/quota');
     expect(after.id).toBe(original.id);expect(after.state).toBe('CONSUMED');

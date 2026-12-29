@@ -54,14 +54,16 @@ Symbol names link to the declaring file. Local imports indicate direct code conn
 - [apps/web/src/lib/workspace.ts](../../apps/web/src/lib/workspace.ts) — Session, academic year, permissions helpers, `useData`, year-aware addresses and the unsaved-changes flag.
 - [apps/web/src/lib/format.ts](../../apps/web/src/lib/format.ts) — Shared wording for dates, statuses, roles and codes. Browser tests import `when` from here.
 - [apps/web/src/lib/prefetch.ts](../../apps/web/src/lib/prefetch.ts) — Requests the records a page will need when its link is hovered, focused or opened.
-- [apps/web/src/lib/journey.ts](../../apps/web/src/lib/journey.ts) — The seven stages of a course, the next step for its owner, and what a course length counts for.
+- [apps/web/src/lib/journey.ts](../../apps/web/src/lib/journey.ts) — The six stages of a course, the next step for its owner, and what a course length counts for.
+- [apps/web/src/lib/directory.ts](../../apps/web/src/lib/directory.ts) — Places every person in a department tree (HoD, DRC Head, faculty by title), the office, no department, or left. Search and grouped choices for forms.
 - [apps/web/src/components/action.tsx](../../apps/web/src/components/action.tsx) — `useAction`: one mutation with pending state, field errors, version conflicts and a saved message.
 - [apps/web/src/components/Dialog.tsx](../../apps/web/src/components/Dialog.tsx) — In-page confirmation dialogs.
 - [apps/web/src/components/Feedback.tsx](../../apps/web/src/components/Feedback.tsx) — Loading, error, notice and empty states.
 - [apps/web/src/components/Form.tsx](../../apps/web/src/components/Form.tsx) — Fields, choice cards, field errors, focus on the first error and leave-page protection.
 - [apps/web/src/components/Journey.tsx](../../apps/web/src/components/Journey.tsx) — Course progress, wizards, next-step cards and timelines.
 - [apps/web/src/components/Nav.tsx](../../apps/web/src/components/Nav.tsx) — Links that keep the academic year and load ahead, counts and tabs.
-- [apps/web/src/components/Page.tsx](../../apps/web/src/components/Page.tsx) — Page heading, sections, two-column layout and record details.
+- [apps/web/src/components/Page.tsx](../../apps/web/src/components/Page.tsx) — Page heading, the head of an opened record (picture, status, facts, progress, tabs), sections and two-column layout.
+- [apps/web/src/components/Record.tsx](../../apps/web/src/components/Record.tsx) — Parts of an opened record: person, their own words, what AKUS worked out, named values, the decision card, links to documents, dates in order, and the button to the decision on a phone.
 - [apps/web/src/components/Pick.tsx](../../apps/web/src/components/Pick.tsx) — A labeled filter above a list or in the top bar.
 - [apps/web/src/components/Status.tsx](../../apps/web/src/components/Status.tsx) — Status badges, meters, rings, avatars and icons.
 - [apps/web/src/components/Table.tsx](../../apps/web/src/components/Table.tsx) — Record lists: search, filters, sorting, pages, phone layout. The list view is kept when you go back.
@@ -86,6 +88,8 @@ Symbol names link to the declaring file. Local imports indicate direct code conn
 - [apps/web/src/features/extensions.tsx](../../apps/web/src/features/extensions.tsx) — Request and decide more time.
 - [apps/web/src/features/requirements.tsx](../../apps/web/src/features/requirements.tsx) — Annual requirement, subject Silver and prior attempts.
 - [apps/web/src/features/office.tsx](../../apps/web/src/features/office.tsx) — Department office of the DRC Head and HoD: overview, queues, decisions and records.
+- [apps/web/src/features/review.tsx](../../apps/web/src/features/review.tsx) — The review page of an application, for both reviewers and read-only for the Principal.
+- [apps/web/src/features/by-department.tsx](../../apps/web/src/features/by-department.tsx) — Department list beside any list of people, a drop-down on phones.
 - [apps/web/src/features/people.tsx](../../apps/web/src/features/people.tsx) — Faculty lists and one person's progress.
 - [apps/web/src/features/seats.tsx](../../apps/web/src/features/seats.tsx) — Default seats, seats by course and the seat ledger.
 - [apps/web/src/features/cases.tsx](../../apps/web/src/features/cases.tsx) — Special case queues and their decisions.
@@ -97,11 +101,12 @@ Symbol names link to the declaring file. Local imports indicate direct code conn
 - [apps/web/src/features/admin/routes.tsx](../../apps/web/src/features/admin/routes.tsx) — Admin addresses.
 - [apps/web/src/features/admin/overview.tsx](../../apps/web/src/features/admin/overview.tsx) — Administration overview and the seven-step setup guide.
 - [apps/web/src/features/admin/registers.tsx](../../apps/web/src/features/admin/registers.tsx) — Departments, years, staff, subjects and teaching: lists, new entries and records.
+- [apps/web/src/features/admin/directory.tsx](../../apps/web/src/features/admin/directory.tsx) — Staff directory by department, with missing appointments, search and the full list.
 - [apps/web/src/features/admin/staff.tsx](../../apps/web/src/features/admin/staff.tsx) — One staff record: roles, teaching, employment, departments, Google account and changes.
 - [apps/web/src/features/admin/authority.tsx](../../apps/web/src/features/admin/authority.tsx) — Role appointments and acting HoD.
 - [apps/web/src/features/admin/imports.tsx](../../apps/web/src/features/admin/imports.tsx) — Upload, check and save official files.
 - [apps/web/src/features/admin/system.tsx](../../apps/web/src/features/admin/system.tsx) — System health, scheduled work, course records, audit history and institution settings.
-- [apps/web/src/styles](../../apps/web/src/styles/index.css) — `tokens`, `base`, `shell`, `components`, `records`, `pages` and `public`, loaded in that order by `index.css`. Colors and sizes are defined once in [tokens.css](../../apps/web/src/styles/tokens.css).
+- [apps/web/src/styles](../../apps/web/src/styles/index.css) — `tokens`, `base`, `shell`, `components`, `records`, `pages`, `record` and `public`, loaded in that order by `index.css`. Colors and sizes are defined once in [tokens.css](../../apps/web/src/styles/tokens.css).
 - [apps/web/src/fonts](../../apps/web/src/fonts/OFL.txt) — Inter, served by AKUS itself, with its open font license.
 - [apps/web/vite.config.ts](../../apps/web/vite.config.ts) — Web bundling, local development server and API/auth proxy.
 - [eslint.config.mjs](../../eslint.config.mjs) — Repository lint rules.

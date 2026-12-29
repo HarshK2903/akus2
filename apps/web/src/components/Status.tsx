@@ -1,5 +1,5 @@
 import React from 'react';
-import {AlertTriangle,Award,CalendarClock,CheckCircle2,Clock,FileText,History,Info,LogOut,PenLine,ShieldAlert,UserMinus,XCircle,type LucideIcon} from 'lucide-react';
+import {AlertTriangle,Armchair,Award,BookMarked,Building2,CalendarClock,CalendarDays,CheckCircle2,Clock,FileText,GraduationCap,History,Info,LogOut,PenLine,ShieldAlert,UserMinus,XCircle,type LucideIcon} from 'lucide-react';
 import {display,initials,statusColumns,words} from '../lib/format.ts';
 import type {Tone} from '../lib/journey.ts';
 
@@ -17,7 +17,8 @@ export function Value({value,column}:{value:unknown,column?:string}){
   if(column&&statusColumns.has(column)&&value)return <Badge value={String(value)}/>;
   if((column==='percent'||column==='annual_percent')&&value!=null)return <Meter value={Number(value)} label={display(value,column)}/>;
   if(typeof value==='boolean')return <span className={value?'yes':'no'}>{value?'Yes':'No'}</span>;
-  return <>{display(value,column)}</>;
+  const text=display(value,column);
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value))?<span className="whole">{text}</span>:<>{text}</>;
 }
 
 /** A share of a whole. The number is always written next to the bar. */
@@ -39,15 +40,16 @@ export function Ring({value,label,size=112}:{value:number|null,label:string,size
   </div>;
 }
 
-type Kind='application'|'certificate'|'extension'|'correction'|'prior'|'withdrawal'|'integrity'|'separation'|'done';
+type Kind='application'|'certificate'|'extension'|'correction'|'prior'|'withdrawal'|'integrity'|'separation'|'done'|'course'|'seat'|'department'|'subject'|'year';
 const kinds:Record<Kind,[LucideIcon,string]>={
   application:[FileText,'blue'],certificate:[Award,'violet'],extension:[CalendarClock,'amber'],correction:[PenLine,'slate'],
-  prior:[History,'slate'],withdrawal:[LogOut,'slate'],integrity:[ShieldAlert,'red'],separation:[UserMinus,'slate'],done:[CheckCircle2,'green']
+  prior:[History,'slate'],withdrawal:[LogOut,'slate'],integrity:[ShieldAlert,'red'],separation:[UserMinus,'slate'],done:[CheckCircle2,'green'],
+  course:[GraduationCap,'blue'],seat:[Armchair,'slate'],department:[Building2,'blue'],subject:[BookMarked,'violet'],year:[CalendarDays,'blue']
 };
 /** Each kind of record keeps one icon and one tint on every page. */
-export function KindIcon({kind}:{kind:Kind}){
+export function KindIcon({kind,large=false}:{kind:Kind,large?:boolean}){
   const [Icon,tint]=kinds[kind];
-  return <span className={'kind '+tint} aria-hidden="true"><Icon size={20}/></span>;
+  return <span className={'kind '+tint+(large?' large':'')} aria-hidden="true"><Icon size={large?26:20}/></span>;
 }
 export function kindOf(path:string):Kind{
   return path.includes('/certificates/')?'certificate':path.includes('/extensions/')?'extension':path.includes('/profile-requests/')?'correction'

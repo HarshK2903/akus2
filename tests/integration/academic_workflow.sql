@@ -34,9 +34,9 @@ BEGIN
  UPDATE department_offering_quotas SET seat_limit=0;
  IF (SELECT over_capacity FROM quota_usage)<>1 THEN RAISE EXCEPTION 'Reduction evicted seat'; END IF;
  BEGIN PERFORM decide_application(faculty,app.id,2,'APPROVE','Own case','self'); RAISE EXCEPTION 'Self review'; EXCEPTION WHEN SQLSTATE 'P0403' THEN NULL; END;
- SELECT * INTO app FROM decide_application(drc,app.id,2,'APPROVE','Relevant','recommend');
- SELECT * INTO app FROM decide_application(hod,app.id,3,'APPROVE','Relevant','final');
- IF app.status<>'APPROVED' OR (SELECT confirmed FROM quota_usage)<>1 THEN RAISE EXCEPTION 'Incorrect final decision'; END IF;
+ SELECT * INTO app FROM decide_application(drc,app.id,2,'APPROVE','Relevant','accept');
+ BEGIN PERFORM decide_application(hod,app.id,app.version,'APPROVE','Second approval','stale'); RAISE EXCEPTION 'Approved twice'; EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
+ IF app.status<>'APPROVED' OR (SELECT confirmed FROM quota_usage)<>1 THEN RAISE EXCEPTION 'One acceptance must approve the application and confirm the seat'; END IF;
  SELECT * INTO ext FROM request_extension(faculty,app.id,1,(SELECT effective_date+10 FROM completion_deadlines),'Provider delay','extension');
  SELECT * INTO ext FROM decide_extension(drc,ext.id,1,true,ext.requested_date,'Verified delay','decision');
  BEGIN PERFORM decide_extension(hod,ext.id,1,true,ext.requested_date,'Second approval','stale'); RAISE EXCEPTION 'Duplicate extension decision'; EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;

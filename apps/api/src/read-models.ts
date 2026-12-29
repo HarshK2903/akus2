@@ -7,10 +7,9 @@ async function department(ctx:Context,id:string){if(ctx.actor.roles.includes('PR
 const taskSQL=`SELECT DISTINCT w.event_key id,w.kind,w.title,w.applicant,w.opened_at,w.due,w.application_id,r.actor_role::text required_role,
   CASE r.actor_role WHEN 'HOD' THEN '/hod/' ELSE '/drc/' END||w.suffix path
  FROM waiting_reviews w CROSS JOIN LATERAL reviewer($1,w.department_id,w.roles,w.action) r WHERE w.owner_id<>$1
- UNION ALL SELECT p.id||':'||p.status,'Record correction',initcap(replace(p.field,'_',' '))||' → '||p.new_value,s.name,p.created_at,NULL,NULL,CASE p.status WHEN 'PENDING_ADMIN' THEN 'ADMIN' ELSE 'HOD' END,
-  CASE p.status WHEN 'PENDING_ADMIN' THEN '/admin/' ELSE '/hod/' END||'profile-requests/'||p.id
- FROM profile_change_requests p JOIN staff_members s ON s.id=p.staff_id WHERE p.staff_id<>$1 AND (p.status='PENDING_ADMIN' AND EXISTS(SELECT FROM current_authority a WHERE a.staff_id=$1 AND a.role='ADMIN')
-  OR p.status='PENDING_HOD' AND EXISTS(SELECT FROM reviewer($1,p.department_id,ARRAY['HOD']::role_code[],'CORRECTION')))`;
+ UNION ALL SELECT p.id||':'||p.status,'Record correction',initcap(replace(p.field,'_',' '))||' → '||p.new_value,s.name,p.created_at,NULL,NULL,r.actor_role::text,CASE r.actor_role WHEN 'ADMIN' THEN '/admin/' WHEN 'HOD' THEN '/hod/' ELSE '/drc/' END||'profile-requests/'||p.id
+ FROM profile_change_requests p JOIN staff_members s ON s.id=p.staff_id CROSS JOIN LATERAL (SELECT actor_role FROM reviewer($1,p.department_id,ARRAY['DRC_HEAD','HOD']::role_code[],'CORRECTION') WHERE p.status='PENDING_HOD'
+  UNION ALL SELECT role FROM current_authority WHERE staff_id=$1 AND role='ADMIN' AND p.status='PENDING_ADMIN') r WHERE p.staff_id<>$1`;
 export function readModels(route:Register){
  route('GET','/courses/:id',async c=>{const row=(await c.db.query('SELECT * FROM canonical_courses WHERE id=$1',[c.id])).rows[0];if(!row)throw problem(404,'Course unavailable.');return row;});
  route('GET','/courses/:id/offerings',async c=>(await c.db.query('SELECT * FROM course_offerings WHERE canonical_id=$1 ORDER BY start_date DESC NULLS LAST',[c.id])).rows);
@@ -35,7 +34,7 @@ export function readModels(route:Register){
     row.eligible&&!row.weeks&&'The provider has not published the course duration. Refresh the provider details later.',
     row.certified&&'You already hold a verified certificate for this course. A certified course cannot be repeated.',
     row.open_attempt&&'You already have an open application for this course.',
-    row.outcome_pending&&'Your earlier outcome for this course is waiting for HoD review.',
+    row.outcome_pending&&'Your earlier outcome for this course is waiting for review in your department.',
     !row.certified&&!row.outcome_pending&&row.outcome_needed&&'Your earlier attempt needs a verified outcome first. Request a review under Prior attempts.',
     applicant&&row.year_open&&(row.seat_limit??row.default_limit)==null&&'Your HoD has not set the departmental quota for this academic year.',
     applicant&&(row.available??row.default_limit)===0&&'No seats are available for this offering in your department.'
@@ -65,7 +64,7 @@ export function readModels(route:Register){
  });
  route('GET','/applications/:id/evidence',async c=>permittedRecords(c,'Current evidence unavailable.','SELECT id,submitted_at,status,evidence_version FROM certificate_submissions WHERE application_id=$1'));
  route('GET','/applications/:id/deadline-history',async c=>permittedRecords(c,'Current deadline unavailable.',"SELECT h.event,h.reason,h.actor_role,h.recorded_at,h.new_state,s.name actor FROM audit_events h JOIN extension_requests x ON x.id=h.resource_id LEFT JOIN staff_members s ON s.id=h.actor_id WHERE h.resource='extension' AND x.application_id=$1 ORDER BY h.recorded_at"));
- route('GET','/offering-quotas/:id',async c=>{const q=(await c.db.query('SELECT q.*,t.title FROM quota_usage q JOIN course_offerings o ON o.id=q.offering_id JOIN canonical_courses t ON t.id=o.canonical_id WHERE q.id=$1',[c.id])).rows[0];if(!q)throw problem(404,'Quota unavailable.');await department(c,q.department_id);return q;});
+ route('GET','/offering-quotas/:id',async c=>{const q=(await c.db.query('SELECT q.*,t.title,o.external_id FROM quota_usage q JOIN course_offerings o ON o.id=q.offering_id JOIN canonical_courses t ON t.id=o.canonical_id WHERE q.id=$1',[c.id])).rows[0];if(!q)throw problem(404,'Quota unavailable.');await department(c,q.department_id);return q;});
  for(const suffix of ['history','reservations']){
   route('GET','/offering-quotas/:id/'+suffix,async c=>{
    const [{rows:[q]},{rows}]=await Promise.all([c.db.query('SELECT department_id FROM department_offering_quotas WHERE id=$1',[c.id]),suffix==='history'?c.db.query("SELECT h.*,s.name actor FROM audit_events h LEFT JOIN staff_members s ON s.id=h.actor_id WHERE h.resource='quota' AND h.resource_id=$1 ORDER BY h.recorded_at DESC",[c.id]):c.db.query('SELECT r.*,s.name FROM quota_reservations r JOIN nptel_applications a ON a.id=r.application_id JOIN staff_members s ON s.id=a.staff_id WHERE r.quota_id=$1 ORDER BY held_at DESC',[c.id])]);

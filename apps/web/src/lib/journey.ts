@@ -1,6 +1,6 @@
 import {countdown} from '../../../../packages/policy/src/policy.ts';
 import type {Row} from './api.ts';
-import {when} from './format.ts';
+import {onDay,when} from './format.ts';
 
 export type Tone='bad'|'pending'|'info'|'good';
 export type Stage={key:string,label:string,who:string,state:'done'|'now'|'next',note?:string,problem?:boolean};
@@ -12,19 +12,18 @@ const ended=['REJECTED','WITHDRAWN','CLOSED_SEPARATION','INTEGRITY_REVIEW'];
  */
 export function stagesOf(a:Row):Stage[]{
   if(ended.includes(a.status))return [];
-  const direct=a.status==='PENDING_HOD_REVIEW'&&a.direct_review;
   const approved=a.status==='APPROVED',certificate=a.certificate_status;
   const sat=a.actual_exam||a.exam_days!=null&&a.exam_days<0;
   const steps:Omit<Stage,'state'>[]=[
-    {key:'apply',label:'Apply',who:'Faculty',note:a.submitted_at?when(String(a.submitted_at).slice(0,10)):undefined},
-    ...(direct?[]:[{key:'drc',label:'DRC review',who:'DRC Head'}]),
-    {key:'hod',label:'HoD approval',who:'HoD'},
+    {key:'apply',label:'Apply',who:'Faculty',note:a.submitted_at?onDay(a.submitted_at):undefined},
+    // One approval is enough. Only a DRC Head’s own application is for the HoD alone.
+    {key:'approval',label:'Approval',who:a.direct_review||a.status==='PENDING_HOD_REVIEW'?'HoD':'DRC Head or HoD',note:a.decision?.event==='APPROVE'?onDay(a.decision.recorded_at):undefined},
     {key:'enroll',label:'Enroll',who:'Faculty',note:a.enrolled_on?when(a.enrolled_on):undefined},
     {key:'exam',label:'Exam',who:'Faculty',note:a.actual_exam?when(a.actual_exam):a.scheduled_exam?when(a.scheduled_exam):undefined},
-    {key:'certificate',label:'Upload certificate',who:'Faculty'},
+    {key:'certificate',label:'Certificate',who:'Faculty'},
     {key:'verify',label:'Verification',who:'DRC Head or HoD'}
   ];
-  const at=a.status==='DRAFT'?'apply':a.status==='PENDING_DRC_REVIEW'?'drc':a.status==='PENDING_HOD_REVIEW'?'hod'
+  const at=a.status==='DRAFT'?'apply':/^PENDING_(DRC|HOD)_REVIEW$/.test(a.status)?'approval'
     :!approved?'':certificate==='VERIFIED'?'end':certificate==='PENDING_VERIFICATION'?'verify':certificate?'certificate'
     :sat?'certificate':a.enrolled_on?'exam':'enroll';
   const current=at==='end'?steps.length:steps.findIndex(step=>step.key===at);
@@ -45,9 +44,9 @@ export function nextSteps(applications:Row[]):{act:Step[],wait:Step[]}{
       act.push({key:a.id,title:a.title,text,to,action,tone:due<0?'bad':due<=30?'pending':tone,due});
     const waiting=(text:string)=>wait.push({key:a.id,title:a.title,text,to:detail,action:'View',tone:'info'});
     if(a.status==='DRAFT')add('This application is still a draft. No seat is reserved until you submit it.',detail+'/review-submit','Finish and submit','pending');
-    else if(a.status==='PENDING_DRC_REVIEW')waiting('Waiting for the DRC Head. Your seat is held.');
-    else if(a.status==='PENDING_HOD_REVIEW')waiting('Waiting for the HoD. Your seat is held.');
-    else if(a.status==='INTEGRITY_REVIEW')waiting('The HoD is reviewing an earlier record of this course.');
+    else if(a.status==='PENDING_DRC_REVIEW')waiting('Waiting for the DRC Head or HoD to approve it. Your seat is held.');
+    else if(a.status==='PENDING_HOD_REVIEW')waiting('Waiting for the HoD to approve it. Your seat is held.');
+    else if(a.status==='INTEGRITY_REVIEW')waiting('Your department is checking an earlier record of this course.');
     else if(a.status==='APPROVED'&&!a.attempt_closed&&a.certificate_status!=='VERIFIED'){
       const by=when(a.effective_date)+' ('+countdown(left).toLowerCase()+')';
       if(a.certificate_status==='PENDING_VERIFICATION')waiting(left<0?'Submitted on time. Verification pending.':'Your certificate is waiting for verification.');

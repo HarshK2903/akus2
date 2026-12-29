@@ -81,21 +81,29 @@ try{
   const [fresh,replay]=await Promise.all([api(owner,'POST',submit,body,200,key),api(owner,'POST',submit,body,200,key)]);
   assert.equal(fresh.version,replay.version);assert.equal(fresh.status,role==='FACULTY'?'PENDING_DRC_REVIEW':'PENDING_HOD_REVIEW');
   const review='/applications/'+draft.id+'/decisions';
-  // The case waits with exactly one reviewer, and the applicant sees why another application is refused.
-  const reviewer=role==='FACULTY'?'DRC_HEAD':'HOD',waiting=async(who:string)=>(await api(staff[who].login,'GET','/me/tasks')).filter((t:{path:string})=>t.path.endsWith(draft.id)).length;
-  assert.deepEqual([await waiting(reviewer),await waiting(role==='FACULTY'?'HOD':'DRC_HEAD'),await waiting('PRINCIPAL')],[1,0,0]);
+  // A faculty application waits with both reviewers. The DRC Head's own waits with the HoD alone.
+  const waiting=async(who:string)=>(await api(staff[who].login,'GET','/me/tasks')).filter((t:{path:string})=>t.path.endsWith(draft.id)).length;
+  assert.deepEqual([await waiting('DRC_HEAD'),await waiting('HOD'),await waiting('PRINCIPAL')],role==='FACULTY'?[1,1,0]:[0,1,0]);
   const chance=await api(owner,'GET','/offerings/'+offering.id+'/eligibility?year='+year.id);assert.equal(chance.can_submit,false);assert.ok(chance.reasons.length);
   await api(principal,'POST',review,{decision:'APPROVE',reason:'Principal has oversight only',expectedVersion:fresh.version},403);
-  let current=fresh;
-  if(role==='FACULTY')current=await api(staff.DRC_HEAD.login,'POST',review,{decision:'APPROVE',reason:'Test relevance',expectedVersion:current.version});
-  const final=await api(staff.HOD.login,'POST',review,{decision:role==='FACULTY'?'APPROVE':'REJECT',reason:'Test outcome',expectedVersion:current.version});
+  // One acceptance is enough. Nobody else has to repeat it, and nobody decides their own case.
+  if(role==='DRC_HEAD')await api(owner,'POST',review,{decision:'APPROVE',reason:'Own case',expectedVersion:fresh.version},403);
+  const [decider,other]=role==='FACULTY'?['DRC_HEAD','HOD']:['HOD','DRC_HEAD'];
+  const final=await api(staff[decider].login,'POST',review,{decision:role==='FACULTY'?'APPROVE':'REJECT',reason:'Test outcome',expectedVersion:fresh.version});
+  assert.deepEqual([await waiting('DRC_HEAD'),await waiting('HOD')],[0,0]);
+  if(role==='FACULTY'){
+   await api(staff.HOD.login,'POST',review,{decision:'APPROVE',reason:'Repeated approval',expectedVersion:final.version},409);
+   const told=(await api(staff[other].login,'GET','/notifications')).find((n:{path:string,message:string})=>n.path==='/hod/applications/'+draft.id&&/approved/i.test(n.message));
+   assert.ok(told,'The HoD was not told about the DRC Head’s approval.');
+  }
   assert.equal(final.status,role==='FACULTY'?'APPROVED':'REJECTED');
   const detail=await api(owner,'GET','/applications/'+draft.id);assert.equal(detail.certificate_id,null);assert.equal(detail.status,final.status);
+  assert.deepEqual([detail.decision.event,detail.decision.role,detail.decision.reason],[role==='FACULTY'?'APPROVE':'REJECT',decider,'Test outcome']);
   assert.equal((await api(owner,'GET','/applications?scope=personal&year='+year.id)).length,1);
   const seat=await api(owner,'GET','/applications/'+draft.id+'/quota');
   assert.equal(seat.state,role==='FACULTY'?'CONFIRMED':'RELEASED');
  }
- console.log('PASS two concurrent HTTP submissions with one idempotency key, DRC recommendation, final approval, direct route, rejection and origin accounting.');
+ console.log('PASS two concurrent HTTP submissions with one idempotency key, approval by the DRC Head alone, notice to the HoD, refused repeat, direct route, rejection and origin accounting.');
  const quota=(await api(staff.HOD.login,'GET','/departments/'+dept.id+'/offering-quotas'))[0];
  const quotaRoute='/offering-quotas/'+quota.id;
  assert.equal(quota.occupied,1);
@@ -185,6 +193,14 @@ try{
  assert.equal(beforeUpload.scheduled_exam,null);assert.ok(beforeUpload.effective_date);
  await api(staff.FACULTY.login,'POST','/applications/'+approvedCase.id+'/participation-update',{offeringId:randomUUID(),url:'https://example.invalid',expectedVersion:1},422);
  assert.equal((await api(staff.FACULTY.login,'GET','/applications/'+approvedCase.id)).offering_id,beforeUpload.offering_id);
+ // The single record a reviewer opens carries the same participation dates as the list.
+ const joined=await api(staff.FACULTY.login,'GET','/applications/'+approvedCase.id+'/participation');
+ await api(staff.FACULTY.login,'POST','/applications/'+approvedCase.id+'/participation-update',{enrolledOn:seed.day,examRegistered:false,actualExam:null,reason:'Isolated enrollment record',expectedVersion:joined.version});
+ for(const login of [staff.FACULTY.login,staff.DRC_HEAD.login,staff.HOD.login])assert.equal((await api(login,'GET','/applications/'+approvedCase.id)).enrolled_on,seed.day);
+ // Days left and course codes are part of the records that reviewers read.
+ const progress=await api(staff.HOD.login,'GET','/oversight/faculty/'+staff.FACULTY.id+'?year='+beforeUpload.academic_year_id);
+ assert.ok(progress.subjects.length>0&&progress.subjects.every((s:{remaining_days:unknown})=>Number.isInteger(s.remaining_days)));
+ assert.ok(beforeUpload.external_id);
  const pdf=new FormData();
  pdf.set('pdf',new Blob(['%PDF-1.4\n% synthetic storage failure control\n%%EOF']),'storage-control.pdf');
  pdf.set('metadata',JSON.stringify({holder:'Isolated storage control',title:'Synthetic intake',score:80,classification:'PASS',actualExam:seed.day,issuedOn:seed.day,verificationUrl:'https://archive.nptel.ac.in/noc/Ecertificate/AKUS_TEST_ONLY/storage'}));
@@ -265,8 +281,8 @@ try{
   applicationCases[name]=draft.id;
   if(name==='expired'){
    const decide='/applications/'+draft.id+'/decisions';
-   const recommended=await api(staff.DRC_HEAD.login,'POST',decide,{expectedVersion:pending.version,reason:'Isolated boundary',decision:'APPROVE'});
-   await api(staff.HOD.login,'POST',decide,{expectedVersion:recommended.version,reason:'Isolated boundary',decision:'APPROVE'});
+   const approved=await api(staff.HOD.login,'POST',decide,{expectedVersion:pending.version,reason:'Isolated boundary',decision:'APPROVE'});
+   assert.equal(approved.status,'APPROVED');
    await pool.query('UPDATE completion_deadlines SET effective_date=today()-1 WHERE application_id=$1',[draft.id]);
   }
  }
@@ -278,8 +294,7 @@ try{
  const mover=await transferUser('TESTMOVING','FACULTY',dept.id);
  await transferUser('TESTDESTHEAD','HOD',dest.id);
  const move=await api(mover.login,'POST','/applications/drafts',{offeringId:offering.id,academicYearId:year.id,purpose:'Transfer boundary',shareScores:true},201);
- const held=await api(mover.login,'POST','/applications/'+move.id+'/submit',{expectedVersion:move.version});
- await api(staff.DRC_HEAD.login,'POST','/applications/'+move.id+'/decisions',{expectedVersion:held.version,decision:'APPROVE',reason:'Origin recommendation'});
+ await api(mover.login,'POST','/applications/'+move.id+'/submit',{expectedVersion:move.version});
  let official=await api(admin,'GET','/staff/'+mover.person.id);
  await api(admin,'PATCH','/staff/'+official.id,{expectedVersion:official.version,name:official.name,designation:official.designation,officialEmail:'changed-mover@cmrit.ac.in',reason:'Isolated official address correction'});
  await api(mover.login,'GET','/auth/session',undefined,401);

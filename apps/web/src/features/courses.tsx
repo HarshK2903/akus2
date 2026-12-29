@@ -12,7 +12,8 @@ import {Wizard} from '../components/Journey.tsx';
 import {WLink} from '../components/Nav.tsx';
 import {Pick} from '../components/Pick.tsx';
 import {Details,Page,Section,Split} from '../components/Page.tsx';
-import {Badge,ToneIcon} from '../components/Status.tsx';
+import {Badge,KindIcon,ToneIcon} from '../components/Status.tsx';
+import {DateLine,Lines} from '../components/Record.tsx';
 import {Table} from '../components/Table.tsx';
 import {Withdraw} from './withdraw.tsx';
 
@@ -88,7 +89,8 @@ export function Eligibility({offeringId,year}:{offeringId:string,year:string}){
 /** One session of a course: what it is, what it counts for, and whether you can apply. */
 export function Offering({base='/app/nptel'}:{base?:string}){
   const {year,user}=useWorkspace(),yearText=useYearName(),action=useAction(),{id}=useParams(),query=useData<Row>('/offerings/'+id),check=useData<Row>('/offerings/'+id+'/eligibility?year='+year,!!year);
-  return <Page kicker="Course" title={query.data?.title??'Course offering'} about={query.data&&[query.data.external_id,query.data.metadata?.instructors,query.data.metadata?.institution].filter(Boolean).join(' · ')}
+  return <Page kicker="Course" title={query.data?.title??'Course offering'} about={query.data&&[query.data.external_id,query.data.metadata?.instructors,query.data.metadata?.institution].filter(Boolean).join(' · ')} icon={query.data&&<KindIcon kind="course" large/>}
+    facts={query.data&&[{label:'Length',value:query.data.weeks?query.data.weeks+' weeks':'Not published'},{label:'Starts',value:query.data.start_date?when(query.data.start_date):'Not announced'},{label:'Exam',value:query.data.scheduled_exam?when(query.data.scheduled_exam):'Not announced'},{label:'Counts toward',value:countsFor(query.data.weeks).short}]}
     action={query.data&&<a className="button" href={query.data.url} target="_blank" rel="noreferrer">Open on the NPTEL website <ExternalLink size={16} aria-hidden="true"/></a>}>
     {canApply(user)&&base==='/app/nptel'&&<ApplySteps at={0}/>}
     <Result query={query}>{r=>{
@@ -96,9 +98,9 @@ export function Offering({base='/app/nptel'}:{base?:string}){
       return <Split sticky first side={<><Section title="Can I apply?" about={yearText&&'For academic year '+yearText}><Eligibility offeringId={r.id} year={year}/>
           {apply&&<WLink className={'button wide'+(check.data?.can_submit?' primary':'')} to={'/app/nptel/applications/new?offering='+r.id}>{check.data?.can_submit?'Apply for this course':'Save a draft for later'}</WLink>}</Section>
           {!r.eligible&&<Notice tone="info">Any NPTEL subject area qualifies, but the course must be on the NPTEL platform and match its recorded title. Update the details to check again.</Notice>}</>}>
-        <Section title="Key dates"><Details row={r} fields={{weeks:{label:'Length',value:r.weeks?r.weeks+' weeks':'Not published'},start_date:'Starts',end_date:'Ends',enrollmentCloses:{label:'Enrollment closes',value:when(r.metadata?.enrollmentCloses)},registrationCloses:{label:'Exam registration closes',value:when(r.metadata?.registrationCloses)},scheduled_exam:{label:'Exam',value:r.scheduled_exam?when(r.scheduled_exam):'Not announced'}}}/></Section>
+        <Section title="Key dates" about="In the order they fall.">{r.start_date||r.scheduled_exam?<DateLine points={[{date:r.metadata?.enrollmentCloses,label:'Enrollment closes'},{date:r.start_date,label:'Course starts'},{date:r.metadata?.registrationCloses,label:'Exam registration closes'},{date:r.end_date,label:'Course ends'},{date:r.scheduled_exam,label:'Exam',mark:'asked'}]}/>:<p className="muted">NPTEL has not published the dates yet.</p>}</Section>
         <Section title="What it counts toward"><p className="counts"><CountsBadge weeks={r.weeks}/> {counts.text}</p><p className="muted">A certificate with Silver or Gold and a score of at least 75% can also count for your teaching subjects.</p></Section>
-        {r.metadata&&<Section title="About this course"><Details columns={1} row={{...r.metadata,identity_reference:r.identity_reference}} fields={{description:'Description',category:'Subject area',syllabus:'Syllabus',criteria:'How the certificate is awarded',...(r.identity_reference&&{identity_reference:'Distinct course reference'})}}/></Section>}
+        {r.metadata&&<Section title="About this course">{r.metadata.description?<p className="prose">{r.metadata.description}</p>:<p className="muted">NPTEL gave no description. Its website has the full details.</p>}<Lines items={[r.metadata.category&&['Subject area',r.metadata.category],r.metadata.syllabus&&['Syllabus',r.metadata.syllabus],r.metadata.criteria&&['How the certificate is awarded',r.metadata.criteria],r.identity_reference&&['Distinct course reference',r.identity_reference]]}/></Section>}
         <div className="actions"><button disabled={action.busy} onClick={()=>void action.run('/offerings/'+r.id+'/refresh','POST',{expectedVersion:r.metadata_version},undefined,'Course details are up to date.')}><RefreshCw size={16} aria-hidden="true"/> {action.busy?'Checking the provider…':'Update details from NPTEL'}</button><WLink to={base+'/courses/'+r.canonical_id}>Other sessions of this course</WLink></div>{action.feedback}
         {user.roles.includes('ADMIN')&&<details className="fold"><summary>Correct course identity</summary><p>For distinct courses with the same title, use the institutional reference shared by sessions of the same course.</p><Form busy={action.busy} label="Record course identity correction" fields={[{key:'reference',label:'Distinct course reference'},{key:'reason',label:'Source and reason for correction',type:'textarea'}]} submit={f=>action.run('/offerings/'+r.id+'/identity','POST',{expectedCanonicalId:r.canonical_id,reference:f.get('reference'),reason:f.get('reason')})}/></details>}
       </Split>;
@@ -106,11 +108,11 @@ export function Offering({base='/app/nptel'}:{base?:string}){
 }
 
 const detailFields=(r?:Row):Field[]=>[
-  {key:'purpose',label:'Academic purpose and relevance to teaching',type:'textarea',value:r?.purpose,help:'Say which subject you teach and how this course helps. Your DRC Head and HoD read this when they decide.'},
+  {key:'purpose',label:'Academic purpose and relevance to teaching',type:'textarea',value:r?.purpose,help:'Say which subject you teach and how this course helps. Your DRC Head or HoD reads this when they decide.'},
   {key:'share',label:'I will select Yes to sharing scores with the college on the examination form.',type:'checkbox',required:false,value:r?.share_scores?'yes':undefined,help:'You must agree to this before you can submit.'},
   {key:'emerging',label:'Emerging technology MOOC',type:'checkbox',required:false,value:r?.emerging?'yes':undefined,help:'Tick this only if your department told you to. Such a course then counts for the year only with Silver or Gold and at least 75%.'}
 ];
-const whatNext=<Section title="What happens after you submit"><ol className="numbered"><li>One seat is held for you.</li><li>Your DRC Head checks the course. A DRC Head’s own application skips this step.</li><li>Your HoD gives the final decision.</li><li>You are notified in AKUS, with the reason.</li></ol></Section>;
+const whatNext=<Section title="What happens after you submit"><ol className="numbered"><li>One seat is held for you.</li><li>Your DRC Head or HoD decides. One approval is enough. A DRC Head’s own application goes to the HoD.</li><li>You are notified in AKUS, with the reason.</li></ol></Section>;
 /** Step 2 for a new application. */
 export function NewApplication(){
   const {year}=useWorkspace(),[params]=useSearchParams(),action=useAction(),navigate=useNavigate(),offering=params.get('offering'),course=useData<Row>('/offerings/'+offering,!!offering);

@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {useParams} from 'react-router';
 import {countdown} from '../../../../packages/policy/src/policy.ts';
 import type {Row} from '../lib/api.ts';
-import {when,yearName} from '../lib/format.ts';
+import {onDay,when,words,yearName} from '../lib/format.ts';
 import {personal} from '../lib/prefetch.ts';
 import {canApply,useData,useWorkspace,useYearName} from '../lib/workspace.ts';
 import {useAction} from '../components/action.tsx';
@@ -10,7 +10,8 @@ import {Empty,NoYear,Result} from '../components/Feedback.tsx';
 import {Form} from '../components/Form.tsx';
 import {WLink} from '../components/Nav.tsx';
 import {Details,Page,Section,Split} from '../components/Page.tsx';
-import {Badge,Ring} from '../components/Status.tsx';
+import {Lines,Said,Verdict} from '../components/Record.tsx';
+import {Badge,KindIcon,Ring} from '../components/Status.tsx';
 import {Table,Titled} from '../components/Table.tsx';
 
 const annualRule='One verified course of 12 weeks or more, or two different verified four-week courses.';
@@ -47,19 +48,19 @@ export function SubjectRecord(){
     {!r.satisfied&&<Section title="How to fulfil it"><ol className="numbered"><li>Take an NPTEL course that covers this subject.</li><li>Score at least 75% and earn Silver or Gold.</li><li>Upload the certificate from your course page.</li><li>Your DRC Head or HoD verifies it and links it to this subject.</li></ol></Section>}</>}</Result></Page>;
 }
 
-/** Asks the HoD to confirm how an earlier attempt ended, so the course can be taken again. */
+/** Asks the department to confirm how an earlier attempt ended, so the course can be taken again. */
 export function PriorAttempts(){
   const reviews=useData('/prior-outcome-reviews'),courses=useData('/courses'),applications=useData('/applications?scope=personal'),action=useAction(),{user}=useWorkspace(),[course,setCourse]=useState('');
-  return <Page title="Prior attempts" about="You can take a course again only after the HoD confirms that your earlier attempt ended without a certificate."><Split side={<Section title="When you need this"><ol className="numbered"><li>You took this course before and did not get a certificate.</li><li>AKUS says your earlier attempt needs review.</li><li>You report the result here, and the HoD confirms it.</li><li>You can then apply for the course again.</li></ol></Section>}>
+  return <Page title="Prior attempts" about="You can take a course again only after your DRC Head or HoD confirms that your earlier attempt ended without a certificate."><Split side={<Section title="When you need this"><ol className="numbered"><li>You took this course before and did not get a certificate.</li><li>AKUS says your earlier attempt needs review.</li><li>You report the result here, and your DRC Head or HoD confirms it.</li><li>You can then apply for the course again.</li></ol></Section>}>
     <Section title="Report an earlier attempt"><Result query={courses}>{rows=>rows.length?<div className="field"><label htmlFor="prior-course">Which course did you take?</label><select id="prior-course" value={course} onChange={e=>setCourse(e.target.value)}><option value="">Select…</option>{[...new Map(rows.map(r=>[r.canonical_id,r.title])).entries()].map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></div>
       :<Empty action={<WLink className="button primary" to="/app/nptel/explore/import">Add a course by link</WLink>}>The course must be in AKUS before its earlier outcome can be reviewed.</Empty>}</Result>
       {course&&<Result query={applications}>{rows=>{const mine=rows.filter(r=>r.canonical_id===course&&r.status==='APPROVED');return <Form key={course} clear busy={action.busy} label="Request review" fields={[
         ...(mine.length?[{key:'applicationId',label:'Previous AKUS participation, if recorded',type:'select' as const,required:false,options:mine.map(r=>({value:r.id,label:[r.title,r.external_id,r.year_start].join(' · ')}))}]:[]),
         {key:'claim',label:'Previous outcome',type:'textarea',help:'For example: I took the April 2026 exam and scored 35%.'},{key:'source',label:'Official evidence reference',help:'For example: the NPTEL result email and its date.'}]}
-        submit={f=>action.run('/prior-outcome-reviews','POST',{canonicalId:course,applicationId:f.get('applicationId')||null,claim:f.get('claim'),source:f.get('source')},()=>setCourse(''),'Review requested. The HoD has been told.')}/>;}}</Result>}{action.feedback}</Section>
+        submit={f=>action.run('/prior-outcome-reviews','POST',{canonicalId:course,applicationId:f.get('applicationId')||null,claim:f.get('claim'),source:f.get('source')},()=>setCourse(''),'Review requested. Your DRC Head and HoD have been told.')}/>;}}</Result>}{action.feedback}</Section>
     <Section title="Your requests" flush><Result query={reviews}>{rows=><Table brief rows={rows.filter(r=>r.staff_id===user.id)} columns={{title:'Course',claim:'Reported outcome',status:'Review'}} link={r=>'/app/nptel/prior-attempts/'+r.id} empty="You have not requested a review."/>}</Result></Section></Split></Page>;
 }
 export function PriorAttempt(){
   const {id}=useParams(),{user}=useWorkspace(),query=useData('/prior-outcome-reviews'),record=query.data?.find(r=>r.id===id&&r.staff_id===user.id);
-  return <Page kicker="Prior attempt" title={record?.title??'Prior attempt'} status={record&&<Badge value={record.status}/>}><Result query={query}>{()=>record?<Section title="Your report"><Details columns={1} row={record} fields={{claim:'Reported outcome',source:'Official source'}}/><Details row={record} fields={{created_at:'Submitted'}}/></Section>:<Empty>This request is not available.</Empty>}</Result></Page>;
+  return <Page kicker="Prior attempt" title={record?.title??'Prior attempt'} status={record&&<Badge value={record.status}/>} icon={record&&<KindIcon kind="prior" large/>} about={record&&'Requested on '+onDay(record.created_at)}><Result query={query}>{()=>record?<Split side={!/^PENDING/.test(record.status)&&record.decision&&<Verdict tone={record.status==='REJECTED'?'bad':'info'} title={words(record.status)} decision={record.decision}/>}><Section title="What you reported"><Said>{record.claim}</Said><Lines items={[['Official source',record.source]]}/></Section></Split>:<Empty>This request is not available.</Empty>}</Result></Page>;
 }

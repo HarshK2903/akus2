@@ -12,24 +12,25 @@ const guides:Record<Role,{summary:string,tasks:Task[]}>={
     ['Check what you need','You need one course each year, and Silver for each subject you teach.','/app/nptel/compliance','My requirements'],
     ['Find a course','Search the list. If your course is missing, add it with its NPTEL link.','/app/nptel/explore','Find a course'],
     ['Apply','Explain how the course helps your teaching, agree to share your exam scores, then submit. This holds a seat.','/app/nptel/explore','Find a course'],
-    ['Wait for approval','The DRC Head checks it first. The HoD gives the final decision. AKUS notifies you.','/app/nptel/applications','Applications'],
+    ['Wait for approval','Your DRC Head or HoD approves it. One approval is enough. AKUS notifies you.','/app/nptel/applications','Applications'],
     ['Enroll and record it','Enroll and register for the exam on the NPTEL website. Then enter the dates in AKUS under “Dates and exam”.','/app/nptel/active-courses','Active courses'],
     ['Take the exam','Record the exam date afterwards. If you need more time, request an extension before the completion deadline.','/app/nptel/active-courses','Active courses'],
     ['Upload the certificate','Do this before the completion deadline. Copy the details exactly as printed.','/app/nptel/active-courses','Active courses'],
     ['Follow the verification','If it is not accepted, read the reason and upload the correct one before the deadline.','/app/nptel/certificates','Certificates']]},
-  DRC_HEAD:{summary:'You check applications first, verify certificates and decide extensions. You also take courses like other faculty.',tasks:[
+  DRC_HEAD:{summary:'You run the NPTEL work of your department: applications, certificates, extensions and special cases. The HoD can do the same, and you are told when they do. You also take courses like other faculty.',tasks:[
     ['See what is waiting','Your list shows every case that needs you, oldest first.','/app/tasks','My tasks'],
-    ['Check applications','Compare the course with the subjects the person teaches. Approve to send it to the HoD, or reject with a reason.','/drc/applications','Applications'],
+    ['Decide applications','Compare the course with the subjects the person teaches, then approve or reject. Your approval is enough. You can still reject it later.','/drc/applications','Applications'],
     ['Verify certificates','Open the PDF and the official NPTEL page side by side. Confirm six points, then verify.','/drc/certificates','Certificates'],
     ['Link certificates to subjects','After you verify, choose which teaching subjects the course covers. Silver counts only then.','/drc/certificates','Certificates'],
     ['Decide extensions','Do this before the current deadline passes.','/drc/extensions','Extensions'],
+    ['Resolve special cases','Prior attempts, withdrawals, repeated courses, seats of staff who left, and record corrections.','/drc/prior-outcomes','Prior attempts'],
     ['Follow your department','See who has not completed the year and which subjects still need Silver.','/drc/compliance/annual','Annual completion'],
     ['Apply for your own course','Your application goes straight to the HoD. You never review your own case.','/app/nptel/explore','Find a course']]},
-  HOD:{summary:'You set the seats, give the final decision on applications and resolve special cases.',tasks:[
+  HOD:{summary:'You set the seats and decide the DRC Head’s own applications. You share every other decision with the DRC Head.',tasks:[
     ['Set the seats each year','Nobody can apply until you do. You can change one course later.','/hod/quotas','Seats'],
-    ['Give final approval','Applications arrive after the DRC Head recommends them. The DRC Head’s own come straight to you.','/hod/applications','Applications'],
+    ['Decide applications','You or the DRC Head can approve, and one approval is enough. Either of you can reject it later. The DRC Head’s own applications are for you alone.','/hod/applications','Applications'],
     ['Verify certificates and decide extensions','You and the DRC Head can both do this. Either one is enough.','/hod/certificates','Certificates'],
-    ['Resolve special cases','Prior attempts, late withdrawals, repeated courses, and seats of staff who left.','/hod/prior-outcomes','Prior attempts'],
+    ['Resolve special cases','Prior attempts, withdrawals, repeated courses, and seats of staff who left. The DRC Head can also do this.','/hod/prior-outcomes','Prior attempts'],
     ['Check record corrections','Recommend or reject requests to change staff records. Admin applies them.','/hod/profile-requests','Record corrections'],
     ['Follow your department','See progress by person and by subject, and download the report.','/hod/overview','Department office']]},
   PRINCIPAL:{summary:'You see progress in every department. You do not approve or edit anything.',tasks:[
@@ -41,7 +42,7 @@ const guides:Record<Role,{summary:string,tasks:Task[]}>={
   ADMIN:{summary:'You keep the official records that everything else depends on.',tasks:[
     ['Follow the setup guide','It shows each step in order and what is still missing.','/admin/setup/checklist','Setup guide'],
     ['Add departments and the academic year','Then authorize the year. It opens on 1 July.','/admin/academic-years','Academic years'],
-    ['Add staff and give roles','Each department needs one DRC Head and one HoD. You can import a file.','/admin/staff','Staff directory'],
+    ['Add staff and give roles','Open a department to see who is missing. Each one needs one DRC Head and one HoD. You can import a file.','/admin/staff','Staff directory'],
     ['Record subjects and teaching','The first teaching date starts the two-year Silver deadline, so enter it from the official record.','/admin/teaching-assignments','Teaching assignments'],
     ['Ask each HoD to set the seats','Applications open for a department only after that.','/admin/setup/checklist','Setup guide'],
     ['Keep records current','Record transfers, people who leave, acting HoDs and corrections when they happen.','/admin/profile-requests','Record corrections'],
@@ -53,10 +54,12 @@ const questions:[string,string][]=[
   ['The exam is after my deadline. What should I do?','Request an extension from the course page. A reviewer must decide before the current deadline passes.'],
   ['I uploaded the wrong certificate. Can I change it?','Yes, until the completion deadline and while it is not verified. After that, only your DRC Head or HoD can correct it.'],
   ['My certificate is verified, but my subject still needs Silver.','A reviewer must link the certificate to the subject. It also needs Silver or Gold and at least 75%.'],
-  ['My name, department or email is wrong.','Request a correction in Settings. Your HoD checks it and Admin applies it.'],
-  ['Can I take a course again?','Only if your earlier attempt ended without a certificate and the HoD has confirmed it. Use “Prior attempts”.']
+  ['My name, department or email is wrong.','Request a correction in Settings. Your DRC Head or HoD checks it and Admin applies it.'],
+  ['Who approves my application?','Your DRC Head or your HoD. One approval is enough. If you are the DRC Head, the HoD decides.'],
+  ['My application was approved. Can it still be rejected?','Yes. The DRC Head or the HoD can reject it later, with a reason. The seat is then released and any credit stops counting.'],
+  ['Can I take a course again?','Only if your earlier attempt ended without a certificate and your DRC Head or HoD has confirmed it. Use “Prior attempts”.']
 ];
-const terms:[string,string][]=[['Seat','One place in a course for your department. Submitting an application holds it.'],['Completion deadline','The last day for the exam, the certificate issue date and the upload.'],['Verified','A reviewer compared your certificate with the official NPTEL page.'],['Silver','An Elite + Silver or Elite + Gold certificate with at least 75%.'],['DRC Head','The department reviewer who checks applications first.'],['Academic year','1 July to 30 June. Choose it at the top of the page.']];
+const terms:[string,string][]=[['Seat','One place in a course for your department. Submitting an application holds it.'],['Completion deadline','The last day for the exam, the certificate issue date and the upload.'],['Verified','A reviewer compared your certificate with the official NPTEL page.'],['Silver','An Elite + Silver or Elite + Gold certificate with at least 75%.'],['DRC Head','The person who runs the department’s NPTEL work and decides its cases, together with the HoD.'],['Academic year','1 July to 30 June. Choose it at the top of the page.']];
 export function Help(){
   const {user}=useWorkspace(),[role,setRole]=useState<Role>(mainRole(user)),map=siteMap(user),pages=new Set(map.flatMap(g=>g.pages.map(p=>p.to))),guide=guides[role];
   return <Page title="How AKUS works" about="AKUS follows every NPTEL course from application to verified certificate." action={<WLink className="button" to="/app/help/policies">Read the rules</WLink>}>
@@ -72,7 +75,7 @@ const rules=[
   {Icon:Medal,title:'Silver for each subject you teach',points:['Each subject has its own deadline: exactly two calendar years after you were first assigned to teach it.','Being assigned the subject again does not reset or pause the deadline.','It needs a Silver or Gold certificate with at least 75%, and a reviewer who confirms that it is relevant.','One certificate can count for several relevant subjects.']},
   {Icon:CalendarClock,title:'Deadlines and extensions',points:['The completion deadline is on your approved course. It covers the exam, the certificate and the upload.','Request an extension early. It must be decided before the current deadline passes.','While a request is waiting, the current deadline stays in effect.']},
   {Icon:RefreshCw,title:'Replacing a certificate',points:['Until the completion deadline, you can replace a certificate that has not been verified.','After the deadline, or once it is verified, only the DRC Head or HoD can correct it.','Every earlier version is kept.']},
-  {Icon:ShieldCheck,title:'Who decides',points:['Faculty applications go to the DRC Head, then the HoD. The DRC Head’s own application goes straight to the HoD.','The DRC Head or the HoD can verify a certificate.','Nobody decides their own case.']}
+  {Icon:ShieldCheck,title:'Who decides',points:['The DRC Head or the HoD can approve a faculty application. One approval is enough.','Either of them can reject an approved application later. The seat is then released.','Only the HoD decides the DRC Head’s own application.','Either of them can verify certificates, decide extensions and resolve special cases. The other is informed each time.','Nobody decides their own case.']}
 ];
 export function Rules(){
   return <Page title="Rules" about="The academic rules that AKUS applies to every course.">{rules.map(({Icon,title,points})=><Section key={title} title={<><Icon size={20} aria-hidden="true"/> {title}</>}><ul className="points">{points.map(point=><li key={point}>{point}</li>)}</ul></Section>)}</Page>;

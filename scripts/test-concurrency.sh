@@ -49,6 +49,16 @@ race_decision(){
   return 1
  fi
 }
+cat > "$root/application.sql" <<'SQL'
+SELECT x.status FROM nptel_applications a CROSS JOIN LATERAL decide_application(
+ (SELECT id FROM staff_members WHERE employee_id=:'actor'),a.id,2,'APPROVE','Concurrent authorized review','race') x WHERE a.version=2;
+SQL
+race_decision application 'Another action already changed this application'
+test "$(psql -XAtq -c "SELECT count(*) FROM audit_events WHERE resource='application' AND event='APPROVE'")" = 1
+test "$(psql -XAtq -c "SELECT count(*) FROM quota_reservations WHERE state='CONFIRMED'")" = 1
+test "$(psql -XAtq -c "SELECT count(*) FROM notifications WHERE message LIKE 'Application approved by %'")" = 1
+echo 'PASS the DRC Head and HoD approving together produced one approval, one confirmed seat and one notice to the other.'
+psql -Xq -v ON_ERROR_STOP=1 -f tests/concurrency/evidence.sql
 cat > "$root/extension.sql" <<'SQL'
 SELECT x.status FROM extension_requests e CROSS JOIN LATERAL decide_extension(
  (SELECT id FROM staff_members WHERE employee_id=:'actor'),e.id,1,true,e.requested_date,'Concurrent authorized review','race') x;

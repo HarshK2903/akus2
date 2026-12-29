@@ -18,7 +18,7 @@ it('preserves official identifiers in detail, table and search while labeling re
  const row={employee_id:'FAC_014',status:'PENDING_HOD_REVIEW'};
  render(<><Details row={row} fields={fields}/><Table rows={[row]} columns={fields}/></>);
  expect(screen.getAllByText('FAC_014')).toHaveLength(2);
- expect(screen.getAllByText('Awaiting HoD review')).toHaveLength(2);
+ expect(screen.getAllByText('Awaiting HoD approval')).toHaveLength(2);
  fireEvent.change(screen.getByLabelText('Search records'),{target:{value:'FAC_014'}});
  expect(screen.getByRole('cell',{name:'FAC_014'})).toBeTruthy();
 });
@@ -81,6 +81,11 @@ it('limits employment actions to independent administrators and applicable emplo
   expect(future).toContain('An employment period is scheduled.');expect(future).not.toContain('Add employment period');
   expect(employment(id,true,null)).not.toContain('Record separation');
  }finally{client.clear();}
+});
+it('names the choices of a filter in words and still filters by the stored code',()=>{
+ render(<Table rows={[{id:'1',person:'Asha',role:'DRC_HEAD'},{id:'2',person:'Ravi',role:'HOD'}]} columns={{person:'Person',role:'Role'}} filters={{role:'Role'}}/>);
+ const choices=screen.getByLabelText('Role');expect([...choices.querySelectorAll('option')].map(o=>o.textContent)).toEqual(['All','DRC Head','HoD']);
+ fireEvent.change(choices,{target:{value:'HOD'}});expect(screen.queryByRole('cell',{name:'Asha'})).toBeNull();expect(screen.getByRole('cell',{name:'Ravi'})).toBeTruthy();
 });
 it('submits labeled form values and disables the form during a pending write',async()=>{
  let value:FormDataEntryValue|null=null;

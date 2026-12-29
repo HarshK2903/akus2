@@ -2,7 +2,7 @@ import React from 'react';
 import {ArrowRight,BookOpen,GraduationCap,PartyPopper} from 'lucide-react';
 import {countdown} from '../../../../packages/policy/src/policy.ts';
 import type {Row} from '../lib/api.ts';
-import {when} from '../lib/format.ts';
+import {greetingName,when} from '../lib/format.ts';
 import {nextSteps,type Step} from '../lib/journey.ts';
 import {personal,scoped} from '../lib/prefetch.ts';
 import {canApply,hasPersonalArea,holds,useData,useWorkspace,useYearName} from '../lib/workspace.ts';
@@ -15,7 +15,7 @@ import {Tiles} from './metrics.tsx';
 import {ProcessMap} from './process.tsx';
 
 const kindText:Record<string,string>={Application:'Decide this application',Certificate:'Verify this certificate',Extension:'Decide this extension','Record correction':'Check this correction',
-  'Prior course outcome':'Confirm this earlier attempt','Withdrawal':'Decide the seat','Integrity':'Resolve this repeated course','Separation':'Decide the seat'};
+  'Prior course outcome':'Confirm this earlier attempt','Withdrawal':'Decide the seat after a withdrawal','Course integrity':'Resolve this repeated course','Separation seat':'Decide the seat of someone who left'};
 /** Cases waiting for this person, oldest first. */
 export function DecisionList({prefix='',limit}:{prefix?:string,limit?:number}){
   const query=useData('/me/tasks');
@@ -78,7 +78,7 @@ export function Home(){
   const decides=Object.keys(user.review_permissions).length>0||user.roles.includes('ADMIN'),mine=hasPersonalArea(user),office=holds(user,'HOD')?'hod':holds(user,'DRC_HEAD')?'drc':null;
   const applications=useData(personal('applications',year),mine&&!!year),metrics=useData(scoped('/oversight/departments',year),!!year&&(!!office||user.roles.includes('PRINCIPAL')));
   const base=office?'/'+office:'/principal',fresh=mine&&applications.data?.length===0;
-  return <Page title={greeting()+', '+user.name.split(' ')[0]} about={[user.designation,user.department,name&&'academic year '+name].filter(Boolean).join(' · ')}
+  return <Page title={greeting()+', '+greetingName(user.name)} about={[user.designation,user.department,name&&'academic year '+name].filter(Boolean).join(' · ')}
     action={canApply(user)&&year&&<WLink className="button primary" to="/app/nptel/explore"><BookOpen size={17} aria-hidden="true"/> Find a course</WLink>}>
     {holds(user,'HOD')&&<SeatsReminder/>}
     {!year&&!mine&&<NoYear/>}

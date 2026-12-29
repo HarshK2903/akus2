@@ -48,8 +48,8 @@ function Applications({drafts=false}:{drafts?:boolean}){
 }
 function ActiveCourses(){
   const {year}=useWorkspace(),query=useData(personal('applications',year),!!year);
-  return <Page title="Active courses" about="Courses your HoD has approved. Open one to record dates, ask for time or upload the certificate.">{!year?<NoYear/>:<Result query={query}>{rows=>{const active=rows.filter(r=>r.status==='APPROVED'&&!r.attempt_closed);
-    return active.length?<CourseCards rows={active}/>:<Empty Icon={BookOpen} title="No active courses for this year.">A course becomes active when the HoD approves your application.</Empty>;}}</Result>}</Page>;
+  return <Page title="Active courses" about="Your approved courses. Open one to record dates, ask for time or upload the certificate.">{!year?<NoYear/>:<Result query={query}>{rows=>{const active=rows.filter(r=>r.status==='APPROVED'&&!r.attempt_closed);
+    return active.length?<CourseCards rows={active}/>:<Empty Icon={BookOpen} title="No active courses for this year.">A course becomes active when your DRC Head or HoD approves your application.</Empty>;}}</Result>}</Page>;
 }
 const lists:Record<'certificates'|'extensions',{title:string,about:string,columns:Columns,empty:string}>={
   certificates:{title:'Certificates',about:'Certificates you uploaded and their review.',columns:{title:'Course',status:'Status',submitted_at:'Uploaded',effective_date:'Completion deadline'},empty:'No certificates yet. After your exam, open the course and upload its certificate.'},

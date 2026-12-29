@@ -5,14 +5,22 @@ import {display} from '../lib/format.ts';
 import {unsaved} from '../lib/workspace.ts';
 import {WLink} from './Nav.tsx';
 
-export type Option={value:string,label:string,help?:string,tone?:'good'|'bad'};
+export type Option={value:string,label:string,help?:string,tone?:'good'|'bad',
+  /** A heading inside a drop-down list. Options with the same heading stand together. */
+  group?:string};
 export type Values=Record<string,unknown>;
+function Choices({options}:{options:Option[]}){
+  const show=(rows:Option[])=>rows.map(o=><option key={o.value} value={o.value}>{o.label}</option>),groups=[...new Set(options.map(o=>o.group))];
+  return <>{groups.map(g=>g?<optgroup key={g} label={g}>{show(options.filter(o=>o.group===g))}</optgroup>:show(options.filter(o=>!o.group)))}</>;
+}
 export type Field={
   key:string,label:string,
   type?:'text'|'number'|'date'|'email'|'url'|'textarea'|'checkbox'|'file'|'select'|'choice',
   options?:Option[],value?:string,required?:boolean,min?:number|string,max?:number|string,step?:string,help?:React.ReactNode,
   /** Starts a titled group of fields. */
   section?:string,
+  /** For a checkbox: what the certificate says and what AKUS holds, with a note when they differ. */
+  compare?:{certificate:React.ReactNode,record?:React.ReactNode,note?:string},
   /** Shares its row with the next half-width field on wide screens. */
   half?:boolean,
   /** Shown only while this is true for the values entered so far. */
@@ -81,6 +89,9 @@ export function Form({fields,label,submit,busy,children,clear=false,working='Sav
     };
     const optional=!required&&f.type!=='checkbox'&&<span className="optional" aria-hidden="true"> (optional)</span>;
     const notes=<>{f.help&&<span className="help" id={id+'-help'}>{f.help}</span>}{problem&&<span className="field-error" id={id+'-error'}>{String(problem.message)}</span>}</>;
+    if(f.type==='checkbox'&&f.compare)return <div className={'match'+(f.compare.note?' differs':'')}><div className="field check"><input {...props} type="checkbox" defaultChecked={f.value==='yes'}/><label htmlFor={id}>{f.label}</label>{notes}</div>
+      <div className="match-value"><span>On the certificate</span><strong>{f.compare.certificate}</strong></div>
+      <div className="match-value">{f.compare.record&&<><span>In AKUS</span><strong>{f.compare.record}</strong></>}{f.compare.note&&<em>{f.compare.note}</em>}</div></div>;
     if(f.type==='checkbox')return <div className="field check"><input {...props} type="checkbox" defaultChecked={f.value==='yes'}/><label htmlFor={id}>{f.label}</label>{notes}</div>;
     if(f.type==='choice'){
       const {id:_,required:must,'aria-invalid':invalid,...radio}=props;
@@ -90,7 +101,7 @@ export function Form({fields,label,submit,busy,children,clear=false,working='Sav
           <input {...radio} type="radio" value={o.value} defaultChecked={f.value===o.value}/><span><strong>{o.label}</strong>{o.help&&<small>{o.help}</small>}</span></label>)}</div>{notes}</div>;
     }
     return <div className="field"><label htmlFor={id}>{f.label}{optional}</label>
-      {f.type==='select'?<select {...props} defaultValue={f.value??''}><option value="">Select…</option>{f.options?.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>
+      {f.type==='select'?<select {...props} defaultValue={f.value??''}><option value="">Select…</option><Choices options={f.options??[]}/></select>
         :f.type==='textarea'?<textarea {...props} defaultValue={f.value} rows={4}/>
         :f.type==='file'?<FileInput {...props} accept={f.accept??'application/pdf'}/>
         :<input {...props} type={f.type||'text'} defaultValue={f.value} min={f.min} max={f.max} step={f.step} inputMode={f.type==='number'?'decimal':undefined}/>}

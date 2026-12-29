@@ -41,6 +41,7 @@ td:first-child .titled{min-width:170px}
   td{display:grid;grid-template-columns:minmax(96px,36%) minmax(0,1fr);gap:12px;align-items:center;padding:4px 0;border:0;font-size:14px}
   td::before{content:attr(data-label);font-size:13px;color:var(--muted)}
   td:first-child{display:block;padding-bottom:8px;font-size:15px}td:first-child::before{display:none}
+  td>.badge,td .badge{justify-self:start}
   tr.none td{display:block;padding:20px 0}tr.none td::before{display:none}
   .compact td{padding-block:3px}tr.opens:hover td{background:none}
   .records>.toolbar{padding:14px 16px}.facet{flex:1 1 130px}.facet select{min-width:0;max-width:none}.search{max-width:none;flex-basis:100%}

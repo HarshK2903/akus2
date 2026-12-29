@@ -47,7 +47,7 @@ test('Admin provisions department, faculty appointment, subject and teaching wit
   await p.getByRole('main').getByLabel('Academic year',{exact:true}).selectOption(input.year);await p.getByLabel('First effective teaching date').fill(input.joiningDate);
   await p.getByLabel('Official allocation reference').fill(input.source);const allocation=await saved(p,'teaching-assignments');
   await q.goto('/principal/faculty/'+staff+'?year='+input.year);
-  await expect(q.getByRole('heading',{name:'Annual completion'})).toBeVisible();
+  await expect(q.getByRole('heading',{name:'Yearly requirement'})).toBeVisible();
   await expect(q.getByText(input.subjectName,{exact:true})).toBeVisible();
   const response=await q.request.get('/api/v1/oversight/faculty/'+staff+'?year='+input.year);
   expect(response.status()).toBe(200);const {data}=await response.json();
@@ -137,12 +137,12 @@ test('official correction reaches each appointed reviewer and the applicant inbo
    await page.goto('/app/notifications/'+notice.id);
    await page.getByRole('link',{name:'Open the record'}).click();
    await choose(page,office==='hod'?'Recommend the correction':'Apply the correction');
-   await page.getByLabel('Decision reason and evidence reference').fill(input.source);
-   await page.getByRole('button',{name:'Record decision'}).click();await agree(page,'Record decision');
+   await page.getByLabel('Reason and evidence').fill(input.source);
+   await page.getByRole('button',{name:office==='hod'?'Recommend the correction':'Apply the correction',exact:true}).click();await agree(page,'Record decision');
    await expect(page.getByText('Decision recorded.',{exact:true})).toBeVisible();
   }
   await owner.goto('/app/settings/requests/'+id);
-  await expect(owner.getByText('Applied',{exact:true})).toBeVisible();
+  await expect(owner.locator('main .badge',{hasText:/^Applied$/})).toBeVisible();
   const session=await owner.request.get('/api/v1/auth/session');
   expect((await session.json()).data.designation).toBe('Corrected faculty designation');
   await owner.goto('/app/notifications');
@@ -153,11 +153,11 @@ test('official correction reaches each appointed reviewer and the applicant inbo
  });
 });
 
-test('faculty links a prior outcome to its approved participation and HoD resolves it',async({browser,baseURL})=>{
+test('faculty links a prior outcome to its approved participation and the DRC Head resolves it',async({browser,baseURL})=>{
  const path=process.env.AKUS_E2E_AUTHORITY_CASES;
  expect(path).toBeTruthy();
  const {expiredApplication}=JSON.parse(fs.readFileSync(path!,'utf8'));
- await withPages(browser,baseURL,['FACULTY','HOD'].map(role=>process.env['AKUS_E2E_'+role+'_STATE']),async(owner,head)=>{
+ await withPages(browser,baseURL,['FACULTY','DRC_HEAD','HOD'].map(role=>process.env['AKUS_E2E_'+role+'_STATE']),async(owner,head,hod)=>{
   const app=(await (await owner.request.get('/api/v1/applications/'+expiredApplication)).json()).data;
   await owner.goto('/app/nptel/prior-attempts');
   await owner.getByLabel('Which course did you take?').selectOption(app.canonical_id);
@@ -168,12 +168,16 @@ test('faculty links a prior outcome to its approved participation and HoD resolv
   await owner.getByRole('button',{name:'Request review'}).click();
   const response=await created;expect(response.status()).toBe(201);const {data:prior}=await response.json();expect(prior.application_id).toBe(app.id);
   await owner.goto('/app/nptel/prior-attempts/'+prior.id);await expect(owner.getByText('Awaiting decision',{exact:true})).toBeVisible();
-  await head.goto('/hod/prior-outcomes/'+prior.id);
+  await head.goto('/app/tasks');await head.locator('main a[href*="/drc/prior-outcomes/'+prior.id+'"]').first().click();
   await choose(head,'Ended without a certificate');
-  await head.getByLabel('Decision reason and evidence reference').fill('Reviewed disposable prior participation');
-  await head.getByRole('button',{name:'Record decision'}).click();await agree(head,'Record decision');
+  await head.getByLabel('Reason and evidence').fill('Reviewed disposable prior participation');
+  await head.getByRole('button',{name:'Ended without a certificate',exact:true}).click();await agree(head,'Record decision');
   await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
   expect((await (await owner.request.get('/api/v1/applications/'+app.id)).json()).data.attempt_closed).toBe(true);
+  // The HoD is told, sees who decided, and has nothing left to do.
+  const notices=(await (await hod.request.get('/api/v1/notifications')).json()).data;expect(notices.some((n:{path:string})=>n.path==='/hod/prior-outcomes/'+prior.id)).toBe(true);
+  await hod.goto('/hod/prior-outcomes/'+prior.id);
+  await expect(hod.getByRole('region',{name:'Decision',exact:true})).toContainText('DRC Head');await expect(hod.getByRole('heading',{name:'Your decision'})).toHaveCount(0);
  });
 });
 
@@ -184,8 +188,8 @@ test('HoD resolves a historical integrity case and releases only its originating
   const held=await seat();expect(held.state).toBe('HELD');
   await head.goto('/hod/integrity/'+c.integrity);
   await choose(head,'Cancel the newer application');
-  await head.getByLabel('Decision reason and evidence reference').fill('Isolated duplicate participation reviewed');
-  await head.getByRole('button',{name:'Record decision'}).click();await agree(head,'Record decision');
+  await head.getByLabel('Reason and evidence').fill('Isolated duplicate participation reviewed');
+  await head.getByRole('button',{name:'Cancel the newer application',exact:true}).click();await agree(head,'Record decision');
   await expect(head.getByText('Decision recorded.',{exact:true})).toBeVisible();
   const released=await seat();expect(released.id).toBe(held.id);expect(released.state).toBe('RELEASED');
  });

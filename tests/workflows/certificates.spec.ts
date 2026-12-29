@@ -84,7 +84,7 @@ async function verify(faculty:Page,reviewer:Page,c:Certificate){
  expect((await data(reviewer,'/certificates/'+id)).may_review).toBe(true);
  await reviewer.goto('/drc/certificates/'+id+'?year='+c.year);
  expect((await reviewer.request.get('/api/v1/certificates/'+id+'/evidence')).status()).toBe(200);
- await expect(reviewer.getByRole('link',{name:/Open official verification/})).toHaveAttribute('href',c.verificationUrl);
+ await expect(reviewer.getByRole('link',{name:/Official NPTEL page/})).toHaveAttribute('href',c.verificationUrl);
  if(c.synthetic&&c.mappings.length>1){
   const me=await data(reviewer,'/auth/session'),entry=await data(reviewer,'/certificates/'+id);
   const denied=await reviewer.request.post('/api/v1/certificates/'+id+'/verify',{
@@ -103,7 +103,7 @@ async function verify(faculty:Page,reviewer:Page,c:Certificate){
  await expect.poll(async()=>(await data(faculty,'/certificates/'+id)).status).toBe('VERIFIED');
  for(const mapping of c.mappings){
   await reviewer.getByLabel('Teaching subject',{exact:true}).selectOption(mapping.id);
-  await reviewer.getByLabel('Decision',{exact:true}).selectOption('map');
+  await reviewer.getByRole('combobox',{name:'Decision',exact:true}).selectOption('map');
   await reviewer.getByLabel('Academic relevance reason').fill(mapping.reason);
   await reviewer.getByRole('button',{name:'Save subject link'}).click();
   await expect.poll(async()=>(await data(faculty,'/me/compliance/subjects/'+mapping.id)).satisfied).toBe(true);
@@ -115,7 +115,7 @@ test('single authorized review supplies annual and multiple subject credits',asy
  const c=cases().dual;expect(c.mappings.length).toBeGreaterThan(1);const id=await verify(f,r,c);expect((await annual(f,c.year)).percent).toBe(100);
  await f.goto('/app/nptel/certificates/'+id+'/history');await expect(f.getByRole('heading',{name:'Version 1'})).toBeVisible();
  if(c.headState)await withPages(browser,baseURL,[c.headState],async(head)=>{
-  await head.goto('/hod/certificates/'+id);await expect(head.getByText('Review certificate',{exact:true})).toBeVisible();
+  await head.goto('/hod/certificates/'+id);await expect(head.getByRole('region',{name:'Decision',exact:true})).toContainText('DRC Head');
   await expect(head.getByRole('button',{name:'Verify certificate'})).toHaveCount(0);
   await head.goto('/hod/certificates/'+id+'/correction');await expect(head.getByLabel('Verified score')).toBeVisible();
  });

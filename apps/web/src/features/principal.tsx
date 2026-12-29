@@ -1,21 +1,19 @@
 import {Navigate,Route,Routes,useParams} from 'react-router';
-import {Download} from 'lucide-react';
-import {countdown} from '../../../../packages/policy/src/policy.ts';
 import type {Row} from '../lib/api.ts';
-import {when} from '../lib/format.ts';
 import {scoped} from '../lib/prefetch.ts';
 import {useData,useWorkspace,useYearName} from '../lib/workspace.ts';
 import {Empty,NoYear,Result} from '../components/Feedback.tsx';
-import {Journey,Timeline} from '../components/Journey.tsx';
 import {WLink} from '../components/Nav.tsx';
-import {Details,Page,Section,Split} from '../components/Page.tsx';
-import {Avatar,Badge,Meter} from '../components/Status.tsx';
+import {Page,Section} from '../components/Page.tsx';
+import {Badge,KindIcon,Meter} from '../components/Status.tsx';
 import {Table,Titled,type Columns} from '../components/Table.tsx';
 import {Missing} from '../app/Missing.tsx';
 import {FacultyRecord,PeopleList,PeopleTable,SilverList} from './people.tsx';
 import {personColumn,riskColumns} from './office.tsx';
 import {ratio,Tiles} from './metrics.tsx';
 import {Report} from './reports.tsx';
+import {ReviewApplication} from './review.tsx';
+import {ReviewCertificate} from './certificates.tsx';
 import {SeatBar,SeatTable} from './seats.tsx';
 
 const share=(label:string,done:string,all:string)=>({label,render:(r:Row)=>Number(r[all])?<Meter value={ratio(r[done],r[all])!} label={ratio(r[done],r[all])+'%'} name={label}/>:<span className="muted">None due</span>,sort:(r:Row)=>ratio(r[done],r[all]),text:(r:Row)=>r[done]+' of '+r[all]});
@@ -45,22 +43,11 @@ function List({kind}:{kind:string}){
 function Quotas(){const {year}=useWorkspace(),query=useData(scoped('/reports/quotas',year),!!year);return <Page title="Seats" about="Seats used and free for each course in every department.">{!year?<NoYear/>:<Result query={query}>{rows=><SeatTable institution rows={rows} link={r=>'/principal/quotas/'+r.id}/>}</Result>}</Page>;}
 function DepartmentRecord(){
   const {id}=useParams(),{year}=useWorkspace(),query=useData(scoped('/oversight/departments',year),!!year),row=query.data?.find(r=>r.id===id);
-  return <Page kicker="Department" title={row?.name??'Department'} about={row&&row.code+' · '+row.staff+' staff this year'}>{!year&&<NoYear/>}<Result query={query}>{()=>row?<><Tiles rows={[row]} base="/principal"/><h2 className="divide">People</h2><PeopleTable base="/principal" department={id}/></>:<Empty>This department has no records for the chosen year.</Empty>}</Result></Page>;
-}
-const who=(r:Row)=><div className="person"><Avatar name={r.applicant}/><div><strong>{r.applicant}</strong><small>{r.employee_id}</small></div></div>;
-function ApplicationRecord(){
-  const {id}=useParams(),query=useData<Row>('/applications/'+id),history=useData('/applications/'+id+'/timeline');
-  return <Page kicker="Application" title={query.data?.title??'Application'} status={query.data&&<Badge value={query.data.status}/>}><Result query={query}>{r=><>{!r.historical&&<div className="journey-card"><Journey application={r}/></div>}
-    <Split side={<Section title="History"><Result query={history}>{rows=><Timeline rows={rows}/>}</Result></Section>}><Section title="Applicant">{who(r)}<blockquote>{r.purpose}</blockquote>
-      <Details row={r} fields={{scheduled_exam:{label:'Exam',value:r.scheduled_exam?when(r.scheduled_exam):'Not announced'},effective_date:{label:'Completion deadline',value:r.effective_date?<>{when(r.effective_date)} <small className="muted">{countdown(r.completion_days)}</small></>:'Set on approval'},seat:'Seat'}}/>{r.certificate_id&&<WLink to={'/principal/certificates/'+r.certificate_id}>Open the certificate</WLink>}</Section></Split></>}</Result></Page>;
-}
-function CertificateRecord(){
-  const {id}=useParams(),query=useData<Row>('/certificates/'+id);
-  return <Page kicker="Certificate" title={query.data?.title??'Certificate'} status={query.data&&<Badge value={query.data.status}/>} action={query.data&&<a className="button" href={'/api/v1/certificates/'+id+'/evidence'}><Download size={16} aria-hidden="true"/> Download certificate PDF</a>}><Result query={query}>{r=><Section>{who(r)}<Details row={r} fields={{submitted_at:'Uploaded',effective_date:'Completion deadline',evidence_version:'Version'}}/><WLink to={'/principal/applications/'+r.application_id}>Open the application</WLink></Section>}</Result></Page>;
+  return <Page kicker="Department" title={row?.name??'Department'} icon={row&&<KindIcon kind="department" large/>} about={row&&row.code+' · '+row.staff+' staff this year'}>{!year&&<NoYear/>}<Result query={query}>{()=>row?<><Tiles rows={[row]} base="/principal"/><h2 className="divide">People</h2><PeopleTable base="/principal" department={id}/></>:<Empty>This department has no records for the chosen year.</Empty>}</Result></Page>;
 }
 function SeatsRecord(){
-  const {id}=useParams(),query=useData<Row>('/offering-quotas/'+id);
-  return <Page kicker="Seats" title={query.data?.title??'Course'}><Result query={query}>{r=><Section title={r.occupied+' of '+r.seat_limit+' seats taken'}><SeatBar row={r} legend/></Section>}</Result></Page>;
+  const {id}=useParams(),query=useData<Row>('/offering-quotas/'+id),r=query.data;
+  return <Page kicker="Seats" title={r?.title??'Course'} icon={r&&<KindIcon kind="seat" large/>}><Result query={query}>{r=><Section title={r.occupied+' of '+r.seat_limit+' seats taken'}><SeatBar row={r} legend/></Section>}</Result></Page>;
 }
 /** Read-only oversight of the whole institution. */
 export function Principal(){
@@ -69,6 +56,6 @@ export function Principal(){
     <Route path="faculty" element={<PeopleList title="Faculty" about="Open a person to see their courses, requirements and subjects." base="/principal"/>}/><Route path="faculty/:id" element={<FacultyRecord office="principal"/>}/>
     <Route path="compliance/annual" element={<PeopleList title="Annual completion" about="One course of 12 weeks or more, or two different four-week courses." base="/principal" due/>}/><Route path="compliance/subjects" element={<SilverList base="/principal"/>}/>
     {Object.keys(views).map(kind=><Route key={kind} path={kind} element={<List key={kind} kind={kind}/>}/>)}
-    <Route path="quotas" element={<Quotas/>}/><Route path="quotas/:id" element={<SeatsRecord/>}/><Route path="applications/:id" element={<ApplicationRecord/>}/><Route path="certificates/:id" element={<CertificateRecord/>}/>
+    <Route path="quotas" element={<Quotas/>}/><Route path="quotas/:id" element={<SeatsRecord/>}/><Route path="applications/:id" element={<ReviewApplication office="principal"/>}/><Route path="certificates/:id" element={<ReviewCertificate office="principal"/>}/>
     <Route path="reports" element={<Report/>}/><Route path="reports/history" element={<Report historical/>}/><Route path="*" element={<Missing/>}/></Routes>;
 }

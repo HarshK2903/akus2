@@ -24,10 +24,12 @@ Status reproduces the task registry at checkpoint 0078. VERIFIED is an historica
 
 Checkpoint 0081 corrected routing, tasks, notices, imports, wording and screens across T03 to T15. The registry status is unchanged because the remaining blockers need real account holders and official records.
 
+Checkpoint 0086 changed approval to one decision by the DRC Head or the HoD, opened every special case to both, arranged staff by department and rebuilt the opened records. The registry status is unchanged.
+
 ## Feature boundaries
 
 - Implemented and accepted locally: five-role routing and scoping, staff/teaching/year/authority lifecycle, canonical offers and quotas, application/withdrawal and exceptional review, immutable evidence and corrections, annual/Silver calculations, reports, imports, inbox and recovery. The final Admin batch exercised six workflows and two browser tests after provisioning disposable records. See 13 for exact scope.
 - Implemented with remaining external proof: T04 genuine role-holder access beyond the Admin, T09 actual enrollment/exam evidence, T10 genuine issuer-backed review, T15 human accessibility/usability acceptance, T16 official sign-off. These are five separate gates; owner sign-in alone cannot close them.
 - Explicit future scope: Technical Talks and External Events each have a landing page. No approved delivery schedule or detailed workflow for either was recovered.
-- Superseded ideas: mandatory per-offering publication, topic-based pools, 8-week annual credit, strict pre-enrollment chronology, second certificate approval and forced independent re-recommendation on a valid Acting HoD transition. Their replacements and rationale are in 14 and 05.
+- Superseded ideas: mandatory per-offering publication, topic-based pools, 8-week annual credit, strict pre-enrollment chronology, second certificate approval, the December DRC → HoD order for applications (until 30 December 2026) and forced independent re-recommendation on a valid Acting HoD transition. Their replacements and rationale are in 14 and 05.
 - Pending institutional decisions: exceptional emerging-course authority, self-interested promotion with no independent final authority, late first evidence, disputed historical certificate timing and extra teaching attestation. Preserve the restricted outcomes described in master §33 until clarified.
