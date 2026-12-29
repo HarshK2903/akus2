@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0085",
-  "phase": "Interface redesign merged into main for publication",
+  "checkpoint": "0086",
+  "phase": "One approval, shared special cases, staff by department and rebuilt opened records, prepared and not deployed",
   "release": "NO-GO",
-  "nextAction": "The owner signs in and uses the new interface for each role. Handle any reported defect at its exact page and role. Commit, publish or deploy further changes only when asked."
+  "nextAction": "After the owner approves deployment: back up, verify a restore, rehearse migration 031 on that copy, stop AKUS, back up again, bring one-approval into the live folder, migrate, install the build, start AKUS and check readiness. The owner pushes."
 }

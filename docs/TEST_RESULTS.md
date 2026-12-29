@@ -435,3 +435,15 @@ No private setting value is present in any tracked or new file. The cleaned hist
 The first repaired update downloaded correctly, but the running scanner kept its old signatures because it lacked the same setting. It was corrected and the reload repeated.
 
 0085 · Every version of every file reachable from interface-redesign, 526 in 6 commits, was scanned before publication. It contains no database password or address, no Google client value, no recognisable key or token and no export file. Email addresses are made-up test accounts and one package author.
+
+0086 · The complete native run exited 0 with 33 Chromium tests (15 session and page, 12 workflow, 1 rollover, 5 certificate), compiled API checks, contention races including two reviewers approving together, scanner check, clean install and logical restore. Log .local/release-0086/full3.log.
+
+11 unit, 41 component and all SQL tests on 31 migrations passed, with the query check, typecheck, lint, public page structure and accessibility, and 158 protected methods refusing unsigned calls.
+
+In the demo institution one case of each of eight kinds was decided by the DRC Head alone and again by the HoD alone. Both had it as a task, the other was told, the task closed for both, and the later change of applications, certificates, withdrawals and prior attempts worked.
+
+445 page openings as Admin, Principal, Faculty and the DRC Head and HoD of two departments at 1440, 1024, 768 and 390 pixels: no error, failed request, sideways scrolling, leftover code or axe finding.
+
+Migrations 030 and 031 applied to a restored copy of backups/akus-1798300637289, which was taken just before migration 030. Staff, application, seat and notice counts were unchanged. The copy was deleted.
+
+The first complete run failed the prior-outcome workflow with PostgreSQL error 42804 in the new notice function. Typed variables correct it, and one_acceptance.sql now decides every kind in mixed order on one connection.
