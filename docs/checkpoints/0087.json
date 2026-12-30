@@ -1,0 +1,178 @@
+{
+  "id": "0087",
+  "timestamp": "2026-12-30T07:50:57.489Z",
+  "phase": "One approval, shared special cases, staff by department and rebuilt opened records deployed to the live local installation",
+  "task": "T16",
+  "branch": "main",
+  "commit": "a05ee29",
+  "workingTree": "main at a05ee29 plus this record. The compiled API and web build are byte-identical to a clean rebuild of a05ee29.",
+  "completed": [
+    "With the owner's approval: backed up the live database, verified the restore, rehearsed migration 031, its undo and its repeat on the restored copy, stopped AKUS, took a second backup, brought one-approval into main as a fast-forward, applied the migration, installed both builds and started AKUS. The service was unavailable for 64 seconds."
+  ],
+  "incomplete": [
+    "T04 Identity and sessions",
+    "T09 Participation and deadlines",
+    "T10 Certificate evidence",
+    "T15 Interface acceptance",
+    "T16 Release verification"
+  ],
+  "migrationStatus": "Live PostgreSQL 17.2: 31/31 applied. None pending.",
+  "tests": [
+    "Rehearsal on the restored live copy: migration committed with every row count unchanged except the ledger. The undo script reproduced the schema of migration 030 exactly, and applying 031 again gave the same schema. Log .local/release-0086/deploy/rehearsal.log.",
+    "299 page openings on that copy as every recorded staff member (Admin 99, DRC Head 71, HoD 53, Faculty 42, Principal 34): no failed request, script error or sideways scrolling at 390 pixels, and nothing in the service log. The only codes shown are stored text, such as the provider's own category names.",
+    "Live row counts before and after match in 38 tables except the ledger entry and one scheduled work item.",
+    "Live checks: readiness ready six times, page, script, styles and fonts byte-identical to the build, unsigned session 401, Google sign-in redirect, no error in the service log. No signed-in session was used on the live system.",
+    "Backups backups/akus-1798616631310 and backups/akus-1798616977562 both passed a restore drill."
+  ],
+  "failures": [
+    "Before the installation, a reset database connection ended the running service at 12:30 IST and systemd restarted it. The pool client in use has no error listener. The installed release has the same code. Recorded as open in docs/KNOWN_ISSUES.md."
+  ],
+  "blockers": [
+    "The correction for the reset connection awaits the owner's request.",
+    "Institutional record entry and real account-holder acceptance remain with the institution."
+  ],
+  "decisions": [
+    "The owner approved this deployment on December 30, 2026.",
+    "The owner pushes main to GitHub."
+  ],
+  "nextAction": "The owner pushes main and uses the new pages for each role. If the owner agrees, add an error listener to connections in use with a test that resets one, then deploy it in the same way.",
+  "inspect": [
+    "apps/api/src/database.ts",
+    "apps/api/src/participation-documents.ts",
+    "docs/KNOWN_ISSUES.md",
+    "docs/project-context/17_CURRENT_STATE.md"
+  ],
+  "migrationsOnDisk": [
+    {
+      "file": "001_institution.sql",
+      "sha256": "839fc4c1af506bbd8e0074373ff36f10c0406565490c7ab7c3a53e629404b080"
+    },
+    {
+      "file": "002_academic.sql",
+      "sha256": "68b4fa765fbf254ddaf9cb10efd78da7bab392fc35eea0ea945df46cc1a99b01"
+    },
+    {
+      "file": "003_workflows.sql",
+      "sha256": "a137991833cbdb1bb483def46d65e6efb74eb8ad9d2502e181327acf1875f37c"
+    },
+    {
+      "file": "004_evidence_decisions.sql",
+      "sha256": "453df74170b25ab0bdcb53da24bce8ed0f242b94f1f8606e19afbc3af33f3f1b"
+    },
+    {
+      "file": "005_administration.sql",
+      "sha256": "f73a8440f1ae9029b4b3394dee99406139cc2ff86bc351e0cf619b8b44aabe45"
+    },
+    {
+      "file": "006_employment_outcomes.sql",
+      "sha256": "78d57a7fc7e563a67ea066f3296af862ec35cfa6bc8250a2727f95bb13673c8f"
+    },
+    {
+      "file": "007_authority.sql",
+      "sha256": "aa29c630b9edc7c1dc0185b0664e23d6ed47ce4e2b784f4da8d2e3c04d5ef518"
+    },
+    {
+      "file": "008_history.sql",
+      "sha256": "bab5999c5aa81bd7599ff38d994bc1748d6cddbd28b2f16d6cde4182dce1cb68"
+    },
+    {
+      "file": "009_retrospective_verification.sql",
+      "sha256": "f8138ab096a007add36431c4118e263f022771c342755d2960047f5bb7c9ca4b"
+    },
+    {
+      "file": "010_review_access.sql",
+      "sha256": "fca38fda0ffbe5c4fcad71e58ca1043640a065412737b053a3ccbe50d9f0e280"
+    },
+    {
+      "file": "011_reporting.sql",
+      "sha256": "7c9482c6fee4305c09c2e3cea797dd3ada061a09aad73bda9f73b9cc769fdfe3"
+    },
+    {
+      "file": "012_participation_documents.sql",
+      "sha256": "d735949aed1b98850648fd627aa9078d048f7bf542cbbdd50f4ec0ea5333a287"
+    },
+    {
+      "file": "013_withdrawal_chronology.sql",
+      "sha256": "d9b52ff56bde5fb91b08957ec0249af59df3f349d1042488f3b2dbf117c353d5"
+    },
+    {
+      "file": "014_request_replay.sql",
+      "sha256": "4136c08787fb71ab08e0bf9c7d634eb92b9df82119f73afd6fb3710d4e6bd1a1"
+    },
+    {
+      "file": "015_teaching_corrections.sql",
+      "sha256": "ab818276028b209db8f8ad9b6c41b047117a5c3e5c72c6b121c8b9b6dfc4431c"
+    },
+    {
+      "file": "016_review_routing.sql",
+      "sha256": "a68e7126850a9bab44b8528455887d3834eada23c05a5315e501e43f1b984f04"
+    },
+    {
+      "file": "017_scheduled_reconciliation.sql",
+      "sha256": "c92d63857fbc8476a9868e0b7d16f04a38a980367f92d284dcbf93ea38825b21"
+    },
+    {
+      "file": "018_certificate_correction_files.sql",
+      "sha256": "20b0fb4365dc03ac4ed889a33a484bb2d424a59bf4da7c2c2000086fc72484b0"
+    },
+    {
+      "file": "019_historical_certificate_upload.sql",
+      "sha256": "f54647a6578f702b07d74868c2e5537cc7fea7e41a515a7bc20d6bb99a13dc52"
+    },
+    {
+      "file": "020_compliance_drilldowns.sql",
+      "sha256": "167250590acc4c1c9021888a007e61407d1adfefa3fb86fa680345ff47df4101"
+    },
+    {
+      "file": "021_official_profile_corrections.sql",
+      "sha256": "72bb5acd0887ea689457885250fe4240992dac529e88374388428006c24cba89"
+    },
+    {
+      "file": "022_assignment_correction_requests.sql",
+      "sha256": "918d6a762091db2f48c92e4e16f1b2aea8a5fb624c304c7fe54c58f0b4d37eb1"
+    },
+    {
+      "file": "023_course_identity.sql",
+      "sha256": "e7af0f348394cc3e05698eb93305c32870fb0c972b039bb58f6bceacfed5ed60"
+    },
+    {
+      "file": "024_employment_corrections.sql",
+      "sha256": "733592218c1fbc71b6457dbf1a832947ceaf5080f6e8430b5e5bfeaf693f0559"
+    },
+    {
+      "file": "025_notification_delivery.sql",
+      "sha256": "3062ed75b64140ae33a9a928d6d3eb4ff87dfedc8d8d5c5d6635cb49f9581615"
+    },
+    {
+      "file": "026_pending_review_notices.sql",
+      "sha256": "30fef434b6f0727c3e03e1e6f11493f67e8daa716f8b89a906906869bb987c99"
+    },
+    {
+      "file": "027_import_previews.sql",
+      "sha256": "04c8f5350658486ad6d587ccf260122b7f006bd65f3f2ff941044d06e316fea1"
+    },
+    {
+      "file": "028_institutional_notices.sql",
+      "sha256": "a6418fda9c8be5b84a8401da7f4a6cabeeebe75eecd0aafd9a47b2680cc3ecfa"
+    },
+    {
+      "file": "029_certificate_replacement.sql",
+      "sha256": "8075e7e200d7ce7d1c567b5e68a226b10e6e5aba249c0a27d9c652210a8e5068"
+    },
+    {
+      "file": "030_complete_workflows.sql",
+      "sha256": "cf2e5f98466c1ece0a7a605f86bfd2a381ee09e82d1b8f5b15d5ed23f2da4fbe"
+    },
+    {
+      "file": "031_one_acceptance.sql",
+      "sha256": "ae26084969d5a3ec5b9413528b72afa443d93fc6d6fd18cf8f703607cc5fa06d"
+    }
+  ],
+  "previousCheckpoint": "0086",
+  "taskUpdates": {},
+  "readiness": {
+    "software": "GO for tested Admin workflows",
+    "localOperational": "GO for official setup on this host",
+    "institutional": "Pending real records, evidence and account-holder acceptance"
+  }
+}

@@ -447,3 +447,15 @@ In the demo institution one case of each of eight kinds was decided by the DRC H
 Migrations 030 and 031 applied to a restored copy of backups/akus-1798300637289, which was taken just before migration 030. Staff, application, seat and notice counts were unchanged. The copy was deleted.
 
 The first complete run failed the prior-outcome workflow with PostgreSQL error 42804 in the new notice function. Typed variables correct it, and one_acceptance.sql now decides every kind in mixed order on one connection.
+
+0087 · Rehearsal on the restored live copy: migration committed with every row count unchanged except the ledger. The undo script reproduced the schema of migration 030 exactly, and applying 031 again gave the same schema. Log .local/release-0086/deploy/rehearsal.log.
+
+299 page openings on that copy as every recorded staff member (Admin 99, DRC Head 71, HoD 53, Faculty 42, Principal 34): no failed request, script error or sideways scrolling at 390 pixels, and nothing in the service log. The only codes shown are stored text, such as the provider's own category names.
+
+Live row counts before and after match in 38 tables except the ledger entry and one scheduled work item.
+
+Live checks: readiness ready six times, page, script, styles and fonts byte-identical to the build, unsigned session 401, Google sign-in redirect, no error in the service log. No signed-in session was used on the live system.
+
+Backups backups/akus-1798616631310 and backups/akus-1798616977562 both passed a restore drill.
+
+Before the installation, a reset database connection ended the running service at 12:30 IST and systemd restarted it. The pool client in use has no error listener. The installed release has the same code. Recorded as open in docs/KNOWN_ISSUES.md.

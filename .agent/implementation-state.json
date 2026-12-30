@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0086",
-  "phase": "One approval, shared special cases, staff by department and rebuilt opened records, prepared and not deployed",
+  "checkpoint": "0087",
+  "phase": "One approval, shared special cases, staff by department and rebuilt opened records deployed to the live local installation",
   "release": "NO-GO",
-  "nextAction": "After the owner approves deployment: back up, verify a restore, rehearse migration 031 on that copy, stop AKUS, back up again, bring one-approval into the live folder, migrate, install the build, start AKUS and check readiness. The owner pushes."
+  "nextAction": "The owner pushes main and uses the new pages for each role. If the owner agrees, add an error listener to connections in use with a test that resets one, then deploy it in the same way."
 }

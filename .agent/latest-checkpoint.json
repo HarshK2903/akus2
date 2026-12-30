@@ -1,16 +1,13 @@
 {
-  "id": "0086",
-  "timestamp": "2026-12-29T21:59:20.987Z",
-  "phase": "One approval, shared special cases, staff by department and rebuilt opened records, prepared and not deployed",
+  "id": "0087",
+  "timestamp": "2026-12-30T07:50:57.489Z",
+  "phase": "One approval, shared special cases, staff by department and rebuilt opened records deployed to the live local installation",
   "task": "T16",
-  "branch": "one-approval",
-  "commit": "1fd102a",
-  "workingTree": "Branch one-approval at 1fd102a plus this record. The live folder, service, build and database are unchanged at release 0082.",
+  "branch": "main",
+  "commit": "a05ee29",
+  "workingTree": "main at a05ee29 plus this record. The compiled API and web build are byte-identical to a clean rebuild of a05ee29.",
   "completed": [
-    "Owner decisions of 30 December 2026: one approval by the DRC Head or the HoD completes an application and either can reject it later. Withdrawals work the same way. Prior attempts, repeated courses, seats of people who left and record corrections reach both. The other reviewer is informed of every decision. Migration 031.",
-    "Staff, role appointments, teaching assignments, Google accounts and the Principal's lists are arranged by department, and forms group people by department.",
-    "Rebuilt every opened record on one layout: facts, the person's own words, what AKUS checked, the decision and the history.",
-    "Corrected during testing: a server error after decisions of different kinds on one connection, enrollment and exam dates missing from the opened application, days left and course codes missing from three pages, a staff record without an official email, and a role filter showing codes."
+    "With the owner's approval: backed up the live database, verified the restore, rehearsed migration 031, its undo and its repeat on the restored copy, stopped AKUS, took a second backup, brought one-approval into main as a fast-forward, applied the migration, installed both builds and started AKUS. The service was unavailable for 64 seconds."
   ],
   "incomplete": [
     "T04 Identity and sessions",
@@ -19,30 +16,30 @@
     "T15 Interface acceptance",
     "T16 Release verification"
   ],
-  "migrationStatus": "Live PostgreSQL 17.2: 30/30 applied. 031_one_acceptance.sql is pending and must not be placed in the live folder before an approved deployment.",
+  "migrationStatus": "Live PostgreSQL 17.2: 31/31 applied. None pending.",
   "tests": [
-    "The complete native run exited 0 with 33 Chromium tests (15 session and page, 12 workflow, 1 rollover, 5 certificate), compiled API checks, contention races including two reviewers approving together, scanner check, clean install and logical restore. Log .local/release-0086/full3.log.",
-    "11 unit, 41 component and all SQL tests on 31 migrations passed, with the query check, typecheck, lint, public page structure and accessibility, and 158 protected methods refusing unsigned calls.",
-    "In the demo institution one case of each of eight kinds was decided by the DRC Head alone and again by the HoD alone. Both had it as a task, the other was told, the task closed for both, and the later change of applications, certificates, withdrawals and prior attempts worked.",
-    "445 page openings as Admin, Principal, Faculty and the DRC Head and HoD of two departments at 1440, 1024, 768 and 390 pixels: no error, failed request, sideways scrolling, leftover code or axe finding.",
-    "Migrations 030 and 031 applied to a restored copy of backups/akus-1798300637289, which was taken just before migration 030. Staff, application, seat and notice counts were unchanged. The copy was deleted."
+    "Rehearsal on the restored live copy: migration committed with every row count unchanged except the ledger. The undo script reproduced the schema of migration 030 exactly, and applying 031 again gave the same schema. Log .local/release-0086/deploy/rehearsal.log.",
+    "299 page openings on that copy as every recorded staff member (Admin 99, DRC Head 71, HoD 53, Faculty 42, Principal 34): no failed request, script error or sideways scrolling at 390 pixels, and nothing in the service log. The only codes shown are stored text, such as the provider's own category names.",
+    "Live row counts before and after match in 38 tables except the ledger entry and one scheduled work item.",
+    "Live checks: readiness ready six times, page, script, styles and fonts byte-identical to the build, unsigned session 401, Google sign-in redirect, no error in the service log. No signed-in session was used on the live system.",
+    "Backups backups/akus-1798616631310 and backups/akus-1798616977562 both passed a restore drill."
   ],
   "failures": [
-    "The first complete run failed the prior-outcome workflow with PostgreSQL error 42804 in the new notice function. Typed variables correct it, and one_acceptance.sql now decides every kind in mixed order on one connection."
+    "Before the installation, a reset database connection ended the running service at 12:30 IST and systemd restarted it. The pool client in use has no error listener. The installed release has the same code. Recorded as open in docs/KNOWN_ISSUES.md."
   ],
   "blockers": [
-    "Deployment needs the owner's approval.",
+    "The correction for the reset connection awaits the owner's request.",
     "Institutional record entry and real account-holder acceptance remain with the institution."
   ],
   "decisions": [
-    "One approval by the DRC Head or the HoD is enough for applications and withdrawals, and special cases also come to the DRC Head (owner, December 30, 2026).",
-    "The DRC Head's own applications go to the HoD alone, nobody decides their own case, and only the HoD sets seat limits."
+    "The owner approved this deployment on December 30, 2026.",
+    "The owner pushes main to GitHub."
   ],
-  "nextAction": "After the owner approves deployment: back up, verify a restore, rehearse migration 031 on that copy, stop AKUS, back up again, bring one-approval into the live folder, migrate, install the build, start AKUS and check readiness. The owner pushes.",
+  "nextAction": "The owner pushes main and uses the new pages for each role. If the owner agrees, add an error listener to connections in use with a test that resets one, then deploy it in the same way.",
   "inspect": [
-    "database/migrations/031_one_acceptance.sql",
-    "apps/web/src/components/Record.tsx",
-    "apps/web/src/features/admin/directory.tsx",
+    "apps/api/src/database.ts",
+    "apps/api/src/participation-documents.ts",
+    "docs/KNOWN_ISSUES.md",
     "docs/project-context/17_CURRENT_STATE.md"
   ],
   "migrationsOnDisk": [
@@ -171,7 +168,7 @@
       "sha256": "ae26084969d5a3ec5b9413528b72afa443d93fc6d6fd18cf8f703607cc5fa06d"
     }
   ],
-  "previousCheckpoint": "0085",
+  "previousCheckpoint": "0086",
   "taskUpdates": {},
   "readiness": {
     "software": "GO for tested Admin workflows",
