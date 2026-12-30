@@ -1,13 +1,14 @@
 {
-  "id": "0087",
-  "timestamp": "2026-12-30T07:50:57.489Z",
-  "phase": "One approval, shared special cases, staff by department and rebuilt opened records deployed to the live local installation",
+  "id": "0088",
+  "timestamp": "2026-12-30T08:02:23.020Z",
+  "phase": "A dropped database connection no longer stops the service, deployed to the live local installation",
   "task": "T16",
   "branch": "main",
-  "commit": "a05ee29",
-  "workingTree": "main at a05ee29 plus this record. The compiled API and web build are byte-identical to a clean rebuild of a05ee29.",
+  "commit": "0ebd305",
+  "workingTree": "main at 0ebd305 plus this record. The installed API build is byte-identical to a clean rebuild of 0ebd305, and the web build is unchanged.",
   "completed": [
-    "With the owner's approval: backed up the live database, verified the restore, rehearsed migration 031, its undo and its repeat on the restored copy, stopped AKUS, took a second backup, brought one-approval into main as a fast-forward, applied the migration, installed both builds and started AKUS. The service was unavailable for 64 seconds."
+    "With the owner's approval: every connection the pool opens has an error listener, so a reset during a request no longer ends the service. The interrupted work repeats on a new connection or answers that the database is unavailable.",
+    "Backed up the live database, verified the restore, and installed the server build. No migration or package changed. The service was unavailable for 2 seconds."
   ],
   "incomplete": [
     "T04 Identity and sessions",
@@ -18,28 +19,27 @@
   ],
   "migrationStatus": "Live PostgreSQL 17.2: 31/31 applied. None pending.",
   "tests": [
-    "Rehearsal on the restored live copy: migration committed with every row count unchanged except the ledger. The undo script reproduced the schema of migration 030 exactly, and applying 031 again gave the same schema. Log .local/release-0086/deploy/rehearsal.log.",
-    "299 page openings on that copy as every recorded staff member (Admin 99, DRC Head 71, HoD 53, Faculty 42, Principal 34): no failed request, script error or sideways scrolling at 390 pixels, and nothing in the service log. The only codes shown are stored text, such as the provider's own category names.",
-    "Live row counts before and after match in 38 tables except the ledger entry and one scheduled work item.",
-    "Live checks: readiness ready six times, page, script, styles and fonts byte-identical to the build, unsigned session 401, Google sign-in redirect, no error in the service log. No signed-in session was used on the live system.",
-    "Backups backups/akus-1798616631310 and backups/akus-1798616977562 both passed a restore drill."
+    "The new relay test ended the earlier code with the same unhandled ECONNRESET as the live fault, and passes on 0ebd305.",
+    "Random resets while six people read and saved for 30 seconds: the earlier code ended 38 times on 54 resets, 0ebd305 never on 355. Every stored save matched. At about one save a second, 225 resets gave 109 saves, each recorded once. Logs .local/release-0088/logs.",
+    "Saves repeated without a pause also answer 409 'Several changes were made at the same time' without any reset (52 of 279). This is the existing serialization answer and appeared at no realistic pace.",
+    "The complete native run exited 0 in 215 seconds with 33 Chromium tests (15, 12, 1, 5) and 20 PASS lines. 11 unit, 41 component and all SQL tests on 31 migrations, query check, typecheck, lint, 158 protected methods and page structure passed.",
+    "Live checks: readiness ready six times, installed files are the tested ones, unsigned session 401, no warning or error in the log. No signed-in session was used on the live system.",
+    "Backup backups/akus-1798617522982 passed a restore drill."
   ],
   "failures": [
-    "Before the installation, a reset database connection ended the running service at 12:30 IST and systemd restarted it. The pool client in use has no error listener. The installed release has the same code. Recorded as open in docs/KNOWN_ISSUES.md."
+    "The first version of the new test ended the backend from PostgreSQL and passed on the faulty code. It was replaced with a relay that resets the connection."
   ],
   "blockers": [
-    "The correction for the reset connection awaits the owner's request.",
     "Institutional record entry and real account-holder acceptance remain with the institution."
   ],
   "decisions": [
-    "The owner approved this deployment on December 30, 2026.",
+    "The owner approved the correction and its deployment on December 30, 2026.",
     "The owner pushes main to GitHub."
   ],
-  "nextAction": "The owner pushes main and uses the new pages for each role. If the owner agrees, add an error listener to connections in use with a test that resets one, then deploy it in the same way.",
+  "nextAction": "The owner pushes main and uses the new pages for each role. Handle any reported defect at its exact page and role.",
   "inspect": [
-    "apps/api/src/database.ts",
-    "apps/api/src/participation-documents.ts",
-    "docs/KNOWN_ISSUES.md",
+    "apps/api/src/server.ts",
+    "tests/integration/native-http.ts",
     "docs/project-context/17_CURRENT_STATE.md"
   ],
   "migrationsOnDisk": [
@@ -168,7 +168,7 @@
       "sha256": "ae26084969d5a3ec5b9413528b72afa443d93fc6d6fd18cf8f703607cc5fa06d"
     }
   ],
-  "previousCheckpoint": "0086",
+  "previousCheckpoint": "0087",
   "taskUpdates": {},
   "readiness": {
     "software": "GO for tested Admin workflows",

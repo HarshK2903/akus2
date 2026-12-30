@@ -43,6 +43,7 @@ Standalone `npm run test:e2e`, `test:accounts` and `test:workflows` target the c
 - Checkpoint **0082** records the results for the interface redesign of 26 December 2026. Browser tests use the words on screen: decisions are radio cards chosen with `choose` and confirmations are in-page dialogs answered with `agree`, both in tests/workflows/sessions.ts. On the shared computer run the large groups one after another or with a memory limit, as described in [12](12_TECHNICAL_DEBT.md).
 
 - Checkpoint **0086** records the results for one approval, shared special cases and the opened pages of 30 December 2026. Browser buttons on a decision are named after the chosen answer, for example **Release the seat**. For the certificate group the scanner programs must be on PATH, for example from `.local/host/bin`.
+- Checkpoint **0088** adds a cut database connection to `tests/integration/native-http.ts`. A relay resets the connection while a save holds it. The check ends the test process if a connection has no error listener.
 
 ## Edge-case regression lookup
 

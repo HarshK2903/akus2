@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0087",
-  "phase": "One approval, shared special cases, staff by department and rebuilt opened records deployed to the live local installation",
+  "checkpoint": "0088",
+  "phase": "A dropped database connection no longer stops the service, deployed to the live local installation",
   "release": "NO-GO",
-  "nextAction": "The owner pushes main and uses the new pages for each role. If the owner agrees, add an error listener to connections in use with a test that resets one, then deploy it in the same way."
+  "nextAction": "The owner pushes main and uses the new pages for each role. Handle any reported defect at its exact page and role."
 }

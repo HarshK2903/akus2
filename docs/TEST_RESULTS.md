@@ -459,3 +459,17 @@ Live checks: readiness ready six times, page, script, styles and fonts byte-iden
 Backups backups/akus-1798616631310 and backups/akus-1798616977562 both passed a restore drill.
 
 Before the installation, a reset database connection ended the running service at 12:30 IST and systemd restarted it. The pool client in use has no error listener. The installed release has the same code. Recorded as open in docs/KNOWN_ISSUES.md.
+
+0088 · The new relay test ended the earlier code with the same unhandled ECONNRESET as the live fault, and passes on 0ebd305.
+
+Random resets while six people read and saved for 30 seconds: the earlier code ended 38 times on 54 resets, 0ebd305 never on 355. Every stored save matched. At about one save a second, 225 resets gave 109 saves, each recorded once. Logs .local/release-0088/logs.
+
+Saves repeated without a pause also answer 409 'Several changes were made at the same time' without any reset (52 of 279). This is the existing serialization answer and appeared at no realistic pace.
+
+The complete native run exited 0 in 215 seconds with 33 Chromium tests (15, 12, 1, 5) and 20 PASS lines. 11 unit, 41 component and all SQL tests on 31 migrations, query check, typecheck, lint, 158 protected methods and page structure passed.
+
+Live checks: readiness ready six times, installed files are the tested ones, unsigned session 401, no warning or error in the log. No signed-in session was used on the live system.
+
+Backup backups/akus-1798617522982 passed a restore drill.
+
+The first version of the new test ended the backend from PostgreSQL and passed on the faulty code. It was replaced with a relay that resets the connection.
