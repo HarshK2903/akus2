@@ -32,7 +32,10 @@ pg.types.setTypeParser(1082,value=>value);
 export async function buildApp(){
  const pool=new pg.Pool(serviceConnection(process.env.DATABASE_URL));
  const app=Fastify({logger:{level:process.env.LOG_LEVEL||'info'},logController:new LogController({disableRequestLogging:true}),genReqId:()=>randomUUID(),bodyLimit:1024*1024});
- pool.on('error',()=>app.log.error('Database connection interrupted.'));
+ // The network can cut a connection at any time, also while a request holds it. Without a listener on every connection Node ends the service.
+ pool.on('connect',client=>{client.on('error',()=>app.log.error('Database connection interrupted.'));});
+ // The pool repeats the same event for a connection nobody holds, and replaces it.
+ pool.on('error',()=>{});
  await app.register(cookie);
  app.addHook('onRequest',async req=>{
   if(req.routeOptions.url?.startsWith('/api/v1/') && !req.cookies.akus_session)throw problem(401,'Sign in with your institutional Google account.');

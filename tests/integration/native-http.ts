@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import net from 'node:net';
 import {createHash,randomUUID,randomBytes} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import pg from 'pg';
 import * as XLSX from 'xlsx';
 import {eligibleRosterMember} from '../../apps/api/src/auth.ts';
@@ -59,6 +61,33 @@ try{
  const readTimes=await Promise.all(actors.map(user=>timed(()=>api(user,'GET','/me/academic-years'))));
  const writeTimes=await Promise.all(actors.map(user=>timed(()=>api(user,'PATCH','/me/preferences',{compactTables:false,defaultNptel:false,expectedVersion:0}))));
  console.log('Five simultaneous sessions on loopback, read ms ['+readTimes+'], committed preference update ms ['+writeTimes+'].');
+ // The network cuts a database connection while a save is using it. The service stays up and repeats the unsaved work once.
+ // This instance reaches PostgreSQL through a relay that can drop a connection without a word, as an unreliable link does.
+ const links=new Set<net.Socket>(),relay=net.createServer(link=>{
+  const server=net.connect(Number(url.port),'127.0.0.1');links.add(link);
+  link.on('error',()=>server.destroy()).on('close',()=>{links.delete(link);server.destroy();}).pipe(server);
+  server.on('error',()=>link.destroy()).on('close',()=>link.destroy()).pipe(link);
+ });
+ await new Promise<void>(ready=>relay.listen(0,'127.0.0.1',ready));
+ const relayed=new URL(url);relayed.port=String((relay.address() as net.AddressInfo).port);
+ process.env.DATABASE_URL=relayed.href;
+ const unsteady=await (await import('../../apps/api/src/server.ts')).buildApp().finally(()=>{process.env.DATABASE_URL=url.href;}),holder=await pool.connect();
+ try{
+  await holder.query('BEGIN');
+  const {rows:[held]}=await holder.query('SELECT version FROM faculty_profile_details WHERE staff_id=$1 FOR UPDATE',[seed.id]);
+  const saving=unsteady.inject({method:'PATCH',url:'/api/v1/me/preferences',cookies:{akus_session:admin.cookie},headers:{origin:base.origin,'x-csrf-token':admin.csrf,'idempotency-key':randomUUID()},payload:{compactTables:false,defaultNptel:false,expectedVersion:held.version}});
+  const waiting=async()=>(await pool.query("SELECT FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'UPDATE faculty_profile_details%'")).rowCount;
+  for(let i=0;i<100&&!await waiting();i++)await delay(50);
+  assert.equal(await waiting(),1,'The save must be waiting inside its transaction.');
+  assert.ok(links.size>0);for(const link of links)link.resetAndDestroy();
+  await delay(200);
+  await holder.query('ROLLBACK');
+  const saved=await saving;
+  assert.equal(saved.statusCode,200,saved.body);assert.equal(saved.json().data.version,held.version+1);
+  assert.equal((await unsteady.inject('/health/ready')).statusCode,200);
+ }finally{holder.release();await unsteady.close();relay.close();}
+ assert.equal((await pool.query("SELECT FROM idempotency_records WHERE staff_id=$1 AND operation='PATCH /api/v1/me/preferences'",[seed.id])).rowCount,2);
+ console.log('PASS a database connection cut during a save: service running, change recorded once.');
  const subject=await api(admin,'POST','/subjects',{code:'T1',name:'Test subject'},201);
  await api(admin,'POST','/teaching-assignments',{staffId:staff.FACULTY.id,subjectId:subject.id,academicYearId:year.id,startDate:seed.day,source:'Isolated exercise'},201);
  assert.equal((await api(staff.FACULTY.login,'GET','/me/compliance/subjects')).length,1);

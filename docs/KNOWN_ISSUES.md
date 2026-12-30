@@ -13,7 +13,7 @@ The approved installation is open for Admin setup. Wider institutional acceptanc
 
 The release at checkpoint 0086 is live since 30 December 2026. See [current state](project-context/17_CURRENT_STATE.md).
 
-**Open: a dropped database connection can stop the service.** On 30 December 2026 at 12:30 IST, before that release was installed, the connection to the online database was reset while a transaction held it. `apps/api/src/database.ts` and `apps/api/src/participation-documents.ts` take a connection from the pool without an `error` listener, so Node ended the process. systemd started it again after ten seconds. The installed release has the same code. PostgreSQL discards the interrupted transaction. The correction and a test that resets a connection in use await the owner's request.
+**Corrected at checkpoint 0088: a dropped database connection stopped the service.** On 30 December 2026 at 12:30 IST the connection to the online database was reset while a transaction held it, and Node ended the process. Every connection now has an `error` listener from the moment the pool opens it. The interrupted request repeats on a new connection or answers that the database is unavailable. An unreliable internet connection still makes AKUS slow or briefly unavailable, because the live database is online.
 
 The earlier deployment journal recorded two unmatched GETs without their paths. The current build serves the four tested Admin and Home document entry points by GET and HEAD and serves its browser icon. The exact URLs of those historical 404s cannot be reconstructed from the retained journal.
 
